@@ -3296,6 +3296,21 @@ static BOOL YTKACEPivotBarPointInside(UIView *receiver, SEL selector, CGPoint po
     return playerBar != nil && CGRectContainsPoint(playerBar.frame, point);
 }
 
+static BOOL YTKACEClearStuckBarAnimations(UIView *bar) {
+    NSArray<NSString *> *const keys = @[@"UIPacingAnimationForAnimatorsKey", @"backgroundColor"];
+    BOOL cleared = NO;
+    NSMutableArray<UIView *> *views = [NSMutableArray arrayWithObject:bar];
+    [views addObjectsFromArray:bar.subviews];
+    for (UIView *view in views) {
+        for (NSString *key in keys) {
+            if ([view.layer animationForKey:key] == nil) continue;
+            [view.layer removeAnimationForKey:key];
+            cleared = YES;
+        }
+    }
+    return cleared;
+}
+
 static UIView *YTKACEPivotBarHitTest(UIView *receiver, SEL selector, CGPoint point, UIEvent *event) {
     if (YTKACEBarMinimized(receiver)) {
         UIView *glass = objc_getAssociatedObject(receiver, YTKACEPivotBarGlassAssociation);
@@ -3304,8 +3319,17 @@ static UIView *YTKACEPivotBarHitTest(UIView *receiver, SEL selector, CGPoint poi
     UIView *scrub = YTKACEScrubTarget(receiver, point, event);
     if (scrub != nil && scrub != YTKACEInlinePlayerBar(receiver)) return scrub;
     if (!CGRectContainsPoint(receiver.bounds, point)) return nil;
-    return OriginalPivotBarHitTest == NULL ? nil
+    UIView *hit = OriginalPivotBarHitTest == NULL ? nil
         : ((id (*)(id, SEL, CGPoint, id))OriginalPivotBarHitTest)(receiver, selector, point, event);
+    // Swiping right out of a Short can leave the bar's color change from that
+    // transition running forever. UIKit skips views that are mid-animation, so
+    // every tab tap lands on the bar itself and goes nowhere. Clear the stale
+    // animation and look again.
+    if (hit == receiver && event.type == UIEventTypeTouches && YTKACEClearStuckBarAnimations(receiver)) {
+        hit = ((id (*)(id, SEL, CGPoint, id))OriginalPivotBarHitTest)(receiver, selector, point, event);
+        YTKACEDebugLog(@"tabbar", @"cleared stuck bar animation, hit=%@", NSStringFromClass(hit.class));
+    }
+    return hit;
 }
 
 static CGFloat const YTKACEMinimizeDistance = 64.0;

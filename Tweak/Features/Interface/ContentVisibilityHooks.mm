@@ -3551,7 +3551,89 @@ static void YTKACEWatchNextLayout(UIView *receiver, SEL selector) {
     }
 }
 
+// Normal Home Layout: YouTube's Home header recomputes the feed's top inset in
+// updateCollectionViewInsetsIfNeeded, and when the inset changes it scrolls the
+// feed back to the top. While that runs, drop a snap to the top of a feed that
+// is scrolled down.
+static IMP OriginalComboInsets;
+static NSInteger YTKACEComboInsetsDepth;
+
+static void YTKACEComboInsets(UIViewController *receiver, SEL selector) {
+    YTKACEComboInsetsDepth++;
+    ((void (*)(id, SEL))OriginalComboInsets)(receiver, selector);
+    YTKACEComboInsetsDepth--;
+}
+
+static IMP OriginalFeedJumpSetOffset;
+
+static void YTKACEFeedJumpSetOffset(UIScrollView *receiver, SEL selector, CGPoint offset) {
+    const CGFloat before = receiver.contentOffset.y;
+    const BOOL toTop = fabs(offset.y + receiver.adjustedContentInset.top) < 1.5 ||
+        fabs(offset.y + receiver.contentInset.top) < 1.5;
+    if (YTKACEComboInsetsDepth > 0 && before > 0.0 && toTop &&
+        YTKACEFeatureEnabled(@"YTKACE.Preference.Feed.HomeTabsHidden")) {
+        YTKACEDebugLog(@"feedreload", @"kept feed at %.0f (skipped snap to %.0f)", before, offset.y);
+        return;
+    }
+    ((void (*)(id, SEL, CGPoint))OriginalFeedJumpSetOffset)(receiver, selector, offset);
+}
+
+// Normal Home Layout puts a filter chip row under Home's header. The header
+// view counts that row at YouTube's default 60pt while its controller counts
+// the real height (48pt), so the two keep swapping the feed's top inset and
+// the controller sends the feed back to the top each time.
+static IMP OriginalComboViewContentInset;
+
+static void YTKACEComboViewContentInset(UIView *receiver, SEL selector) {
+    if (!YTKACEFeatureEnabled(@"YTKACE.Preference.Feed.HomeTabsHidden")) {
+        ((void (*)(id, SEL))OriginalComboViewContentInset)(receiver, selector);
+        return;
+    }
+    static Class containerClass;
+    if (containerClass == Nil) containerClass = NSClassFromString(@"YTSubheaderContainerView");
+    UIView *container = nil;
+    for (UIView *child in receiver.subviews) {
+        if (containerClass != Nil && [child isKindOfClass:containerClass]) container = child;
+    }
+    // The feed is further down, under the header's wrapper view.
+    UICollectionView *list = nil;
+    NSMutableArray<UIView *> *queue = [NSMutableArray arrayWithArray:receiver.subviews];
+    for (NSUInteger visited = 0; queue.count != 0 && visited < 60; visited++) {
+        UIView *next = queue.firstObject;
+        [queue removeObjectAtIndex:0];
+        if (next == container) continue;
+        if ([next isKindOfClass:UICollectionView.class] && CGRectGetHeight(next.bounds) > 300.0) {
+            list = (UICollectionView *)next;
+            break;
+        }
+        [queue addObjectsFromArray:next.subviews];
+    }
+    const CGFloat before = list.contentInset.top;
+    ((void (*)(id, SEL))OriginalComboViewContentInset)(receiver, selector);
+    UIView *bar = container.subviews.firstObject;
+    if (list == nil || bar == nil || container.hidden) return;
+    if (![NSStringFromClass([bar.nextResponder class]) containsString:@"FeedFilterChipBar"]) return;
+    // This adds room for a 60pt chip row, but the row is 48pt. Undo the extra
+    // 12pt so it matches the header controller's inset and the two don't swap.
+    UIEdgeInsets insets = list.contentInset;
+    const CGFloat added = insets.top - before;
+    if (added < 10.5 || added > 13.5) return;
+    const CGPoint offset = list.contentOffset;
+    const BOOL atTop = offset.y <= -insets.top + 1.0;
+    insets.top = before;
+    list.contentInset = insets;
+    if (atTop) list.contentOffset = CGPointMake(offset.x, -before);
+    YTKACEDebugLog(@"feedreload", @"chip row inset %.0f->%.0f offset %.0f->%.0f", before + added, before, offset.y,
+                   list.contentOffset.y);
+}
+
 void YTKACEInstallContentVisibilityHooks(void) {
+    YTKACEInstallInstanceHook(@"YTHeaderContentComboView", @"updateCollectionViewContentInset",
+                              (IMP)YTKACEComboViewContentInset, &OriginalComboViewContentInset);
+    YTKACEInstallInstanceHook(@"YTHeaderContentComboViewController", @"updateCollectionViewInsetsIfNeeded",
+                              (IMP)YTKACEComboInsets, &OriginalComboInsets);
+    YTKACEInstallInstanceHook(@"UICollectionView", @"setContentOffset:",
+                              (IMP)YTKACEFeedJumpSetOffset, &OriginalFeedJumpSetOffset);
     YTKACEInstallInstanceHook(@"YTWatchNextView", @"layoutSubviews",
                               (IMP)YTKACEWatchNextLayout, &OriginalWatchNextLayout);
     YTKACEInstallInstanceHook(
