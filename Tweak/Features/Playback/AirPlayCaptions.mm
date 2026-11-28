@@ -16,8 +16,9 @@
 // which greys out the CC button.
 //
 // This adds one SUBTITLES rendition per caption track to the master playlist.
-// Each points at a one-segment playlist served here, whose segment is YouTube's
-// timedtext URL in WebVTT. It then hands the stream's subtitle options to the
+// Each points at a one-segment playlist served here, whose segment is the
+// video's WebVTT captions, tidied for a TV and also served here. It then hands
+// the stream's subtitle options to the
 // AirPlay caption controller. The app never does that itself: -[MLAVPlayer
 // loadPlayerCaptionsForAssetPlayer:] sends them to its captionDelegate instead.
 // With the options in place the CC button and the captions menu work as usual.
@@ -185,6 +186,106 @@ static NSDictionary *YTKACEAirPlayCaptionsForProxy(id proxy) {
     return [info isKindOfClass:NSDictionary.class] ? info : nil;
 }
 
+// YouTube's WebVTT pins every cue to the left edge (align:start position:0%).
+// Auto-generated tracks also let each cue run about a second into the next, so
+// a TV stacks four lines that jump. Drop the cue settings, which puts captions
+// at the bottom centre, and for auto-generated tracks end each cue where the
+// next one starts.
+static double YTKACEAirPlayCueSeconds(NSString *stamp) {
+    double seconds = 0;
+    for (NSString *part in [stamp componentsSeparatedByString:@":"]) {
+        seconds = seconds * 60 + part.doubleValue;
+    }
+    return seconds;
+}
+
+static NSString *YTKACEAirPlayCueStamp(double seconds) {
+    long milliseconds = lround(MAX(0, seconds) * 1000);
+    return [NSString stringWithFormat:@"%02ld:%02ld:%02ld.%03ld",
+            milliseconds / 3600000, (milliseconds / 60000) % 60,
+            (milliseconds / 1000) % 60, milliseconds % 1000];
+}
+
+static NSData *YTKACEAirPlayTidyVTT(NSData *data, BOOL trimOverlap) {
+    NSString *text = [[NSString alloc] initWithData:data
+                                           encoding:NSUTF8StringEncoding];
+    if (![text hasPrefix:@"WEBVTT"]) return nil;
+    text = [text stringByReplacingOccurrencesOfString:@"\r\n" withString:@"\n"];
+    NSMutableArray<NSArray *> *cues = [NSMutableArray array];
+    for (NSString *block in [text componentsSeparatedByString:@"\n\n"]) {
+        NSArray<NSString *> *lines = [block componentsSeparatedByString:@"\n"];
+        NSUInteger timing = NSNotFound;
+        for (NSUInteger index = 0; index < MIN(lines.count, 2); index++) {
+            if ([lines[index] containsString:@"-->"]) {
+                timing = index;
+                break;
+            }
+        }
+        if (timing == NSNotFound) continue;
+        NSArray<NSString *> *fields =
+            [lines[timing] componentsSeparatedByString:@" "];
+        if (fields.count < 3) continue;
+        NSMutableArray<NSString *> *body = [NSMutableArray array];
+        for (NSUInteger index = timing + 1; index < lines.count; index++) {
+            NSString *line = lines[index];
+            if ([line stringByTrimmingCharactersInSet:
+                    NSCharacterSet.whitespaceCharacterSet].length != 0) {
+                [body addObject:line];
+            }
+        }
+        if (body.count == 0) continue;
+        [cues addObject:@[@(YTKACEAirPlayCueSeconds(fields[0])),
+                          @(YTKACEAirPlayCueSeconds(fields[2])),
+                          [body componentsJoinedByString:@"\n"]]];
+    }
+    if (cues.count == 0) return nil;
+    [cues sortUsingComparator:^NSComparisonResult(NSArray *a, NSArray *b) {
+        return [a[0] compare:b[0]];
+    }];
+    NSMutableString *output = [NSMutableString stringWithString:@"WEBVTT\n\n"];
+    for (NSUInteger index = 0; index < cues.count; index++) {
+        double start = [cues[index][0] doubleValue];
+        double end = [cues[index][1] doubleValue];
+        if (trimOverlap && index + 1 < cues.count) {
+            end = MIN(end, [cues[index + 1][0] doubleValue]);
+        }
+        if (end - start < 0.05) continue;
+        [output appendFormat:@"%@ --> %@\n%@\n\n",
+            YTKACEAirPlayCueStamp(start), YTKACEAirPlayCueStamp(end),
+            cues[index][2]];
+    }
+    return [output dataUsingEncoding:NSUTF8StringEncoding];
+}
+
+static void YTKACEAirPlayLoadVTT(NSDictionary *track,
+                                 void (^completion)(NSData *data)) {
+    static NSCache<NSString *, NSData *> *cache;
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{
+        cache = [NSCache new];
+        cache.countLimit = 8;
+    });
+    NSString *URL = track[@"url"];
+    NSData *cached = [cache objectForKey:URL];
+    if (cached != nil) {
+        completion(cached);
+        return;
+    }
+    BOOL generated = [track[@"generated"] boolValue];
+    [[NSURLSession.sharedSession dataTaskWithURL:[NSURL URLWithString:URL]
+        completionHandler:^(NSData *data, NSURLResponse *response,
+                            NSError *error) {
+        NSData *tidy = error == nil && data.length != 0
+            ? YTKACEAirPlayTidyVTT(data, generated) : nil;
+        YTKACEDebugLog(@"airplay-cc", @"vtt status=%ld raw=%lu tidy=%lu",
+            (long)([response isKindOfClass:NSHTTPURLResponse.class]
+                ? ((NSHTTPURLResponse *)response).statusCode : 0),
+            (unsigned long)data.length, (unsigned long)tidy.length);
+        if (tidy != nil) [cache setObject:tidy forKey:URL];
+        completion(tidy);
+    }] resume];
+}
+
 static id YTKACEAirPlaySelectorInit(id receiver, SEL selector, id video,
                                     id config, id streamingData) {
     id result = ((id (*)(id, SEL, id, id, id))OriginalSelectorInit)(
@@ -325,12 +426,32 @@ static BOOL YTKACEAirPlayShouldWait(id receiver, SEL selector, id loader,
                             userInfo:nil]];
         return YES;
     }
-    // One segment for the whole video: the WebVTT file from YouTube.
+    if ([URL.pathExtension isEqualToString:@"vtt"]) {
+        YTKACEAirPlayLoadVTT(tracks[index], ^(NSData *captions) {
+            if (captions == nil) {
+                [request finishLoadingWithError:
+                    [NSError errorWithDomain:NSURLErrorDomain
+                                        code:NSURLErrorResourceUnavailable
+                                    userInfo:nil]];
+                return;
+            }
+            request.response = [[NSURLResponse alloc]
+                initWithURL:URL
+                   MIMEType:@"text/vtt"
+                expectedContentLength:(NSInteger)captions.length
+                textEncodingName:@"UTF-8"];
+            [request.dataRequest respondWithData:captions];
+            [request finishLoading];
+        });
+        return YES;
+    }
+    // One segment for the whole video: the tidied WebVTT file, served above.
     NSString *playlist = [NSString stringWithFormat:
         @"#EXTM3U\n#EXT-X-VERSION:3\n#EXT-X-TARGETDURATION:%ld\n"
          "#EXT-X-MEDIA-SEQUENCE:0\n#EXT-X-PLAYLIST-TYPE:VOD\n"
-         "#EXTINF:%.3f,\n%@\n#EXT-X-ENDLIST\n",
-        (long)ceil(seconds), seconds, tracks[index][@"url"]];
+         "#EXTINF:%.3f,\nmlhls://localhost%@%lu/captions.vtt\n#EXT-X-ENDLIST\n",
+        (long)ceil(seconds), seconds, YTKACEAirPlayCaptionsPath,
+        (unsigned long)index];
     NSData *data = [playlist dataUsingEncoding:NSUTF8StringEncoding];
     request.response = [[NSURLResponse alloc]
         initWithURL:URL
