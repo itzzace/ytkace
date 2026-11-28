@@ -3531,24 +3531,56 @@ static void YTKACESetupSectionList(id receiver, SEL selector, id model, BOOL loa
     }
 }
 
-// Suggested videos under the player live in the watch next view.
-static IMP OriginalWatchNextLayout;
+// Suggested videos and comments under the player are sections of the watch
+// next list. Depending on the layout YouTube serves, that list also holds the
+// title and buttons, so drop just those sections instead of hiding the view.
+static IMP OriginalWatchNextFilteredSections;
 
-static void YTKACEWatchNextLayout(UIView *receiver, SEL selector) {
-    if (OriginalWatchNextLayout != NULL) ((void (*)(id, SEL))OriginalWatchNextLayout)(receiver, selector);
-    BOOL hide = YTKACEFeatureEnabled(@"YTKACE.Preference.Overlay.SuggestedVideosHidden");
-    NSNumber *owned = objc_getAssociatedObject(receiver, YTKACEContentHiddenAssociation);
-    if (hide) {
-        if (owned == nil) {
-            objc_setAssociatedObject(receiver, YTKACEContentHiddenAssociation, @YES,
-                                     OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-        }
-        receiver.hidden = YES;
-    } else if (owned != nil) {
-        receiver.hidden = NO;
-        objc_setAssociatedObject(receiver, YTKACEContentHiddenAssociation, nil,
-                                 OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+static BOOL YTKACEWatchNextSectionIs(id controller, NSString *check, id section) {
+    SEL selector = NSSelectorFromString(check);
+    return [controller respondsToSelector:selector] &&
+        ((BOOL (*)(id, SEL, id))objc_msgSend)(controller, selector, section);
+}
+
+// With suggestions hidden, keep only the video's own sections (title and
+// buttons, comments, guidelines); posts, shelves and more videos all go.
+static BOOL YTKACEWatchNextKeepSection(id controller, id section, BOOL hideSuggested, BOOL hideComments) {
+    if (YTKACEWatchNextSectionIs(controller, @"isCommentItemSectionRenderer:", section) ||
+        YTKACEWatchNextSectionIs(controller, @"isCommentGhostCardItemSectionRenderer:", section)) {
+        return !hideComments;
     }
+    if (!hideSuggested) return YES;
+    return YTKACEWatchNextSectionIs(controller, @"containsMetadataRenderer:", section) ||
+        YTKACEWatchNextSectionIs(controller, @"isVideoMetadataGhostCardItemSectionRenderer:", section) ||
+        YTKACEWatchNextSectionIs(controller, @"isCommunityGuidelinesItemSectionRenderer:", section) ||
+        YTKACEWatchNextSectionIs(controller, @"containsClarificationRenderer:", section);
+}
+
+static id YTKACEWatchNextFilter(id controller, id sections) {
+    const BOOL hideSuggested = YTKACEFeatureEnabled(@"YTKACE.Preference.Overlay.SuggestedVideosHidden");
+    const BOOL hideComments = YTKACEFeatureEnabled(@"YTKACE.Preference.Overlay.CommentsHidden");
+    if ((!hideSuggested && !hideComments) || ![sections isKindOfClass:NSArray.class]) return sections;
+    NSMutableArray *kept = [NSMutableArray arrayWithCapacity:[sections count]];
+    for (id section in (NSArray *)sections) {
+        if (YTKACEWatchNextKeepSection(controller, section, hideSuggested, hideComments)) [kept addObject:section];
+    }
+    if (kept.count != [sections count]) {
+        YTKACEDebugLog(@"watchnext", @"removed %lu of %lu sections", (unsigned long)([sections count] - kept.count),
+                       (unsigned long)[sections count]);
+    }
+    return kept;
+}
+
+static id YTKACEWatchNextFilteredSections(id receiver, SEL selector, id sections) {
+    id filtered = ((id (*)(id, SEL, id))OriginalWatchNextFilteredSections)(receiver, selector, sections);
+    return YTKACEWatchNextFilter(receiver, filtered);
+}
+
+// More sections arrive here as the list scrolls.
+static IMP OriginalWatchNextAddSections;
+
+static void YTKACEWatchNextAddSections(id receiver, SEL selector, id sections) {
+    ((void (*)(id, SEL, id))OriginalWatchNextAddSections)(receiver, selector, YTKACEWatchNextFilter(receiver, sections));
 }
 
 // Normal Home Layout: YouTube's Home header recomputes the feed's top inset in
@@ -3634,8 +3666,10 @@ void YTKACEInstallContentVisibilityHooks(void) {
                               (IMP)YTKACEComboInsets, &OriginalComboInsets);
     YTKACEInstallInstanceHook(@"UICollectionView", @"setContentOffset:",
                               (IMP)YTKACEFeedJumpSetOffset, &OriginalFeedJumpSetOffset);
-    YTKACEInstallInstanceHook(@"YTWatchNextView", @"layoutSubviews",
-                              (IMP)YTKACEWatchNextLayout, &OriginalWatchNextLayout);
+    YTKACEInstallInstanceHook(@"YTWatchNextResultsViewController", @"filteredSectionsFromArray:",
+                              (IMP)YTKACEWatchNextFilteredSections, &OriginalWatchNextFilteredSections);
+    YTKACEInstallInstanceHook(@"YTWatchNextResultsViewController", @"addSectionsFromArray:",
+                              (IMP)YTKACEWatchNextAddSections, &OriginalWatchNextAddSections);
     YTKACEInstallInstanceHook(
         @"YTAppCollectionViewController",
         @"setupSectionListWithModel:isLoadingMore:isRefreshingFromContinuation:"
