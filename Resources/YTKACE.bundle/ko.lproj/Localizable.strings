@@ -1129,6 +1129,8 @@ CC BY-NC-SA 4.0 라이선스가 적용됩니다.";
 "Whole Video" = "동영상 전체";
 "Channels where segments aren't skipped." = "구간을 건너뛰지 않는 채널입니다.";
 "Low Power Mode" = "저전력 모드";
+"Fix AirPlay on Roku" = "Roku AirPlay 수정";
+"Fixes AirPlay stuck loading on Roku." = "Roku에서 AirPlay가 로딩에 멈추는 문제를 수정합니다.";
 "Swipe left to remove a channel." = "왼쪽으로 스와이프하여 채널을 삭제합니다.";
 "%@ dislikes" = "싫어요 %@개";
 "30 Seconds" = "30초";
