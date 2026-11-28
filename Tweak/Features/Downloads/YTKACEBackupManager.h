@@ -9,6 +9,8 @@ typedef void (^YTKACEBackupRestoreCompletion)(NSError * _Nullable error);
 @interface YTKACEBackupManager : NSObject
 
 + (void)createBackupWithCompletion:(YTKACEBackupCreationCompletion)completion;
++ (void)createBackupIncludingDownloads:(BOOL)includeDownloads
+                            completion:(YTKACEBackupCreationCompletion)completion;
 + (void)restoreBackupFromURL:(NSURL *)URL
                   completion:(YTKACEBackupRestoreCompletion)completion;
 

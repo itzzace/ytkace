@@ -1347,12 +1347,12 @@ didPickDocumentsAtURLs:(NSArray<NSURL *> *)urls {
     [UIView animateWithDuration:0.18 animations:^{ overlay.alpha = 1.0; }];
 }
 
-- (void)performBackup {
+- (void)performBackupIncludingDownloads:(BOOL)includeDownloads {
     if (_backupRunning) return;
     _backupRunning = YES;
     [self setBackupProgressVisible:YES message:YTKACELocalized(@"Preparing Backup...")];
     __weak YTKACEOptionsController *weakSelf = self;
-    [YTKACEBackupManager createBackupWithCompletion:^(NSURL *URL, NSError *error) {
+    [YTKACEBackupManager createBackupIncludingDownloads:includeDownloads completion:^(NSURL *URL, NSError *error) {
         YTKACEOptionsController *controller = weakSelf;
         if (controller == nil) return;
         controller->_backupRunning = NO;
@@ -1376,19 +1376,14 @@ didPickDocumentsAtURLs:(NSArray<NSURL *> *)urls {
 - (void)beginBackup {
     if (_backupRunning) return;
     __weak YTKACEOptionsController *weakSelf = self;
-    BOOL shown = YTKACEShowYouTubeConfirmation(
-        @"YTKACE",
-        YTKACELocalized(@"Do you want to create a backup?"),
-        YTKACELocalized(@"Create"),
-        ^{
+    YTKACEPresentChoiceMenu(self, self.view, YTKACELocalized(@"Create Backup"),
+        @[YTKACELocalized(@"Everything"), YTKACELocalized(@"Settings Only")],
+        @[@"Everything", @"Settings"],
+        @"YTKACEBackupType", 0, ^(NSUInteger index) {
             dispatch_async(dispatch_get_main_queue(), ^{
-                [weakSelf performBackup];
+                [weakSelf performBackupIncludingDownloads:index == 0];
             });
-        }
-    );
-    if (!shown) {
-        YTKACEShowNotice(YTKACELocalized(@"Backup confirmation unavailable"));
-    }
+        });
 }
 
 - (void)beginRestore {
