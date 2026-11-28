@@ -847,6 +847,8 @@ CC BY-NC-SA 4.0 でライセンスされています。";
 "Always On" = "常にオン";
 "Always Off" = "常にオフ";
 "Caption Language" = "字幕の言語";
+"Captions on AirPlay" = "AirPlayで字幕";
+"Show captions on the TV during AirPlay." = "AirPlay中にテレビに字幕を表示します。";
 "English" = "英語";
 "Spanish" = "スペイン語";
 "Portuguese" = "ポルトガル語";

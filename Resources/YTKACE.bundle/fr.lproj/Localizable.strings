@@ -847,6 +847,8 @@ Sous licence CC BY-NC-SA 4.0.";
 "Always On" = "Toujours activés";
 "Always Off" = "Toujours désactivés";
 "Caption Language" = "Langue des sous-titres";
+"Captions on AirPlay" = "Sous-titres sur AirPlay";
+"Show captions on the TV during AirPlay." = "Affiche les sous-titres sur la TV pendant AirPlay.";
 "English" = "Anglais";
 "Spanish" = "Espagnol";
 "Portuguese" = "Portugais";

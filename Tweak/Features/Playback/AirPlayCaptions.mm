@@ -142,6 +142,11 @@ static void YTKACEAirPlayRememberCaptions(id streamSelector, id video) {
             ?: captions;
         NSArray *entries = YTKACEAirPlayObject(renderer, @"captionTracksArray");
         if (![entries isKindOfClass:NSArray.class] || entries.count == 0) return;
+        // A live stream has no fixed length for the one-segment caption
+        // playlist, so it gets no captions here.
+        id details = YTKACEAirPlayObject(video, @"videoDetails");
+        long long seconds = YTKACEAirPlayInteger(details, @"lengthSeconds");
+        if (YTKACEAirPlayInteger(details, @"isLive") || seconds <= 0) return;
         NSMutableArray<NSDictionary *> *tracks = [NSMutableArray array];
         for (id entry in entries) {
             NSString *URL = YTKACEAirPlayVTTURL(entry);
@@ -163,8 +168,6 @@ static void YTKACEAirPlayRememberCaptions(id streamSelector, id video) {
             [tracks removeObjectAtIndex:first];
             [tracks insertObject:track atIndex:0];
         }
-        id details = YTKACEAirPlayObject(video, @"videoDetails");
-        long long seconds = YTKACEAirPlayInteger(details, @"lengthSeconds");
         objc_setAssociatedObject(streamSelector, YTKACEAirPlayCaptionsInfoKey,
             @{@"tracks": tracks, @"seconds": @(seconds)},
             OBJC_ASSOCIATION_RETAIN_NONATOMIC);
@@ -247,8 +250,10 @@ static NSData *YTKACEAirPlayMasterWithCaptions(NSData *data,
                     name = [NSString stringWithFormat:@"%@ (%@)", name,
                             track[@"language"]];
                 }
-                while ([names containsObject:name]) {
-                    name = [name stringByAppendingString:@" "];
+                NSString *base = name;
+                for (NSUInteger copy = 2; [names containsObject:name]; copy++) {
+                    name = [NSString stringWithFormat:@"%@ %lu", base,
+                            (unsigned long)copy];
                 }
                 [names addObject:name];
                 [lines addObject:[NSString stringWithFormat:
@@ -274,12 +279,23 @@ static NSData *YTKACEAirPlayMasterWithCaptions(NSData *data,
         dataUsingEncoding:NSUTF8StringEncoding] ?: data;
 }
 
+// Only AirPlay. When the phone plays the stream itself the playlist is left
+// as YouTube made it.
+static BOOL YTKACEAirPlayActive(void) {
+    for (AVAudioSessionPortDescription *output in
+         AVAudioSession.sharedInstance.currentRoute.outputs) {
+        if ([output.portType isEqualToString:AVAudioSessionPortAirPlay]) return YES;
+    }
+    return NO;
+}
+
 static void YTKACEAirPlayFinishWithData(id receiver, SEL selector,
                                         AVAssetResourceLoadingRequest *request,
                                         NSData *data) {
     if (YTKACEFeatureEnabled(YTKACEAirPlayCaptionsKey) &&
         [data isKindOfClass:NSData.class] &&
-        [request.request.URL.path isEqualToString:@"/master.m3u8"]) {
+        [request.request.URL.path isEqualToString:@"/master.m3u8"] &&
+        YTKACEAirPlayActive()) {
         NSArray *tracks = YTKACEAirPlayCaptionsForProxy(receiver)[@"tracks"];
         if (tracks.count != 0) {
             data = YTKACEAirPlayMasterWithCaptions(data, tracks);
@@ -301,7 +317,8 @@ static BOOL YTKACEAirPlayShouldWait(id receiver, SEL selector, id loader,
     NSArray<NSString *> *parts = URL.pathComponents;
     NSUInteger index = parts.count > 2
         ? (NSUInteger)MAX(0, parts[2].integerValue) : NSNotFound;
-    if (index >= tracks.count) {
+    double seconds = [info[@"seconds"] doubleValue];
+    if (index >= tracks.count || seconds <= 0) {
         [request finishLoadingWithError:
             [NSError errorWithDomain:NSURLErrorDomain
                                 code:NSURLErrorFileDoesNotExist
@@ -309,8 +326,6 @@ static BOOL YTKACEAirPlayShouldWait(id receiver, SEL selector, id loader,
         return YES;
     }
     // One segment for the whole video: the WebVTT file from YouTube.
-    double seconds = [info[@"seconds"] doubleValue];
-    if (seconds <= 0) seconds = 6 * 60 * 60;
     NSString *playlist = [NSString stringWithFormat:
         @"#EXTM3U\n#EXT-X-VERSION:3\n#EXT-X-TARGETDURATION:%ld\n"
          "#EXT-X-MEDIA-SEQUENCE:0\n#EXT-X-PLAYLIST-TYPE:VOD\n"
@@ -440,10 +455,12 @@ static void YTKACEAirPlayStopCaptions(id receiver, SEL selector) {
 // Reason 1 is the viewer using the CC button or the captions menu.
 static void YTKACEAirPlaySetCaptionTrack(id receiver, SEL selector, id track,
                                          long long reason, BOOL updateLanguage) {
-    if (track != nil) {
-        YTKACEAirPlayCaptionsWanted = @YES;
-    } else if (reason == 1) {
-        YTKACEAirPlayCaptionsWanted = @NO;
+    if (YTKACEFeatureEnabled(YTKACEAirPlayCaptionsKey)) {
+        if (track != nil) {
+            YTKACEAirPlayCaptionsWanted = @YES;
+        } else if (reason == 1) {
+            YTKACEAirPlayCaptionsWanted = @NO;
+        }
     }
     ((void (*)(id, SEL, id, long long, BOOL))OriginalSetAirPlayCaptionTrack)(
         receiver, selector, track, reason, updateLanguage);
@@ -480,13 +497,16 @@ void YTKACEInstallAirPlayCaptionHooks(void) {
         @"initWithVideo:playerConfig:streamingData:fairPlayLicenseLookupHelper:",
         (IMP)YTKACEAirPlaySelectorInitWithHelper,
         &OriginalSelectorInitWithHelper);
-    YTKACEInstallInstanceHook(
-        @"MLHLSProxy", @"didFinishResourceLoadingRequest:withData:",
-        (IMP)YTKACEAirPlayFinishWithData, &OriginalFinishWithData);
-    YTKACEInstallInstanceHook(
-        @"MLHLSProxy",
-        @"resourceLoader:shouldWaitForLoadingOfRequestedResource:",
-        (IMP)YTKACEAirPlayShouldWait, &OriginalShouldWait);
+    // The rewritten playlist points at caption playlists only the loader hook
+    // serves, so skip the rewrite without it.
+    if (YTKACEInstallInstanceHook(
+            @"MLHLSProxy",
+            @"resourceLoader:shouldWaitForLoadingOfRequestedResource:",
+            (IMP)YTKACEAirPlayShouldWait, &OriginalShouldWait)) {
+        YTKACEInstallInstanceHook(
+            @"MLHLSProxy", @"didFinishResourceLoadingRequest:withData:",
+            (IMP)YTKACEAirPlayFinishWithData, &OriginalFinishWithData);
+    }
     YTKACEInstallInstanceHook(
         @"MLAVPlayer", @"loadPlayerCaptionsForAssetPlayer:",
         (IMP)YTKACEAirPlayLoadPlayerCaptions, &OriginalLoadPlayerCaptions);
