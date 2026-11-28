@@ -281,6 +281,17 @@ static NSString *YTKACEAirPlayCueStamp(double seconds) {
             (milliseconds / 1000) % 60, milliseconds % 1000];
 }
 
+// 0 leaves captions at the bottom, where the receiver puts them by default.
+// A WebVTT line setting moves them: the percentage is the distance of the cue
+// box from the top of the picture.
+static NSString *YTKACEAirPlayCueSettings(void) {
+    NSInteger position = [NSUserDefaults.standardUserDefaults
+        integerForKey:@"YTKACE.Preference.Playback.AirPlayCaptionPosition"];
+    if (position == 1) return @" line:75%";
+    if (position == 2) return @" line:8%";
+    return @"";
+}
+
 static NSData *YTKACEAirPlayTidyVTT(NSData *data, BOOL trimOverlap) {
     NSString *text = [[NSString alloc] initWithData:data
                                            encoding:NSUTF8StringEncoding];
@@ -317,6 +328,7 @@ static NSData *YTKACEAirPlayTidyVTT(NSData *data, BOOL trimOverlap) {
     [cues sortUsingComparator:^NSComparisonResult(NSArray *a, NSArray *b) {
         return [a[0] compare:b[0]];
     }];
+    NSString *settings = YTKACEAirPlayCueSettings();
     NSMutableString *output = [NSMutableString stringWithString:@"WEBVTT\n\n"];
     for (NSUInteger index = 0; index < cues.count; index++) {
         double start = [cues[index][0] doubleValue];
@@ -325,9 +337,9 @@ static NSData *YTKACEAirPlayTidyVTT(NSData *data, BOOL trimOverlap) {
             end = MIN(end, [cues[index + 1][0] doubleValue]);
         }
         if (end - start < 0.05) continue;
-        [output appendFormat:@"%@ --> %@\n%@\n\n",
+        [output appendFormat:@"%@ --> %@%@\n%@\n\n",
             YTKACEAirPlayCueStamp(start), YTKACEAirPlayCueStamp(end),
-            cues[index][2]];
+            settings, cues[index][2]];
     }
     return [output dataUsingEncoding:NSUTF8StringEncoding];
 }
@@ -341,7 +353,8 @@ static void YTKACEAirPlayLoadVTT(NSDictionary *track,
         cache.countLimit = 8;
     });
     NSString *URL = track[@"url"];
-    NSData *cached = [cache objectForKey:URL];
+    NSString *cacheKey = [URL stringByAppendingString:YTKACEAirPlayCueSettings()];
+    NSData *cached = [cache objectForKey:cacheKey];
     if (cached != nil) {
         completion(cached);
         return;
@@ -356,7 +369,7 @@ static void YTKACEAirPlayLoadVTT(NSDictionary *track,
             (long)([response isKindOfClass:NSHTTPURLResponse.class]
                 ? ((NSHTTPURLResponse *)response).statusCode : 0),
             (unsigned long)data.length, (unsigned long)tidy.length);
-        if (tidy != nil) [cache setObject:tidy forKey:URL];
+        if (tidy != nil) [cache setObject:tidy forKey:cacheKey];
         completion(tidy);
     }] resume];
 }
