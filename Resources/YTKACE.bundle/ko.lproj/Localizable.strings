@@ -847,6 +847,8 @@ CC BY-NC-SA 4.0 라이선스가 적용됩니다.";
 "Always On" = "항상 켬";
 "Always Off" = "항상 끔";
 "Caption Language" = "자막 언어";
+"Captions on AirPlay" = "AirPlay 자막";
+"Show captions on the TV during AirPlay." = "AirPlay 중 TV에 자막을 표시합니다.";
 "English" = "영어";
 "Spanish" = "스페인어";
 "Portuguese" = "포르투갈어";

@@ -802,6 +802,8 @@
 "Always On" = "Sempre ativadas";
 "Always Off" = "Sempre desativadas";
 "Caption Language" = "Idioma das legendas";
+"Captions on AirPlay" = "Legendas no AirPlay";
+"Show captions on the TV during AirPlay." = "Mostra legendas na TV durante o AirPlay.";
 "English" = "Inglês";
 "Spanish" = "Espanhol";
 "Portuguese" = "Português";
