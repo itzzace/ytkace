@@ -425,17 +425,35 @@ static NSArray<NSString *> *YTKACEProductPillTokens(void) {
     return tokens;
 }
 
+// "product" only as the start of a word: labels are localized, and Spanish
+// "reproductor" (the player's gear is "Configuración del reproductor")
+// would otherwise hide it.
 static BOOL YTKACEProductTokenHasBareProduct(NSString *token) {
-    if ([token containsString:@"product"] == NO) return NO;
-    for (NSString *exclusion in @[@"production", @"producer",
-                                  @"productivity"]) {
-        if ([token containsString:exclusion]) return NO;
+    NSUInteger start = 0;
+    while (start < token.length) {
+        const NSRange found = [token rangeOfString:@"product" options:0
+                                             range:NSMakeRange(start, token.length - start)];
+        if (found.location == NSNotFound) return NO;
+        start = NSMaxRange(found);
+        if (found.location > 0 &&
+            [NSCharacterSet.letterCharacterSet characterIsMember:[token characterAtIndex:found.location - 1]]) {
+            continue;
+        }
+        NSString *rest = [token substringFromIndex:found.location];
+        if ([rest hasPrefix:@"production"] || [rest hasPrefix:@"producer"] || [rest hasPrefix:@"productivity"]) continue;
+        return YES;
     }
-    return YES;
+    return NO;
 }
 
 static BOOL YTKACEViewLooksLikeProductPill(UIView *view) {
     if (view == nil) return NO;
+    // YouTube's own player buttons are never product pills.
+    NSString *identifier = view.accessibilityIdentifier;
+    if ([identifier hasPrefix:@"id.player."] || [identifier hasPrefix:@"id.autoplay."] ||
+        [identifier hasPrefix:@"id.mdx."]) {
+        return NO;
+    }
     NSString *token = YTKACEOverlayToken(view);
     return YTKACEOverlayTokenMatches(token, YTKACEProductPillTokens()) ||
         YTKACEProductTokenHasBareProduct(token);
