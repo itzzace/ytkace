@@ -1129,6 +1129,8 @@ CC BY-NC-SA 4.0 でライセンスされています。";
 "Whole Video" = "動画全体";
 "Channels where segments aren't skipped." = "セグメントをスキップしないチャンネルです。";
 "Low Power Mode" = "低電力モード";
+"Fix AirPlay on Roku" = "RokuのAirPlayを修正";
+"Fixes AirPlay stuck loading on Roku." = "RokuでAirPlayが読み込み中のまま止まる問題を修正します。";
 "Swipe left to remove a channel." = "左にスワイプしてチャンネルを削除します。";
 "%@ dislikes" = "低評価 %@";
 "30 Seconds" = "30秒";

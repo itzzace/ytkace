@@ -1129,6 +1129,8 @@ Cấp phép theo CC BY-NC-SA 4.0.";
 "Whole Video" = "Cả video";
 "Channels where segments aren't skipped." = "Các kênh không bỏ qua đoạn.";
 "Low Power Mode" = "Chế độ nguồn điện thấp";
+"Fix AirPlay on Roku" = "Sửa AirPlay trên Roku";
+"Fixes AirPlay stuck loading on Roku." = "Sửa lỗi AirPlay bị kẹt khi tải trên Roku.";
 "Swipe left to remove a channel." = "Vuốt sang trái để xóa kênh.";
 "%@ dislikes" = "%@ lượt không thích";
 "30 Seconds" = "30 giây";
