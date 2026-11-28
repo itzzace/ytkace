@@ -1968,7 +1968,10 @@ static NSDictionary *YTKACECaptionsDefinition(void) {
                          @[@"", @"en", @"es", @"pt", @"fr", @"de", @"it",
                            @"nl", @"pl", @"tr", @"ru", @"ar", @"hi", @"id",
                            @"vi", @"th", @"ja", @"ko", @"zh"],
-                         0)
+                         0),
+            YTKACEToggleDetail(@"Captions on AirPlay",
+                               @"Show captions on the TV during AirPlay.",
+                               @"YTKACE.Preference.Playback.AirPlayCaptions")
         ],
         @[
             YTKACEToggleDetail(@"Transcript Button",
