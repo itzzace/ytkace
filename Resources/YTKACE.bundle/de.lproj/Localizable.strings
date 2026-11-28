@@ -847,6 +847,8 @@ Lizenziert unter CC BY-NC-SA 4.0.";
 "Always On" = "Immer an";
 "Always Off" = "Immer aus";
 "Caption Language" = "Untertitelsprache";
+"Captions on AirPlay" = "Untertitel bei AirPlay";
+"Show captions on the TV during AirPlay." = "Zeigt Untertitel bei AirPlay auf dem Fernseher.";
 "English" = "Englisch";
 "Spanish" = "Spanisch";
 "Portuguese" = "Portugiesisch";

@@ -847,6 +847,8 @@ CC BY-NC-SA 4.0 ile lisanslanmıştır.";
 "Always On" = "Her Zaman Açık";
 "Always Off" = "Her Zaman Kapalı";
 "Caption Language" = "Altyazı Dili";
+"Captions on AirPlay" = "AirPlay'de Altyazı";
+"Show captions on the TV during AirPlay." = "AirPlay sırasında altyazıları TV'de gösterir.";
 "English" = "İngilizce";
 "Spanish" = "İspanyolca";
 "Portuguese" = "Portekizce";

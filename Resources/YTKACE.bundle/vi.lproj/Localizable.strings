@@ -847,6 +847,8 @@ Cấp phép theo CC BY-NC-SA 4.0.";
 "Always On" = "Luôn bật";
 "Always Off" = "Luôn tắt";
 "Caption Language" = "Ngôn ngữ phụ đề";
+"Captions on AirPlay" = "Phụ đề trên AirPlay";
+"Show captions on the TV during AirPlay." = "Hiện phụ đề trên TV khi AirPlay.";
 "English" = "Tiếng Anh";
 "Spanish" = "Tiếng Tây Ban Nha";
 "Portuguese" = "Tiếng Bồ Đào Nha";
