@@ -1084,6 +1084,8 @@
 "Whole Video" = "Vídeo inteiro";
 "Channels where segments aren't skipped." = "Canais em que os trechos não são pulados.";
 "Low Power Mode" = "Modo Pouca Energia";
+"Fix AirPlay on Roku" = "Corrigir AirPlay no Roku";
+"Fixes AirPlay stuck loading on Roku." = "Corrige o AirPlay travado carregando no Roku.";
 "Swipe left to remove a channel." = "Deslize para a esquerda para remover um canal.";
 "%@ dislikes" = "%@ Não gostei";
 "30 Seconds" = "30 segundos";

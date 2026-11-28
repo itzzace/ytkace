@@ -1129,6 +1129,8 @@ CC BY-NC-SA 4.0 ile lisanslanmıştır.";
 "Whole Video" = "Tüm Video";
 "Channels where segments aren't skipped." = "Bölümlerin atlanmadığı kanallar.";
 "Low Power Mode" = "Düşük Güç Modu";
+"Fix AirPlay on Roku" = "Roku'da AirPlay'i Düzelt";
+"Fixes AirPlay stuck loading on Roku." = "Roku'da yüklemede takılan AirPlay'i düzeltir.";
 "Swipe left to remove a channel." = "Bir kanalı kaldırmak için sola kaydır.";
 "%@ dislikes" = "%@ beğenmeme";
 "30 Seconds" = "30 Saniye";
