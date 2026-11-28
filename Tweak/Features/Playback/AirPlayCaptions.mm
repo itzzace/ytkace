@@ -1,5 +1,6 @@
 #import "../../YTKACE.h"
 #import "../../Runtime/Hooking.h"
+#import "../../Runtime/Localization.h"
 #import "../../Runtime/Preferences.h"
 #import "../Downloads/DownloadLog.h"
 
@@ -95,16 +96,29 @@ static NSString *YTKACEAirPlayVTTURL(id track) {
 // first: a hand-made track in the wanted language, else an auto-generated one
 // in that language, else the track YouTube marks as the default for the
 // video's own audio.
+// The Caption Language setting first, then the device languages.
+static NSArray<NSString *> *YTKACEAirPlayWantedLanguages(void) {
+    NSMutableArray<NSString *> *codes = [NSMutableArray array];
+    NSString *setting = [NSUserDefaults.standardUserDefaults
+        stringForKey:@"YTKACE.Preference.Playback.CaptionLanguage"];
+    NSMutableArray<NSString *> *sources = [NSMutableArray array];
+    if (setting.length != 0) [sources addObject:setting];
+    [sources addObjectsFromArray:NSLocale.preferredLanguages];
+    for (NSString *source in sources) {
+        NSString *code = [source componentsSeparatedByString:@"-"]
+            .firstObject.lowercaseString;
+        if (code.length != 0 && ![codes containsObject:code]) {
+            [codes addObject:code];
+        }
+        if (codes.count == 3) break;
+    }
+    return codes;
+}
+
 static NSUInteger YTKACEAirPlayDefaultTrack(NSArray<NSDictionary *> *tracks,
                                             id renderer,
                                             BOOL indicesMatch) {
-    NSString *wanted = [NSUserDefaults.standardUserDefaults
-        stringForKey:@"YTKACE.Preference.Playback.CaptionLanguage"];
-    if (wanted.length == 0) {
-        wanted = [NSLocale.preferredLanguages.firstObject
-            componentsSeparatedByString:@"-"].firstObject;
-    }
-    wanted = wanted.lowercaseString ?: @"";
+    NSString *wanted = YTKACEAirPlayWantedLanguages().firstObject ?: @"";
     NSUInteger generated = NSNotFound;
     for (NSUInteger index = 0; index < tracks.count; index++) {
         NSDictionary *track = tracks[index];
@@ -134,6 +148,64 @@ static NSUInteger YTKACEAirPlayDefaultTrack(NSArray<NSDictionary *> *tracks,
         ? (NSUInteger)index : 0;
 }
 
+// YouTube translates a caption track on request (tlang=). Offer that for each
+// wanted language the video has no track in. When the video has nothing in the
+// first wanted language, its translation goes first, so the CC button turns on
+// captions the viewer can read.
+static void YTKACEAirPlayAddTranslations(NSMutableArray<NSDictionary *> *tracks,
+                                         id renderer) {
+    NSDictionary *source = nil;
+    for (NSDictionary *track in tracks) {
+        if ([track[@"translatable"] boolValue]) {
+            source = track;
+            break;
+        }
+    }
+    NSArray *languages =
+        YTKACEAirPlayObject(renderer, @"translationLanguagesArray");
+    if (source == nil || ![languages isKindOfClass:NSArray.class]) return;
+    NSMutableSet<NSString *> *offered = [NSMutableSet set];
+    for (id language in languages) {
+        NSString *code = YTKACEAirPlayObject(language, @"languageCode");
+        if ([code isKindOfClass:NSString.class]) {
+            [offered addObject:code.lowercaseString];
+        }
+    }
+    NSArray<NSString *> *wanted = YTKACEAirPlayWantedLanguages();
+    for (NSString *code in wanted) {
+        BOOL present = NO;
+        for (NSDictionary *track in tracks) {
+            if ([[track[@"language"] lowercaseString] hasPrefix:code]) {
+                present = YES;
+                break;
+            }
+        }
+        if (present || ![offered containsObject:code]) continue;
+        NSURLComponents *components =
+            [NSURLComponents componentsWithString:source[@"url"]];
+        NSMutableArray<NSURLQueryItem *> *items =
+            [components.queryItems mutableCopy] ?: [NSMutableArray array];
+        [items addObject:[NSURLQueryItem queryItemWithName:@"tlang" value:code]];
+        components.queryItems = items;
+        if (components.URL == nil) continue;
+        NSString *label = [NSLocale.currentLocale
+            localizedStringForLanguageCode:code] ?: code.uppercaseString;
+        NSDictionary *translated = @{
+            @"url": components.URL.absoluteString,
+            @"language": code,
+            @"name": [NSString stringWithFormat:
+                YTKACELocalized(@"%@ (auto-translated)"), label],
+            @"generated": @YES,
+            @"translatable": @NO
+        };
+        if ([code isEqualToString:wanted.firstObject]) {
+            [tracks insertObject:translated atIndex:0];
+        } else {
+            [tracks addObject:translated];
+        }
+    }
+}
+
 static void YTKACEAirPlayRememberCaptions(id streamSelector, id video) {
     if (streamSelector == nil || video == nil) return;
     @try {
@@ -158,7 +230,9 @@ static void YTKACEAirPlayRememberCaptions(id streamSelector, id video) {
                 @"language": YTKACECaptionTrackLanguage(entry) ?: @"und",
                 @"name": YTKACECaptionTrackLabel(entry) ?: @"Captions",
                 @"generated": @([kind isKindOfClass:NSString.class] &&
-                                [kind isEqualToString:@"asr"])
+                                [kind isEqualToString:@"asr"]),
+                @"translatable": @(YTKACEAirPlayInteger(entry,
+                                                        @"isTranslatable") != 0)
             }];
         }
         if (tracks.count == 0) return;
@@ -169,6 +243,7 @@ static void YTKACEAirPlayRememberCaptions(id streamSelector, id video) {
             [tracks removeObjectAtIndex:first];
             [tracks insertObject:track atIndex:0];
         }
+        YTKACEAirPlayAddTranslations(tracks, renderer);
         objc_setAssociatedObject(streamSelector, YTKACEAirPlayCaptionsInfoKey,
             @{@"tracks": tracks, @"seconds": @(seconds)},
             OBJC_ASSOCIATION_RETAIN_NONATOMIC);
