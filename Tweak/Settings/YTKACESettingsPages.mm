@@ -1934,7 +1934,7 @@ static NSDictionary *YTKACEQualityDefinition(void) {
                          overrideQualities, overrideValues, 0, @"", @""),
             YTKACEPicker(@"Low Power Mode", @"YTKACE.Preference.Playback.LowPowerQuality",
                          overrideQualities, overrideValues, 0, @"", @""),
-            YTKACEToggleDetail(@"Fix AirPlay on Roku", @"Fixes AirPlay videos that load forever on Roku devices.",
+            YTKACEToggleDetail(@"Fix AirPlay on Roku", @"Fixes AirPlay stuck loading on Roku.",
                                @"YTKACE.Preference.Playback.AirPlayRokuFix")
         ],
         @[

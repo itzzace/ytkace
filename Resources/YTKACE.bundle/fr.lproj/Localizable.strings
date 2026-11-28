@@ -1129,6 +1129,8 @@ Sous licence CC BY-NC-SA 4.0.";
 "Whole Video" = "Vidéo entière";
 "Channels where segments aren't skipped." = "Chaînes où les segments ne sont pas passés.";
 "Low Power Mode" = "Mode économie d’énergie";
+"Fix AirPlay on Roku" = "Corriger AirPlay sur Roku";
+"Fixes AirPlay stuck loading on Roku." = "Corrige AirPlay bloqué en chargement sur Roku.";
 "Swipe left to remove a channel." = "Balaye vers la gauche pour retirer une chaîne.";
 "%@ dislikes" = "%@ Je n’aime pas";
 "30 Seconds" = "30 secondes";

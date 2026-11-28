@@ -471,6 +471,15 @@ static id YTKACECondensedURLPrefix(id receiver, SEL selector) {
         : nil;
 }
 
+static IMP OriginalHasCondensedURLPrefix;
+
+static BOOL YTKACEHasCondensedURLPrefix(id receiver, SEL selector) {
+    if (YTKACEFeatureEnabled(YTKACEAirPlayRokuFixKey)) return NO;
+    return OriginalHasCondensedURLPrefix != NULL
+        ? ((BOOL (*)(id, SEL))OriginalHasCondensedURLPrefix)(receiver, selector)
+        : NO;
+}
+
 static void YTKACEStoreStreamingOriginal(NSString *className,
                                          NSString *selectorName,
                                          IMP original) {
@@ -541,6 +550,8 @@ void YTKACEInstallStreamingHooks(void) {
         (IMP)YTKACERedesignedSetFormats, &OriginalRedesignedSetFormats);
     YTKACEInstallInstanceHook(@"YTIHlsProxyConfig", @"condensedURLPrefix",
                               (IMP)YTKACECondensedURLPrefix, &OriginalCondensedURLPrefix);
+    YTKACEInstallInstanceHook(@"YTIHlsProxyConfig", @"hasCondensedURLPrefix",
+                              (IMP)YTKACEHasCondensedURLPrefix, &OriginalHasCondensedURLPrefix);
 
     Class qualityClass = NSClassFromString(@"YTIMediaQualitySettingsHotConfig");
     Method qualityMethod = qualityClass == Nil ? NULL : class_getInstanceMethod(
