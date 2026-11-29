@@ -279,7 +279,7 @@ static NSData *YTKACEAirPlayMasterWithCaptions(NSData *data,
         dataUsingEncoding:NSUTF8StringEncoding] ?: data;
 }
 
-// Only AirPlay. When the phone plays the stream itself the playlist is left
+// Only AirPlay. When the phone plays the stream itself the CC button is left
 // as YouTube made it.
 static BOOL YTKACEAirPlayActive(void) {
     for (AVAudioSessionPortDescription *output in
@@ -289,13 +289,17 @@ static BOOL YTKACEAirPlayActive(void) {
     return NO;
 }
 
+// The phone can be playing this stream before AirPlay starts, as it does with
+// Playback Fix set to HLS Streams. AirPlay then carries on with the playlist
+// the phone already loaded, so the tracks have to be in it from the start.
+// On the phone they stay unused: nothing selects them until the hand-over
+// below, which only happens during AirPlay.
 static void YTKACEAirPlayFinishWithData(id receiver, SEL selector,
                                         AVAssetResourceLoadingRequest *request,
                                         NSData *data) {
     if (YTKACEFeatureEnabled(YTKACEAirPlayCaptionsKey) &&
         [data isKindOfClass:NSData.class] &&
-        [request.request.URL.path isEqualToString:@"/master.m3u8"] &&
-        YTKACEAirPlayActive()) {
+        [request.request.URL.path isEqualToString:@"/master.m3u8"]) {
         NSArray *tracks = YTKACEAirPlayCaptionsForProxy(receiver)[@"tracks"];
         if (tracks.count != 0) {
             data = YTKACEAirPlayMasterWithCaptions(data, tracks);
@@ -354,9 +358,11 @@ static BOOL YTKACEAirPlayShouldWait(id receiver, SEL selector, id loader,
 @implementation YTKACEAirPlayCaptionOptions
 @end
 
+// Returns nil when none of the options were added here. The TV has nothing to
+// draw then, and the CC button is left as the app has it.
 static id YTKACEAirPlayOwnOptions(id group) {
     NSArray *options = YTKACEAirPlayObject(group, @"options");
-    if (![options isKindOfClass:NSArray.class]) return group;
+    if (![options isKindOfClass:NSArray.class]) return nil;
     // An entry iOS derives from one of ours, such as a translation, carries
     // our mark too. iOS tags everything it generates, so check that as well.
     NSMutableArray *own = [NSMutableArray array];
@@ -369,7 +375,8 @@ static id YTKACEAirPlayOwnOptions(id group) {
             [own addObject:option];
         }
     }
-    if (own.count == 0 || own.count == options.count) return group;
+    if (own.count == 0) return nil;
+    if (own.count == options.count) return group;
     YTKACEAirPlayCaptionOptions *stand = [YTKACEAirPlayCaptionOptions new];
     stand.options = own;
     return stand;
@@ -408,10 +415,13 @@ static void YTKACEAirPlayOfferCaptions(id player, id assetPlayer) {
     void (^handler)(id) = ^(id group) {
         dispatch_block_t offer = ^{
             id current = YTKACEAirPlayObject(weakPlayer, @"captionController");
-            if (group == nil || ![current respondsToSelector:changed]) return;
+            id own = YTKACEAirPlayOwnOptions(group);
+            if (own == nil || !YTKACEAirPlayActive() ||
+                ![current respondsToSelector:changed]) {
+                return;
+            }
             @try {
-                ((void (*)(id, SEL, id))objc_msgSend)(
-                    current, changed, YTKACEAirPlayOwnOptions(group));
+                ((void (*)(id, SEL, id))objc_msgSend)(current, changed, own);
                 YTKACEAirPlayCarryCaptionsOver(weakPlayer, current);
             } @catch (__unused NSException *exception) {
             }
