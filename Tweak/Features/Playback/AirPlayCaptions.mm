@@ -292,11 +292,34 @@ static NSString *YTKACEAirPlayCueSettings(void) {
     return @"";
 }
 
+// Auto-generated captions mark a change of speaker with ">>", written
+// "&gt;&gt;" in WebVTT.
+static BOOL YTKACEAirPlayHidesSpeakerMarkers(void) {
+    return YTKACEFeatureEnabled(
+        @"YTKACE.Preference.Playback.AirPlayHideSpeakerMarkers");
+}
+
+static NSString *YTKACEAirPlayWithoutSpeakerMarkers(NSString *text) {
+    static NSRegularExpression *marker;
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{
+        marker = [NSRegularExpression
+            regularExpressionWithPattern:@"(?<!\\S)(?:&gt;|>){2,}[ \\t]*"
+                                 options:0
+                                   error:nil];
+    });
+    return [marker stringByReplacingMatchesInString:text
+                                            options:0
+                                              range:NSMakeRange(0, text.length)
+                                       withTemplate:@""];
+}
+
 static NSData *YTKACEAirPlayTidyVTT(NSData *data, BOOL trimOverlap) {
     NSString *text = [[NSString alloc] initWithData:data
                                            encoding:NSUTF8StringEncoding];
     if (![text hasPrefix:@"WEBVTT"]) return nil;
     text = [text stringByReplacingOccurrencesOfString:@"\r\n" withString:@"\n"];
+    BOOL hideMarkers = YTKACEAirPlayHidesSpeakerMarkers();
     NSMutableArray<NSArray *> *cues = [NSMutableArray array];
     for (NSString *block in [text componentsSeparatedByString:@"\n\n"]) {
         NSArray<NSString *> *lines = [block componentsSeparatedByString:@"\n"];
@@ -314,6 +337,7 @@ static NSData *YTKACEAirPlayTidyVTT(NSData *data, BOOL trimOverlap) {
         NSMutableArray<NSString *> *body = [NSMutableArray array];
         for (NSUInteger index = timing + 1; index < lines.count; index++) {
             NSString *line = lines[index];
+            if (hideMarkers) line = YTKACEAirPlayWithoutSpeakerMarkers(line);
             if ([line stringByTrimmingCharactersInSet:
                     NSCharacterSet.whitespaceCharacterSet].length != 0) {
                 [body addObject:line];
@@ -353,7 +377,8 @@ static void YTKACEAirPlayLoadVTT(NSDictionary *track,
         cache.countLimit = 8;
     });
     NSString *URL = track[@"url"];
-    NSString *cacheKey = [URL stringByAppendingString:YTKACEAirPlayCueSettings()];
+    NSString *cacheKey = [NSString stringWithFormat:@"%@%@%d", URL,
+        YTKACEAirPlayCueSettings(), YTKACEAirPlayHidesSpeakerMarkers()];
     NSData *cached = [cache objectForKey:cacheKey];
     if (cached != nil) {
         completion(cached);
