@@ -42,6 +42,7 @@ static IMP OriginalSetUpCaptionController;
 static IMP OriginalStopCaptions;
 static IMP OriginalSetAirPlayCaptionTrack;
 static IMP OriginalAirPlayTrackName;
+static IMP OriginalActiveTrackDidChange;
 
 static const void *YTKACEAirPlayCaptionsWereOnKey =
     &YTKACEAirPlayCaptionsWereOnKey;
@@ -462,6 +463,30 @@ static void YTKACEAirPlayStopCaptions(id receiver, SEL selector) {
     ((void (*)(id, SEL))OriginalStopCaptions)(receiver, selector);
 }
 
+// A caption controller still reports to the player after AirPlay has replaced
+// it. When AirPlay starts while the phone's controller is loading its track,
+// the track arrives afterwards, and the app turns the CC button on for it with
+// nothing on the TV. Every tap then sends "off". Such a track is not one of
+// the AirPlay controller's own, so keep it from the app, and turn AirPlay
+// captions on instead, as they were about to be on the phone.
+static void YTKACEAirPlayActiveTrackDidChange(id receiver, SEL selector,
+                                              id track, long long reason) {
+    Class own = NSClassFromString(@"MLAVMediaCaptionTrack");
+    if (track != nil && own != Nil && ![track isKindOfClass:own] &&
+        YTKACEFeatureEnabled(YTKACEAirPlayCaptionsKey)) {
+        id controller = YTKACEAirPlayObject(receiver, @"captionController");
+        if ([controller respondsToSelector:
+                NSSelectorFromString(@"playerCaptionOptionsDidChange:")]) {
+            objc_setAssociatedObject(receiver, YTKACEAirPlayCaptionsWereOnKey,
+                                     @YES, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+            YTKACEAirPlayCarryCaptionsOver(receiver, controller);
+            return;
+        }
+    }
+    ((void (*)(id, SEL, id, long long))OriginalActiveTrackDidChange)(
+        receiver, selector, track, reason);
+}
+
 // Reason 1 is the viewer using the CC button or the captions menu.
 static void YTKACEAirPlaySetCaptionTrack(id receiver, SEL selector, id track,
                                          long long reason, BOOL updateLanguage) {
@@ -527,6 +552,10 @@ void YTKACEInstallAirPlayCaptionHooks(void) {
     YTKACEInstallInstanceHook(@"MLAVPlayer", @"stopCaptions",
                               (IMP)YTKACEAirPlayStopCaptions,
                               &OriginalStopCaptions);
+    YTKACEInstallInstanceHook(@"MLAVPlayer",
+                              @"activeCaptionTrackDidChange:reason:",
+                              (IMP)YTKACEAirPlayActiveTrackDidChange,
+                              &OriginalActiveTrackDidChange);
     YTKACEInstallInstanceHook(
         @"MLAVMediaCaptionController",
         @"setActiveCaptionTrack:selectionReason:updateCaptionConfigLanguage:",
