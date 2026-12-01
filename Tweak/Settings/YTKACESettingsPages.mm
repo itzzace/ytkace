@@ -1973,7 +1973,14 @@ static NSDictionary *YTKACECaptionsDefinition(void) {
                          0),
             YTKACEToggleDetail(@"Captions on AirPlay",
                                @"Show captions on the TV during AirPlay.",
-                               @"YTKACE.Preference.Playback.AirPlayCaptions")
+                               @"YTKACE.Preference.Playback.AirPlayCaptions"),
+            YTKACEPickerDetail(@"AirPlay Caption Position",
+                               @"Where captions sit on the TV. Applies to the next video.",
+                               @"YTKACE.Preference.Playback.AirPlayCaptionPosition",
+                               @[@"Bottom", @"Raised", @"Top"], @[@0, @1, @2], 0),
+            YTKACEToggleDetail(@"Hide Speaker Markers on AirPlay",
+                               @"Removes the >> that auto captions put where the speaker changes.",
+                               @"YTKACE.Preference.Playback.AirPlayHideSpeakerMarkers")
         ],
         @[
             YTKACEToggleDetail(@"Transcript Button",
