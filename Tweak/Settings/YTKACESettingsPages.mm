@@ -1476,7 +1476,8 @@ static NSArray *YTKACEFilterDeviceRows(NSArray *sections) {
         [hiddenKeys addObjectsFromArray:@[
             @"YTKACE.Preference.Tabs.DuoNativeBar",
             @"YTKACE.Preference.Player.DuoDeskSplit",
-            @"YTKACE.Preference.Player.DuoStatusBarHidden"
+            @"YTKACE.Preference.Player.DuoStatusBarHidden",
+            @"YTKACE.Preference.Player.AutoFullscreenDuoOpenOnly"
         ]];
     }
     if (UIDevice.currentDevice.userInterfaceIdiom != UIUserInterfaceIdiomPhone) {
@@ -1804,6 +1805,9 @@ static NSDictionary *YTKACEPlayerDefinition(void) {
             YTKACEToggleDetail(@"Auto Fullscreen",
                                @"Videos open in fullscreen.",
                                @"YTKACE.Preference.Player.AutoFullscreen"),
+            YTKACEToggleDetail(@"Auto Fullscreen Only When Open",
+                               @"On the iPhone Duo, keep videos upright while it's closed.",
+                               @"YTKACE.Preference.Player.AutoFullscreenDuoOpenOnly"),
             YTKACEPickerDetail(@"Charging Port in Fullscreen",
                                @"Keep landscape fullscreen on one side.",
                                YTKACEFullscreenOrientationKey,
@@ -2032,6 +2036,9 @@ static NSDictionary *YTKACEFeedDefinition(void) {
             YTKACEToggleDetail(@"Remove Community Posts",
                                @"Removes community posts from the feed.",
                                @"YTKACE.Preference.Feed.CommunityPostsHidden"),
+            YTKACEToggleDetail(@"Keep Posts on Channels",
+                @"Still show posts on channel pages when posts are removed.",
+                @"YTKACE.Preference.Feed.ChannelPostsKept"),
             YTKACEToggleDetail(@"Remove AI Summaries",
                                @"Hide the AI summary under videos in Home, search and suggestions.",
                                @"YTKACE.Preference.Feed.AISummariesHidden"),
@@ -2431,6 +2438,10 @@ static NSDictionary *YTKACEGestureOptionsDefinition(void) {
                 @"YTKACE.Preference.Gestures.SwipeSeekRange",
                 @[@"30 Seconds", @"1 Minute", @"90 Seconds", @"3 Minutes", @"5 Minutes", @"Whole Video"],
                 @[@30, @60, @90, @180, @300, @0], 2),
+            YTKACEPickerDetail(@"Whole Video Limit", @"With Whole Video, long videos seek at most this far per swipe.",
+                @"YTKACE.Preference.Gestures.SwipeSeekWholeLimit",
+                @[@"Off", @"3 Minutes", @"5 Minutes", @"10 Minutes", @"20 Minutes"],
+                @[@0, @180, @300, @600, @1200], 0),
             YTKACEToggleDetail(@"Two-Finger Tap to Pause",
                                @"Tap the video with two fingers to pause or play.",
                                @"YTKACE.Preference.Gestures.TwoFingerTap")

@@ -2441,6 +2441,12 @@ static YTKACEFeedSurface YTKACEShortsSurface(id receiver) {
     return surface;
 }
 
+static BOOL YTKACEViewOnChannel(UIView *view) {
+    UIResponder *responder = view;
+    while (responder != nil && ![responder isKindOfClass:UIViewController.class]) responder = responder.nextResponder;
+    return responder != nil && YTKACEShortsSurface(responder) == YTKACEFeedSurfaceChannel;
+}
+
 static BOOL YTKACEKeepsShortsInFeed(id receiver) {
     NSString *browseID = YTKACEBrowseID(receiver);
     static NSSet<NSString *> *personal;
@@ -2608,7 +2614,9 @@ static NSArray *YTKACEFilteredFeedSections(id receiver, NSArray *sections) {
     }
     BOOL hideShorts = atomic_load(&YTKACEFeedHideShorts) && !YTKACEKeepsShortsInFeed(receiver);
     BOOL hideProducts = atomic_load(&YTKACEFeedHideProducts);
-    BOOL hideCommunity = atomic_load(&YTKACEFeedHideCommunity);
+    BOOL hideCommunity = atomic_load(&YTKACEFeedHideCommunity) &&
+        !(YTKACEShortsSurface(receiver) == YTKACEFeedSurfaceChannel &&
+          YTKACEFeatureEnabled(@"YTKACE.Preference.Feed.ChannelPostsKept"));
     BOOL hideHorizontalShelves = atomic_load(&YTKACEFeedHideHorizontalShelves) &&
         !YTKACEKeepsShelvesInFeed(receiver);
     BOOL hidePlayables = atomic_load(&YTKACEFeedHidePlayables);
@@ -2796,7 +2804,8 @@ static BOOL YTKACEContentShouldHide(UIView *view, BOOL *hideSuperview) {
     }
     if (YTKACEFeatureEnabled(
             @"YTKACE.Preference.Feed.CommunityPostsHidden") &&
-        [identifier isEqualToString:@"id_ui_backstage_original_post"]) {
+        [identifier isEqualToString:@"id_ui_backstage_original_post"] &&
+        !(YTKACEFeatureEnabled(@"YTKACE.Preference.Feed.ChannelPostsKept") && YTKACEViewOnChannel(view))) {
         YTKACECollapseHostCell(view);
         return YES;
     }

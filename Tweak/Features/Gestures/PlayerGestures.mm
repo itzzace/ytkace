@@ -539,8 +539,14 @@ static void YTKACEScrubBarToTime(id bar, double time, double total) {
         : [recognizer translationInView:view].x;
     const double maximum = [self doubleFromResponder:target selectors:@[
         @"maximumSeekableTime", @"currentVideoTotalMediaTime", @"currentVideoTotalTime"]];
-    const double range = YTKACESwipeSeekRange() > 0.0 || maximum <= 0.0
+    double range = YTKACESwipeSeekRange() > 0.0 || maximum <= 0.0
         ? MAX(10.0, YTKACESwipeSeekRange()) : maximum;
+    // Whole Video with a limit: long videos stop at the limit.
+    if (YTKACESwipeSeekRange() <= 0.0 && maximum > 0.0) {
+        id limit = YTKACEPreferenceObject(@"YTKACE.Preference.Gestures.SwipeSeekWholeLimit");
+        const double cap = [limit respondsToSelector:@selector(doubleValue)] ? [limit doubleValue] : 0.0;
+        if (cap > 0.0) range = MIN(range, cap);
+    }
     double time = start + translation / MAX(200.0, CGRectGetWidth(view.bounds)) * range;
     time = MAX([self doubleFromResponder:target selectors:@[@"minimumSeekableTime"]], time);
     if (maximum > 0.0) time = MIN(maximum - 1.0, time);

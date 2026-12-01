@@ -3,6 +3,7 @@
 #import "../../Runtime/Preferences.h"
 #import "../Downloads/DownloadLog.h"
 
+#import "DuoKit.h"
 #import <UIKit/UIKit.h>
 #import <objc/message.h>
 
@@ -160,6 +161,17 @@ static void YTKACEToggleFullscreen(id player, NSString *stage) {
     YTKACEDebugLog(@"fullscreen", @"%@ toggled on %@", stage, NSStringFromClass([target class]));
 }
 
+// iPhone Duo closed: the app runs on the small outer screen (466x678pt there,
+// 951x669 on the inner one). The option keeps videos upright on it.
+static BOOL YTKACEDuoClosed(id player) {
+    if (!DUOIsDuo() || !YTKACEFeatureEnabled(@"YTKACE.Preference.Player.AutoFullscreenDuoOpenOnly")) return NO;
+    UIWindow *window = [player isKindOfClass:UIView.class] ? ((UIView *)player).window : nil;
+    if (window == nil && [player respondsToSelector:@selector(view)]) window = ((UIViewController *)player).view.window;
+    if (window == nil) return NO;
+    const CGSize size = window.bounds.size;
+    return MAX(size.width, size.height) < 800.0;
+}
+
 void YTKACEFullscreenVideoActivated(id player) {
     if (!YTKACEFeatureEnabled(YTKACEAutoFullscreenKey) || YTKACEMainOverlay(player) == nil) return;
     NSString *videoID = YTKACEFullscreenVideoID(player);
@@ -175,6 +187,10 @@ void YTKACEFullscreenVideoActivated(id player) {
         if (YTKACEPlayerIsFullscreen(overlay)) return;
         if (!YTKACEPlayerOnScreen(strong)) {
             YTKACEDebugLog(@"fullscreen", @"auto skipped video=%@ not on screen", videoID);
+            return;
+        }
+        if (YTKACEDuoClosed(strong)) {
+            YTKACEDebugLog(@"fullscreen", @"auto skipped video=%@ Duo closed", videoID);
             return;
         }
         YTKACEToggleFullscreen(strong, @"auto");
