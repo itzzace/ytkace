@@ -42,6 +42,7 @@ static IMP OriginalSetUpCaptionController;
 static IMP OriginalStopCaptions;
 static IMP OriginalSetAirPlayCaptionTrack;
 static IMP OriginalAirPlayTrackName;
+static IMP OriginalActiveTrackDidChange;
 
 static const void *YTKACEAirPlayCaptionsWereOnKey =
     &YTKACEAirPlayCaptionsWereOnKey;
@@ -279,7 +280,7 @@ static NSData *YTKACEAirPlayMasterWithCaptions(NSData *data,
         dataUsingEncoding:NSUTF8StringEncoding] ?: data;
 }
 
-// Only AirPlay. When the phone plays the stream itself the playlist is left
+// Only AirPlay. When the phone plays the stream itself the CC button is left
 // as YouTube made it.
 static BOOL YTKACEAirPlayActive(void) {
     for (AVAudioSessionPortDescription *output in
@@ -289,13 +290,17 @@ static BOOL YTKACEAirPlayActive(void) {
     return NO;
 }
 
+// The phone can be playing this stream before AirPlay starts, as it does with
+// Playback Fix set to HLS Streams. AirPlay then carries on with the playlist
+// the phone already loaded, so the tracks have to be in it from the start.
+// On the phone they stay unused: nothing selects them until the hand-over
+// below, which only happens during AirPlay.
 static void YTKACEAirPlayFinishWithData(id receiver, SEL selector,
                                         AVAssetResourceLoadingRequest *request,
                                         NSData *data) {
     if (YTKACEFeatureEnabled(YTKACEAirPlayCaptionsKey) &&
         [data isKindOfClass:NSData.class] &&
-        [request.request.URL.path isEqualToString:@"/master.m3u8"] &&
-        YTKACEAirPlayActive()) {
+        [request.request.URL.path isEqualToString:@"/master.m3u8"]) {
         NSArray *tracks = YTKACEAirPlayCaptionsForProxy(receiver)[@"tracks"];
         if (tracks.count != 0) {
             data = YTKACEAirPlayMasterWithCaptions(data, tracks);
@@ -354,9 +359,11 @@ static BOOL YTKACEAirPlayShouldWait(id receiver, SEL selector, id loader,
 @implementation YTKACEAirPlayCaptionOptions
 @end
 
+// Returns nil when none of the options were added here. The TV has nothing to
+// draw then, and the CC button is left as the app has it.
 static id YTKACEAirPlayOwnOptions(id group) {
     NSArray *options = YTKACEAirPlayObject(group, @"options");
-    if (![options isKindOfClass:NSArray.class]) return group;
+    if (![options isKindOfClass:NSArray.class]) return nil;
     // An entry iOS derives from one of ours, such as a translation, carries
     // our mark too. iOS tags everything it generates, so check that as well.
     NSMutableArray *own = [NSMutableArray array];
@@ -369,7 +376,8 @@ static id YTKACEAirPlayOwnOptions(id group) {
             [own addObject:option];
         }
     }
-    if (own.count == 0 || own.count == options.count) return group;
+    if (own.count == 0) return nil;
+    if (own.count == options.count) return group;
     YTKACEAirPlayCaptionOptions *stand = [YTKACEAirPlayCaptionOptions new];
     stand.options = own;
     return stand;
@@ -408,10 +416,13 @@ static void YTKACEAirPlayOfferCaptions(id player, id assetPlayer) {
     void (^handler)(id) = ^(id group) {
         dispatch_block_t offer = ^{
             id current = YTKACEAirPlayObject(weakPlayer, @"captionController");
-            if (group == nil || ![current respondsToSelector:changed]) return;
+            id own = YTKACEAirPlayOwnOptions(group);
+            if (own == nil || !YTKACEAirPlayActive() ||
+                ![current respondsToSelector:changed]) {
+                return;
+            }
             @try {
-                ((void (*)(id, SEL, id))objc_msgSend)(
-                    current, changed, YTKACEAirPlayOwnOptions(group));
+                ((void (*)(id, SEL, id))objc_msgSend)(current, changed, own);
                 YTKACEAirPlayCarryCaptionsOver(weakPlayer, current);
             } @catch (__unused NSException *exception) {
             }
@@ -450,6 +461,31 @@ static void YTKACEAirPlayStopCaptions(id receiver, SEL selector) {
         }
     }
     ((void (*)(id, SEL))OriginalStopCaptions)(receiver, selector);
+}
+
+// A caption controller still reports to the player after AirPlay has replaced
+// it. When AirPlay starts while the phone's controller is loading its track,
+// the track arrives afterwards, and the app turns the CC button on for it with
+// nothing on the TV. Every tap then sends "off". Such a track is not one of
+// the AirPlay controller's own, so keep it from the app, and turn AirPlay
+// captions on instead, as they were about to be on the phone.
+static void YTKACEAirPlayActiveTrackDidChange(id receiver, SEL selector,
+                                              id track, long long reason) {
+    Class own = NSClassFromString(@"MLAVMediaCaptionTrack");
+    // Only while AirPlay is on: the phone's own captions arrive here too.
+    if (track != nil && own != Nil && ![track isKindOfClass:own] &&
+        YTKACEFeatureEnabled(YTKACEAirPlayCaptionsKey) && YTKACEAirPlayActive()) {
+        id controller = YTKACEAirPlayObject(receiver, @"captionController");
+        if ([controller respondsToSelector:
+                NSSelectorFromString(@"playerCaptionOptionsDidChange:")]) {
+            objc_setAssociatedObject(receiver, YTKACEAirPlayCaptionsWereOnKey,
+                                     @YES, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+            YTKACEAirPlayCarryCaptionsOver(receiver, controller);
+            return;
+        }
+    }
+    ((void (*)(id, SEL, id, long long))OriginalActiveTrackDidChange)(
+        receiver, selector, track, reason);
 }
 
 // Reason 1 is the viewer using the CC button or the captions menu.
@@ -517,6 +553,10 @@ void YTKACEInstallAirPlayCaptionHooks(void) {
     YTKACEInstallInstanceHook(@"MLAVPlayer", @"stopCaptions",
                               (IMP)YTKACEAirPlayStopCaptions,
                               &OriginalStopCaptions);
+    YTKACEInstallInstanceHook(@"MLAVPlayer",
+                              @"activeCaptionTrackDidChange:reason:",
+                              (IMP)YTKACEAirPlayActiveTrackDidChange,
+                              &OriginalActiveTrackDidChange);
     YTKACEInstallInstanceHook(
         @"MLAVMediaCaptionController",
         @"setActiveCaptionTrack:selectionReason:updateCaptionConfigLanguage:",
