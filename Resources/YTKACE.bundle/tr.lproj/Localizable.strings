@@ -39,6 +39,9 @@
 "Brightness, volume, hold and tap to seek" = "Parlaklık, ses, basılı tutarak ve dokunarak sarma";
 "Buttons, downloads, and feed options" = "Düğmeler, indirmeler ve akış seçenekleri";
 "Cancel" = "Vazgeç";
+"Open Link" = "Bağlantıyı Aç";
+"Paste a YouTube link." = "Bir YouTube bağlantısı yapıştır.";
+"Open" = "Aç";
 "Captions Off" = "Altyazılar Kapalı";
 "Captions On" = "Altyazılar Açık";
 "Cards" = "Kartlar";
@@ -965,6 +968,8 @@ CC BY-NC-SA 4.0 ile lisanslanmıştır.";
 "Remove Notifications Button" = "Bildirimler Düğmesini Gizle";
 "Remove Messages Button" = "Mesajlar Düğmesini Gizle";
 "Remove Search Button" = "Arama Düğmesini Gizle";
+"Hold Search to Open Link" = "Bağlantı için aramayı basılı tut";
+"Hold the search button to open a copied YouTube link." = "Kopyalanan YouTube bağlantısını açmak için arama düğmesini basılı tut.";
 "Ask before opening the Cast menu." = "Yayınla menüsünü açmadan önce sorar.";
 "Needs the Liquid Glass tab bar." = "Liquid Glass sekme çubuğu gerekir.";
 "Pure black background in dark mode." = "Koyu modda saf siyah arka plan.";

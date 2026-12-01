@@ -39,6 +39,9 @@
 "Brightness, volume, hold and tap to seek" = "明るさ、音量、長押しとタップでシーク";
 "Buttons, downloads, and feed options" = "ボタン、ダウンロード、フィード";
 "Cancel" = "キャンセル";
+"Open Link" = "リンクを開く";
+"Paste a YouTube link." = "YouTube のリンクを貼り付けてください。";
+"Open" = "開く";
 "Captions Off" = "字幕オフ";
 "Captions On" = "字幕オン";
 "Cards" = "カード";
@@ -965,6 +968,8 @@ CC BY-NC-SA 4.0 でライセンスされています。";
 "Remove Notifications Button" = "通知ボタンを非表示";
 "Remove Messages Button" = "メッセージボタンを非表示";
 "Remove Search Button" = "検索ボタンを非表示";
+"Hold Search to Open Link" = "検索長押しでリンクを開く";
+"Hold the search button to open a copied YouTube link." = "検索ボタンを長押しするとコピーした YouTube リンクを開きます。";
 "Ask before opening the Cast menu." = "キャストメニューを開く前に確認します。";
 "Needs the Liquid Glass tab bar." = "Liquid Glass のタブバーが必要です。";
 "Pure black background in dark mode." = "ダークモードで背景を純粋な黒にします。";

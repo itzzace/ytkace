@@ -39,6 +39,9 @@
 "Brightness, volume, hold and tap to seek" = "밝기, 음량, 길게 누르기 및 탭하여 탐색";
 "Buttons, downloads, and feed options" = "버튼, 다운로드 및 피드 옵션";
 "Cancel" = "취소";
+"Open Link" = "링크 열기";
+"Paste a YouTube link." = "YouTube 링크를 붙여넣으세요.";
+"Open" = "열기";
 "Captions Off" = "자막 끔";
 "Captions On" = "자막 켬";
 "Cards" = "카드";
@@ -965,6 +968,8 @@ CC BY-NC-SA 4.0 라이선스가 적용됩니다.";
 "Remove Notifications Button" = "알림 버튼 숨기기";
 "Remove Messages Button" = "메시지 버튼 숨기기";
 "Remove Search Button" = "검색 버튼 숨기기";
+"Hold Search to Open Link" = "검색 길게 눌러 링크 열기";
+"Hold the search button to open a copied YouTube link." = "검색 버튼을 길게 눌러 복사한 YouTube 링크를 엽니다.";
 "Ask before opening the Cast menu." = "전송 메뉴를 열기 전에 확인합니다.";
 "Needs the Liquid Glass tab bar." = "Liquid Glass 탭 막대가 필요합니다.";
 "Pure black background in dark mode." = "다크 모드에서 완전한 검은색 배경을 사용합니다.";
