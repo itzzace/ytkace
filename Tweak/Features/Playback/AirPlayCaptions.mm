@@ -1,5 +1,6 @@
 #import "../../YTKACE.h"
 #import "../../Runtime/Hooking.h"
+#import "../../Runtime/Localization.h"
 #import "../../Runtime/Preferences.h"
 #import "../Downloads/DownloadLog.h"
 
@@ -16,8 +17,9 @@
 // which greys out the CC button.
 //
 // This adds one SUBTITLES rendition per caption track to the master playlist.
-// Each points at a one-segment playlist served here, whose segment is YouTube's
-// timedtext URL in WebVTT. It then hands the stream's subtitle options to the
+// Each points at a one-segment playlist served here, whose segment is the
+// video's WebVTT captions, tidied for a TV and also served here. It then hands
+// the stream's subtitle options to the
 // AirPlay caption controller. The app never does that itself: -[MLAVPlayer
 // loadPlayerCaptionsForAssetPlayer:] sends them to its captionDelegate instead.
 // With the options in place the CC button and the captions menu work as usual.
@@ -95,16 +97,29 @@ static NSString *YTKACEAirPlayVTTURL(id track) {
 // first: a hand-made track in the wanted language, else an auto-generated one
 // in that language, else the track YouTube marks as the default for the
 // video's own audio.
+// The Caption Language setting first, then the device languages.
+static NSArray<NSString *> *YTKACEAirPlayWantedLanguages(void) {
+    NSMutableArray<NSString *> *codes = [NSMutableArray array];
+    NSString *setting = [NSUserDefaults.standardUserDefaults
+        stringForKey:@"YTKACE.Preference.Playback.CaptionLanguage"];
+    NSMutableArray<NSString *> *sources = [NSMutableArray array];
+    if (setting.length != 0) [sources addObject:setting];
+    [sources addObjectsFromArray:NSLocale.preferredLanguages];
+    for (NSString *source in sources) {
+        NSString *code = [source componentsSeparatedByString:@"-"]
+            .firstObject.lowercaseString;
+        if (code.length != 0 && ![codes containsObject:code]) {
+            [codes addObject:code];
+        }
+        if (codes.count == 3) break;
+    }
+    return codes;
+}
+
 static NSUInteger YTKACEAirPlayDefaultTrack(NSArray<NSDictionary *> *tracks,
                                             id renderer,
                                             BOOL indicesMatch) {
-    NSString *wanted = [NSUserDefaults.standardUserDefaults
-        stringForKey:@"YTKACE.Preference.Playback.CaptionLanguage"];
-    if (wanted.length == 0) {
-        wanted = [NSLocale.preferredLanguages.firstObject
-            componentsSeparatedByString:@"-"].firstObject;
-    }
-    wanted = wanted.lowercaseString ?: @"";
+    NSString *wanted = YTKACEAirPlayWantedLanguages().firstObject ?: @"";
     NSUInteger generated = NSNotFound;
     for (NSUInteger index = 0; index < tracks.count; index++) {
         NSDictionary *track = tracks[index];
@@ -134,6 +149,64 @@ static NSUInteger YTKACEAirPlayDefaultTrack(NSArray<NSDictionary *> *tracks,
         ? (NSUInteger)index : 0;
 }
 
+// YouTube translates a caption track on request (tlang=). Offer that for each
+// wanted language the video has no track in. When the video has nothing in the
+// first wanted language, its translation goes first, so the CC button turns on
+// captions the viewer can read.
+static void YTKACEAirPlayAddTranslations(NSMutableArray<NSDictionary *> *tracks,
+                                         id renderer) {
+    NSDictionary *source = nil;
+    for (NSDictionary *track in tracks) {
+        if ([track[@"translatable"] boolValue]) {
+            source = track;
+            break;
+        }
+    }
+    NSArray *languages =
+        YTKACEAirPlayObject(renderer, @"translationLanguagesArray");
+    if (source == nil || ![languages isKindOfClass:NSArray.class]) return;
+    NSMutableSet<NSString *> *offered = [NSMutableSet set];
+    for (id language in languages) {
+        NSString *code = YTKACEAirPlayObject(language, @"languageCode");
+        if ([code isKindOfClass:NSString.class]) {
+            [offered addObject:code.lowercaseString];
+        }
+    }
+    NSArray<NSString *> *wanted = YTKACEAirPlayWantedLanguages();
+    for (NSString *code in wanted) {
+        BOOL present = NO;
+        for (NSDictionary *track in tracks) {
+            if ([[track[@"language"] lowercaseString] hasPrefix:code]) {
+                present = YES;
+                break;
+            }
+        }
+        if (present || ![offered containsObject:code]) continue;
+        NSURLComponents *components =
+            [NSURLComponents componentsWithString:source[@"url"]];
+        NSMutableArray<NSURLQueryItem *> *items =
+            [components.queryItems mutableCopy] ?: [NSMutableArray array];
+        [items addObject:[NSURLQueryItem queryItemWithName:@"tlang" value:code]];
+        components.queryItems = items;
+        if (components.URL == nil) continue;
+        NSString *label = [NSLocale.currentLocale
+            localizedStringForLanguageCode:code] ?: code.uppercaseString;
+        NSDictionary *translated = @{
+            @"url": components.URL.absoluteString,
+            @"language": code,
+            @"name": [NSString stringWithFormat:
+                YTKACELocalized(@"%@ (auto-translated)"), label],
+            @"generated": @YES,
+            @"translatable": @NO
+        };
+        if ([code isEqualToString:wanted.firstObject]) {
+            [tracks insertObject:translated atIndex:0];
+        } else {
+            [tracks addObject:translated];
+        }
+    }
+}
+
 static void YTKACEAirPlayRememberCaptions(id streamSelector, id video) {
     if (streamSelector == nil || video == nil) return;
     @try {
@@ -158,7 +231,9 @@ static void YTKACEAirPlayRememberCaptions(id streamSelector, id video) {
                 @"language": YTKACECaptionTrackLanguage(entry) ?: @"und",
                 @"name": YTKACECaptionTrackLabel(entry) ?: @"Captions",
                 @"generated": @([kind isKindOfClass:NSString.class] &&
-                                [kind isEqualToString:@"asr"])
+                                [kind isEqualToString:@"asr"]),
+                @"translatable": @(YTKACEAirPlayInteger(entry,
+                                                        @"isTranslatable") != 0)
             }];
         }
         if (tracks.count == 0) return;
@@ -169,6 +244,7 @@ static void YTKACEAirPlayRememberCaptions(id streamSelector, id video) {
             [tracks removeObjectAtIndex:first];
             [tracks insertObject:track atIndex:0];
         }
+        YTKACEAirPlayAddTranslations(tracks, renderer);
         objc_setAssociatedObject(streamSelector, YTKACEAirPlayCaptionsInfoKey,
             @{@"tracks": tracks, @"seconds": @(seconds)},
             OBJC_ASSOCIATION_RETAIN_NONATOMIC);
@@ -184,6 +260,144 @@ static NSDictionary *YTKACEAirPlayCaptionsForProxy(id proxy) {
     NSDictionary *info =
         objc_getAssociatedObject(selector, YTKACEAirPlayCaptionsInfoKey);
     return [info isKindOfClass:NSDictionary.class] ? info : nil;
+}
+
+// YouTube's WebVTT pins every cue to the left edge (align:start position:0%).
+// Auto-generated tracks also let each cue run about a second into the next, so
+// a TV stacks four lines that jump. Drop the cue settings, which puts captions
+// at the bottom centre, and for auto-generated tracks end each cue where the
+// next one starts.
+static double YTKACEAirPlayCueSeconds(NSString *stamp) {
+    double seconds = 0;
+    for (NSString *part in [stamp componentsSeparatedByString:@":"]) {
+        seconds = seconds * 60 + part.doubleValue;
+    }
+    return seconds;
+}
+
+static NSString *YTKACEAirPlayCueStamp(double seconds) {
+    long milliseconds = lround(MAX(0, seconds) * 1000);
+    return [NSString stringWithFormat:@"%02ld:%02ld:%02ld.%03ld",
+            milliseconds / 3600000, (milliseconds / 60000) % 60,
+            (milliseconds / 1000) % 60, milliseconds % 1000];
+}
+
+// 0 leaves captions at the bottom, where the receiver puts them by default.
+// A WebVTT line setting moves them: the percentage is the distance of the cue
+// box from the top of the picture.
+static NSString *YTKACEAirPlayCueSettings(void) {
+    NSInteger position = [NSUserDefaults.standardUserDefaults
+        integerForKey:@"YTKACE.Preference.Playback.AirPlayCaptionPosition"];
+    if (position == 1) return @" line:75%";
+    if (position == 2) return @" line:8%";
+    return @"";
+}
+
+// Auto-generated captions mark a change of speaker with ">>", written
+// "&gt;&gt;" in WebVTT.
+static BOOL YTKACEAirPlayHidesSpeakerMarkers(void) {
+    return YTKACEFeatureEnabled(
+        @"YTKACE.Preference.Playback.AirPlayHideSpeakerMarkers");
+}
+
+static NSString *YTKACEAirPlayWithoutSpeakerMarkers(NSString *text) {
+    static NSRegularExpression *marker;
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{
+        marker = [NSRegularExpression
+            regularExpressionWithPattern:@"(?<!\\S)(?:&gt;|>){2,}[ \\t]*"
+                                 options:0
+                                   error:nil];
+    });
+    return [marker stringByReplacingMatchesInString:text
+                                            options:0
+                                              range:NSMakeRange(0, text.length)
+                                       withTemplate:@""];
+}
+
+static NSData *YTKACEAirPlayTidyVTT(NSData *data, BOOL trimOverlap) {
+    NSString *text = [[NSString alloc] initWithData:data
+                                           encoding:NSUTF8StringEncoding];
+    if (![text hasPrefix:@"WEBVTT"]) return nil;
+    text = [text stringByReplacingOccurrencesOfString:@"\r\n" withString:@"\n"];
+    BOOL hideMarkers = YTKACEAirPlayHidesSpeakerMarkers();
+    NSMutableArray<NSArray *> *cues = [NSMutableArray array];
+    for (NSString *block in [text componentsSeparatedByString:@"\n\n"]) {
+        NSArray<NSString *> *lines = [block componentsSeparatedByString:@"\n"];
+        NSUInteger timing = NSNotFound;
+        for (NSUInteger index = 0; index < MIN(lines.count, 2); index++) {
+            if ([lines[index] containsString:@"-->"]) {
+                timing = index;
+                break;
+            }
+        }
+        if (timing == NSNotFound) continue;
+        NSArray<NSString *> *fields =
+            [lines[timing] componentsSeparatedByString:@" "];
+        if (fields.count < 3) continue;
+        NSMutableArray<NSString *> *body = [NSMutableArray array];
+        for (NSUInteger index = timing + 1; index < lines.count; index++) {
+            NSString *line = lines[index];
+            if (hideMarkers) line = YTKACEAirPlayWithoutSpeakerMarkers(line);
+            if ([line stringByTrimmingCharactersInSet:
+                    NSCharacterSet.whitespaceCharacterSet].length != 0) {
+                [body addObject:line];
+            }
+        }
+        if (body.count == 0) continue;
+        [cues addObject:@[@(YTKACEAirPlayCueSeconds(fields[0])),
+                          @(YTKACEAirPlayCueSeconds(fields[2])),
+                          [body componentsJoinedByString:@"\n"]]];
+    }
+    if (cues.count == 0) return nil;
+    [cues sortUsingComparator:^NSComparisonResult(NSArray *a, NSArray *b) {
+        return [a[0] compare:b[0]];
+    }];
+    NSString *settings = YTKACEAirPlayCueSettings();
+    NSMutableString *output = [NSMutableString stringWithString:@"WEBVTT\n\n"];
+    for (NSUInteger index = 0; index < cues.count; index++) {
+        double start = [cues[index][0] doubleValue];
+        double end = [cues[index][1] doubleValue];
+        if (trimOverlap && index + 1 < cues.count) {
+            end = MIN(end, [cues[index + 1][0] doubleValue]);
+        }
+        if (end - start < 0.05) continue;
+        [output appendFormat:@"%@ --> %@%@\n%@\n\n",
+            YTKACEAirPlayCueStamp(start), YTKACEAirPlayCueStamp(end),
+            settings, cues[index][2]];
+    }
+    return [output dataUsingEncoding:NSUTF8StringEncoding];
+}
+
+static void YTKACEAirPlayLoadVTT(NSDictionary *track,
+                                 void (^completion)(NSData *data)) {
+    static NSCache<NSString *, NSData *> *cache;
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{
+        cache = [NSCache new];
+        cache.countLimit = 8;
+    });
+    NSString *URL = track[@"url"];
+    NSString *cacheKey = [NSString stringWithFormat:@"%@%@%d", URL,
+        YTKACEAirPlayCueSettings(), YTKACEAirPlayHidesSpeakerMarkers()];
+    NSData *cached = [cache objectForKey:cacheKey];
+    if (cached != nil) {
+        completion(cached);
+        return;
+    }
+    BOOL generated = [track[@"generated"] boolValue];
+    [[NSURLSession.sharedSession dataTaskWithURL:[NSURL URLWithString:URL]
+        completionHandler:^(NSData *data, NSURLResponse *response,
+                            NSError *error) {
+        NSData *tidy = error == nil && data.length != 0
+            ? YTKACEAirPlayTidyVTT(data, generated) : nil;
+        YTKACEDebugLog(@"airplay-cc", @"vtt status=%ld raw=%lu tidy=%lu",
+            (long)([response isKindOfClass:NSHTTPURLResponse.class]
+                ? ((NSHTTPURLResponse *)response).statusCode : 0),
+            (unsigned long)data.length, (unsigned long)tidy.length);
+        if (tidy != nil) [cache setObject:tidy forKey:cacheKey];
+        completion(tidy);
+    }] resume];
 }
 
 static id YTKACEAirPlaySelectorInit(id receiver, SEL selector, id video,
@@ -330,12 +544,32 @@ static BOOL YTKACEAirPlayShouldWait(id receiver, SEL selector, id loader,
                             userInfo:nil]];
         return YES;
     }
-    // One segment for the whole video: the WebVTT file from YouTube.
+    if ([URL.pathExtension isEqualToString:@"vtt"]) {
+        YTKACEAirPlayLoadVTT(tracks[index], ^(NSData *captions) {
+            if (captions == nil) {
+                [request finishLoadingWithError:
+                    [NSError errorWithDomain:NSURLErrorDomain
+                                        code:NSURLErrorResourceUnavailable
+                                    userInfo:nil]];
+                return;
+            }
+            request.response = [[NSURLResponse alloc]
+                initWithURL:URL
+                   MIMEType:@"text/vtt"
+                expectedContentLength:(NSInteger)captions.length
+                textEncodingName:@"UTF-8"];
+            [request.dataRequest respondWithData:captions];
+            [request finishLoading];
+        });
+        return YES;
+    }
+    // One segment for the whole video: the tidied WebVTT file, served above.
     NSString *playlist = [NSString stringWithFormat:
         @"#EXTM3U\n#EXT-X-VERSION:3\n#EXT-X-TARGETDURATION:%ld\n"
          "#EXT-X-MEDIA-SEQUENCE:0\n#EXT-X-PLAYLIST-TYPE:VOD\n"
-         "#EXTINF:%.3f,\n%@\n#EXT-X-ENDLIST\n",
-        (long)ceil(seconds), seconds, tracks[index][@"url"]];
+         "#EXTINF:%.3f,\nmlhls://localhost%@%lu/captions.vtt\n#EXT-X-ENDLIST\n",
+        (long)ceil(seconds), seconds, YTKACEAirPlayCaptionsPath,
+        (unsigned long)index];
     NSData *data = [playlist dataUsingEncoding:NSUTF8StringEncoding];
     request.response = [[NSURLResponse alloc]
         initWithURL:URL
