@@ -39,6 +39,9 @@
 "Brightness, volume, hold and tap to seek" = "Brilho, volume, segurar e tocar para avançar";
 "Buttons, downloads, and feed options" = "Botões, downloads e opções do feed";
 "Cancel" = "Cancelar";
+"Open Link" = "Abrir link";
+"Paste a YouTube link." = "Cole um link do YouTube.";
+"Open" = "Abrir";
 "Captions Off" = "Legendas desativadas";
 "Captions On" = "Legendas ativadas";
 "Cards" = "Cards";
@@ -920,6 +923,8 @@
 "Remove Notifications Button" = "Ocultar botão de notificações";
 "Remove Messages Button" = "Ocultar botão de mensagens";
 "Remove Search Button" = "Ocultar botão de pesquisa";
+"Hold Search to Open Link" = "Segurar busca para abrir link";
+"Hold the search button to open a copied YouTube link." = "Segure o botão de busca para abrir um link do YouTube copiado.";
 "Ask before opening the Cast menu." = "Pergunta antes de abrir o menu Transmitir.";
 "Needs the Liquid Glass tab bar." = "Requer a barra de abas Liquid Glass.";
 "Pure black background in dark mode." = "Fundo preto puro no modo escuro.";

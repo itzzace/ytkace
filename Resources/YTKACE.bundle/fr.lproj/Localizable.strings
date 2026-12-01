@@ -39,6 +39,9 @@
 "Brightness, volume, hold and tap to seek" = "Luminosité, volume, maintien et toucher pour avancer";
 "Buttons, downloads, and feed options" = "Boutons, téléchargements et options du flux";
 "Cancel" = "Annuler";
+"Open Link" = "Ouvrir un lien";
+"Paste a YouTube link." = "Colle un lien YouTube.";
+"Open" = "Ouvrir";
 "Captions Off" = "Sous-titres désactivés";
 "Captions On" = "Sous-titres activés";
 "Cards" = "Fiches";
@@ -965,6 +968,8 @@ Sous licence CC BY-NC-SA 4.0.";
 "Remove Notifications Button" = "Masquer le bouton Notifications";
 "Remove Messages Button" = "Masquer le bouton Messages";
 "Remove Search Button" = "Masquer le bouton Rechercher";
+"Hold Search to Open Link" = "Maintenir Recherche pour ouvrir un lien";
+"Hold the search button to open a copied YouTube link." = "Maintiens le bouton de recherche pour ouvrir un lien YouTube copié.";
 "Ask before opening the Cast menu." = "Demande avant d’ouvrir le menu Cast.";
 "Needs the Liquid Glass tab bar." = "Nécessite la barre d’onglets Liquid Glass.";
 "Pure black background in dark mode." = "Fond noir pur en mode sombre.";

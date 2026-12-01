@@ -39,6 +39,9 @@
 "Brightness, volume, hold and tap to seek" = "Độ sáng, âm lượng, giữ và chạm để tua";
 "Buttons, downloads, and feed options" = "Nút, tải xuống và tùy chọn bảng tin";
 "Cancel" = "Hủy";
+"Open Link" = "Mở liên kết";
+"Paste a YouTube link." = "Dán một liên kết YouTube.";
+"Open" = "Mở";
 "Captions Off" = "Tắt phụ đề";
 "Captions On" = "Bật phụ đề";
 "Cards" = "Thẻ";
@@ -965,6 +968,8 @@ Cấp phép theo CC BY-NC-SA 4.0.";
 "Remove Notifications Button" = "Ẩn nút thông báo";
 "Remove Messages Button" = "Ẩn nút tin nhắn";
 "Remove Search Button" = "Ẩn nút tìm kiếm";
+"Hold Search to Open Link" = "Giữ tìm kiếm để mở liên kết";
+"Hold the search button to open a copied YouTube link." = "Giữ nút tìm kiếm để mở liên kết YouTube đã sao chép.";
 "Ask before opening the Cast menu." = "Hỏi trước khi mở menu Truyền.";
 "Needs the Liquid Glass tab bar." = "Cần thanh tab Liquid Glass.";
 "Pure black background in dark mode." = "Nền đen tuyền ở chế độ tối.";

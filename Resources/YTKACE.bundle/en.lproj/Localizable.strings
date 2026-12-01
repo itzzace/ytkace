@@ -39,6 +39,9 @@
 "Brightness, volume, hold and tap to seek" = "Brightness, volume, hold and tap to seek";
 "Buttons, downloads, and feed options" = "Buttons, downloads, and feed options";
 "Cancel" = "Cancel";
+"Open Link" = "Open Link";
+"Paste a YouTube link." = "Paste a YouTube link.";
+"Open" = "Open";
 "Captions Off" = "Captions Off";
 "Captions On" = "Captions On";
 "Cards" = "Cards";
@@ -994,6 +997,8 @@ Licensed under CC BY-NC-SA 4.0.";
 "Remove Notifications Button" = "Remove Notifications Button";
 "Remove Messages Button" = "Remove Messages Button";
 "Remove Search Button" = "Remove Search Button";
+"Hold Search to Open Link" = "Hold Search to Open Link";
+"Hold the search button to open a copied YouTube link." = "Hold the search button to open a copied YouTube link.";
 "Ask before opening the Cast menu." = "Ask before opening the Cast menu.";
 "Needs the Liquid Glass tab bar." = "Needs the Liquid Glass tab bar.";
 "Pure black background in dark mode." = "Pure black background in dark mode.";
