@@ -212,6 +212,8 @@
 "Remove YouTube Logo" = "Ocultar logo do YouTube";
 "Removes YouTube Mix playlists from the feed." = "Remove as playlists Mix do YouTube do feed.";
 "Removes community posts from the feed." = "Remove as postagens da comunidade do feed.";
+"Keep Posts on Channels" = "Manter postagens nos canais";
+"Still show posts on channel pages when posts are removed." = "Continuar mostrando postagens nos canais quando forem ocultadas.";
 "Removes horizontal shelves like Watch again from the feed." = "Remove do feed seções horizontais como Assistir novamente.";
 "Removes playable games from the feed." = "Remove os jogos Playables do feed.";
 "Removes the Messages button." = "Remove o botão de mensagens.";
@@ -1050,6 +1052,8 @@
 "Add a button that opens the quality menu." = "Adiciona um botão que abre o menu de qualidade.";
 "Auto Fullscreen" = "Tela cheia automática";
 "Videos open in fullscreen." = "Os vídeos abrem em tela cheia.";
+"Auto Fullscreen Only When Open" = "Tela cheia só quando aberto";
+"On the iPhone Duo, keep videos upright while it's closed." = "No iPhone Duo, manter os vídeos na vertical quando fechado.";
 "Exit Fullscreen at End" = "Sair da tela cheia no fim";
 "Leave fullscreen when a video ends." = "Sai da tela cheia quando um vídeo termina.";
 "Swipe to Seek" = "Deslizar para avançar";
@@ -1093,10 +1097,14 @@
 "30 Seconds" = "30 segundos";
 "Like" = "Gostei";
 "5 Minutes" = "5 minutos";
+"10 Minutes" = "10 minutos";
+"20 Minutes" = "20 minutos";
 "Previous/Next" = "Anterior/próximo";
 "Cast Button" = "Botão Transmitir";
 "No channels" = "Nenhum canal";
 "How far a swipe across the video seeks." = "Quanto um deslize no vídeo avança.";
+"Whole Video Limit" = "Limite do vídeo inteiro";
+"With Whole Video, long videos seek at most this far per swipe." = "Com Vídeo inteiro, vídeos longos avançam no máximo isso por deslize.";
 "Hide the More videos button and the swipe up that opens it." = "Oculta o botão Mais vídeos e o deslize para cima que o abre.";
 "Bypass Premium Device Limit" = "Burlar limite de dispositivos do Premium";
 "Show dislikes from returnyoutubedislike.com under Like." = "Mostra os Não gostei do returnyoutubedislike.com abaixo de Gostei.";
