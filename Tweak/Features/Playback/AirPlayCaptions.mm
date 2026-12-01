@@ -472,8 +472,9 @@ static void YTKACEAirPlayStopCaptions(id receiver, SEL selector) {
 static void YTKACEAirPlayActiveTrackDidChange(id receiver, SEL selector,
                                               id track, long long reason) {
     Class own = NSClassFromString(@"MLAVMediaCaptionTrack");
+    // Only while AirPlay is on: the phone's own captions arrive here too.
     if (track != nil && own != Nil && ![track isKindOfClass:own] &&
-        YTKACEFeatureEnabled(YTKACEAirPlayCaptionsKey)) {
+        YTKACEFeatureEnabled(YTKACEAirPlayCaptionsKey) && YTKACEAirPlayActive()) {
         id controller = YTKACEAirPlayObject(receiver, @"captionController");
         if ([controller respondsToSelector:
                 NSSelectorFromString(@"playerCaptionOptionsDidChange:")]) {
