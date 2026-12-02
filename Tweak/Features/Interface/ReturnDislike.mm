@@ -153,6 +153,32 @@ static BOOL YTKACEDislikeApplyCount(id number) {
     return YES;
 }
 
+// The likes counter in the line under the title: our dislikes follow its own
+// text ("15K likes  230 dislikes"), set again after each update from YouTube.
+static const void *YTKACEMetaLikesVideoAssociation = &YTKACEMetaLikesVideoAssociation;
+
+static BOOL YTKACEMetaLikesApply(id number) {
+    NSString *videoID = objc_getAssociatedObject(number, YTKACEMetaLikesVideoAssociation);
+    if (videoID == nil) return NO;
+    NSNumber *count = [YTKACEDislikeCounts objectForKey:videoID];
+    UIView *rolling = YTKACEDislikeGet(number, @"rollingNumberView");
+    NSString *current = YTKACEDislikeGet(rolling, @"updatedCount");
+    SEL set = NSSelectorFromString(@"setUpdatedCount:updatedCountNumber:font:fontAttributes:color:skipAnimation:");
+    if (count == nil || !YTKACEFeatureEnabled(YTKACEReturnDislikeKey) || ![current isKindOfClass:NSString.class] ||
+        ![rolling respondsToSelector:set]) {
+        return NO;
+    }
+    NSString *suffix = [NSString stringWithFormat:@"  %@", [NSString stringWithFormat:YTKACELocalized(@"%@ dislikes"),
+                                                             YTKACEDislikeText(count.longLongValue)]];
+    if ([current hasSuffix:suffix]) return YES;
+    NSRange old = [current rangeOfString:@"  " options:NSBackwardsSearch];
+    if (old.location != NSNotFound && old.location > 0) current = [current substringToIndex:old.location];
+    ((void (*)(id, SEL, id, id, id, id, id, BOOL))objc_msgSend)(rolling, set, [current stringByAppendingString:suffix],
+        YTKACEDislikeGet(rolling, @"updatedCountNumber"), YTKACEDislikeGet(rolling, @"font"),
+        YTKACEDislikeGet(rolling, @"fontAttributes"), YTKACEDislikeGet(rolling, @"color"), YES);
+    return YES;
+}
+
 // On our node YouTube's update would put the like count back and fight with
 // ours, leaving half-rolled digits, so only ours is applied there.
 // Description panel ("more"): a Dislikes column after Likes in the stats row
@@ -227,8 +253,53 @@ static void YTKACEStatPlace(id row, id stat, id holder, id labelNode) {
 
 // The likes stat: a column whose first child holds this number and whose
 // second is the label, first of a row of three or more such columns.
+static void YTKACEDislikeFetch(NSString *videoID);
+static NSString *const YTKACEShortsDislikeKey = @"YTKACE.Preference.Shorts.DislikeCount";
+
+static const void *YTKACEShortsViewVideoAssociation = &YTKACEShortsViewVideoAssociation;
+static NSHashTable<UIView *> *YTKACEShortsDislikeViews;
+
+// The Short on screen: the one whose dislike button is nearest the middle.
+static NSString *YTKACEVisibleShortVideo(void) {
+    NSString *best = nil;
+    CGFloat bestDistance = CGFLOAT_MAX;
+    for (UIView *view in YTKACEShortsDislikeViews.allObjects) {
+        UIWindow *window = view.window;
+        if (window == nil || view.hidden) continue;
+        CGRect frame = [view convertRect:view.bounds toView:window];
+        if (!CGRectIntersectsRect(frame, window.bounds)) continue;
+        CGFloat distance = fabs(CGRectGetMidY(frame) - CGRectGetMidY(window.bounds));
+        NSString *videoID = objc_getAssociatedObject(view, YTKACEShortsViewVideoAssociation);
+        if (videoID.length != 0 && distance < bestDistance) {
+            bestDistance = distance;
+            best = videoID;
+        }
+    }
+    return best;
+}
+
+// The same stats row is in a Short's description. A regular video's
+// description panel sits in the watch page; a Short's sits at app level, so
+// it belongs to the Short on screen, not the last watched video. A Short's
+// row follows the Shorts setting.
+static NSString *YTKACEStatVideo(id number) {
+    UIView *view = YTKACEDislikeGet(number, @"view");
+    BOOL panel = NO;
+    for (UIResponder *responder = view; responder != nil; responder = responder.nextResponder) {
+        NSString *name = NSStringFromClass(responder.class);
+        if ([name hasPrefix:@"YTEngagementPanel"]) panel = YES;
+        if ([name isEqualToString:@"YTWatchViewController"]) break;
+        if (panel && [name isEqualToString:@"YTAppViewControllerImpl"]) {
+            return YTKACEFeatureEnabled(YTKACEShortsDislikeKey) ? YTKACEVisibleShortVideo() : nil;
+        }
+    }
+    if (!YTKACEFeatureEnabled(YTKACEReturnDislikeKey)) return nil;
+    return (view != nil ? YTKACEDislikeVideoID(view) : nil) ?: YTKACECurrentWatchVideo;
+}
+
 static void YTKACEStatConsider(id number) {
-    if (!YTKACEFeatureEnabled(YTKACEReturnDislikeKey) || YTKACECurrentWatchVideo == nil) return;
+    NSString *videoID = YTKACEStatVideo(number);
+    if (videoID.length == 0) return;
     id holder = YTKACEDislikeGet(number, @"supernode");
     id stat = YTKACEDislikeGet(holder, @"supernode");
     id row = YTKACEDislikeGet(stat, @"supernode");
@@ -278,7 +349,15 @@ static void YTKACEStatConsider(id number) {
     label.textAlignment = NSTextAlignmentCenter;
     [view addSubview:value];
     [view addSubview:label];
-    objc_setAssociatedObject(view, YTKACEStatVideoAssociation, YTKACECurrentWatchVideo, OBJC_ASSOCIATION_COPY_NONATOMIC);
+    objc_setAssociatedObject(view, YTKACEStatVideoAssociation, videoID, OBJC_ASSOCIATION_COPY_NONATOMIC);
+    if ([YTKACEDislikeCounts objectForKey:videoID] == nil && YTKACEDislikeWaiting != nil) {
+        BOOL first;
+        @synchronized (YTKACEDislikeWaiting) {
+            first = YTKACEDislikeWaiting[videoID] == nil;
+            if (first) YTKACEDislikeWaiting[videoID] = [NSHashTable weakObjectsHashTable];
+        }
+        if (first) YTKACEDislikeFetch(videoID);
+    }
     id likesText = YTKACEDislikeGet(numberView, @"updatedCount");
     BOOL full = [likesText isKindOfClass:NSString.class] && [likesText length] != 0 &&
         [likesText rangeOfCharacterFromSet:NSCharacterSet.letterCharacterSet].location == NSNotFound;
@@ -314,22 +393,29 @@ static void YTKACEStatConsider(id number) {
     objc_setAssociatedObject(row, YTKACEStatNodeAssociation, node, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     objc_setAssociatedObject(row, YTKACEStatViewAssociation, view, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     YTKACEDislikeRelayout(row);
-    YTKACEDebugLog(@"ryd", @"stat column added for %@", YTKACECurrentWatchVideo);
+    YTKACEDebugLog(@"ryd", @"stat column added for %@ (watch video %@)", videoID, YTKACECurrentWatchVideo);
 }
 
 static void YTKACERollingUpdate(id receiver, SEL selector) {
     if (YTKACEDislikeApplyCount(receiver)) return;
     if (OriginalRollingUpdate != NULL) ((void (*)(id, SEL))OriginalRollingUpdate)(receiver, selector);
+    if (YTKACEMetaLikesApply(receiver)) YTKACEDislikeRelayout(receiver);
 }
 
 static void YTKACERollingPrepare(id receiver, SEL selector) {
     if (OriginalRollingPrepare != NULL) ((void (*)(id, SEL))OriginalRollingPrepare)(receiver, selector);
     YTKACEDislikeApplyCount(receiver);
+    YTKACEMetaLikesApply(receiver);
 }
 
 static CGSize YTKACERollingSize(id receiver, SEL selector, CGSize constrained) {
     CGSize size = OriginalRollingSize != NULL
         ? ((CGSize (*)(id, SEL, CGSize))OriginalRollingSize)(receiver, selector, constrained) : CGSizeZero;
+    if (YTKACEMetaLikesApply(receiver)) {
+        UIView *likes = YTKACEDislikeGet(receiver, @"rollingNumberView");
+        CGSize fit = [likes sizeThatFits:constrained];
+        return CGSizeMake(MAX(size.width, ceil(fit.width)), MAX(size.height, ceil(fit.height)));
+    }
     if (!YTKACEDislikeApplyCount(receiver)) return size;
     UIView *rolling = YTKACEDislikeGet(receiver, @"rollingNumberView");
     if (rolling == nil) return size;
@@ -364,6 +450,7 @@ static NSHashTable<UIView *> *YTKACEWatchDislikeViews;
 static const void *YTKACEMetaVideoAssociation = &YTKACEMetaVideoAssociation;
 static const void *YTKACEMetaOriginalAssociation = &YTKACEMetaOriginalAssociation;
 static const void *YTKACEMetaViewsAssociation = &YTKACEMetaViewsAssociation;
+
 static NSString *const YTKACEMetaGap = @"  ";
 
 // The likes part is the first one with a number that isn't the @handle.
@@ -409,6 +496,26 @@ NSAttributedString *YTKACEDislikeMetaText(id node, NSAttributedString *value) {
     return text;
 }
 
+// Newer videos show likes and views as live counters before the rest of the
+// line ("  14h ago  more"); the likes counter is the first of the two.
+static id YTKACEMetaLikesCounter(UIView *textView) {
+    UIView *line = textView.superview.superview;
+    NSMutableArray *counters = [NSMutableArray array];
+    NSMutableArray<UIView *> *walk = line != nil ? [NSMutableArray arrayWithObject:line] : [NSMutableArray array];
+    for (NSUInteger visited = 0; walk.count != 0 && visited < 40; visited++) {
+        UIView *each = walk.firstObject;
+        [walk removeObjectAtIndex:0];
+        id node = YTKACEDislikeGet(each, @"keepalive_node");
+        if ([NSStringFromClass([node class]) isEqualToString:@"YTRollingNumberNode"]) {
+            [counters addObject:@[@([each convertPoint:CGPointZero toView:line].x), node]];
+        }
+        [walk addObjectsFromArray:each.subviews];
+    }
+    if (counters.count < 2) return nil;
+    [counters sortUsingComparator:^NSComparisonResult(NSArray *one, NSArray *two) { return [one[0] compare:two[0]]; }];
+    return counters.firstObject[1];
+}
+
 static void YTKACEDislikeMetaShow(UIView *dislikeView, NSString *videoID) {
     UIView *list = dislikeView.superview;
     while (list != nil && ![list isKindOfClass:UICollectionView.class]) list = list.superview;
@@ -430,6 +537,14 @@ static void YTKACEDislikeMetaShow(UIView *dislikeView, NSString *videoID) {
             NSArray<NSString *> *parts = [current isKindOfClass:NSAttributedString.class]
                 ? [current.string componentsSeparatedByString:YTKACEMetaGap] : nil;
             const NSInteger likes = YTKACEMetaLikesIndex(parts);
+            id likesCounter = likes < 0 && [current.string hasPrefix:YTKACEMetaGap] ? YTKACEMetaLikesCounter(view) : nil;
+            if (likesCounter != nil) {
+                objc_setAssociatedObject(likesCounter, YTKACEMetaLikesVideoAssociation, videoID, OBJC_ASSOCIATION_COPY_NONATOMIC);
+                YTKACEMetaLikesApply(likesCounter);
+                YTKACEDislikeRelayout(likesCounter);
+                YTKACEDebugLog(@"ryd", @"meta likes counter set for %@", videoID);
+                return;
+            }
             if (likes >= 0) {
                 objc_setAssociatedObject(node, YTKACEMetaVideoAssociation, videoID, OBJC_ASSOCIATION_COPY_NONATOMIC);
                 objc_setAssociatedObject(node, YTKACEMetaViewsAssociation, parts[likes + 1], OBJC_ASSOCIATION_COPY_NONATOMIC);
@@ -509,14 +624,11 @@ static void YTKACEDislikeShow(UIView *dislikeView, NSNumber *count) {
 
 // Shorts: YouTube dropped the dislike button, so a node with the count goes in
 // the button column right after Like, as part of YouTube's own layout.
-static NSString *const YTKACEShortsDislikeKey = @"YTKACE.Preference.Shorts.DislikeCount";
 static const void *YTKACEShortsDislikeNodeAssociation = &YTKACEShortsDislikeNodeAssociation;
 static const NSInteger YTKACEShortsDislikeLabelTag = 0x52594444;
 
 static const NSInteger YTKACEShortsDislikeIconTag = 0x52594449;
-static const void *YTKACEShortsViewVideoAssociation = &YTKACEShortsViewVideoAssociation;
 static NSMutableSet<NSString *> *YTKACEDislikedVideos;
-static NSHashTable<UIView *> *YTKACEShortsDislikeViews;
 static void YTKACEShortsDislikeTapped(UIView *view);
 
 @interface YTKACEShortsDislikeTarget : NSObject
