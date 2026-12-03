@@ -1199,6 +1199,8 @@ Sous licence CC BY-NC-SA 4.0.";
 "Check your connection and try again." = "Vérifie ta connexion et réessaie.";
 "Try %@ > %@ in YTKACE settings." = "Essaie %@ > %@ dans les réglages YTKACE.";
 "Disable PiP for Miniplayer" = "Désactiver le PiP pour le mini-lecteur";
+"PiP Only With Button" = "PiP uniquement avec le bouton";
+"PiP never opens on its own when you close a video or leave the app, only with the PiP button." = "Le PiP ne s'ouvre pas seul en fermant une vidéo ou en quittant l'app, seulement via le bouton PiP.";
 "Don't open picture in picture when you leave the app from the miniplayer." = "Ne pas ouvrir l'image dans l'image quand vous quittez l'app depuis le mini-lecteur.";
 "Backup" = "Sauvegarde";
 "Back up and restore settings and downloads" = "Sauvegarder et restaurer les réglages et les téléchargements";
