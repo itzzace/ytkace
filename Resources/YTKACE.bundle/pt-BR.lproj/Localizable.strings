@@ -1154,6 +1154,8 @@
 "Check your connection and try again." = "Verifique sua conexão e tente novamente.";
 "Try %@ > %@ in YTKACE settings." = "Tente %@ > %@ nas configurações do YTKACE.";
 "Disable PiP for Miniplayer" = "Desativar PiP no miniplayer";
+"PiP Only With Button" = "PiP só com o botão";
+"PiP never opens on its own when you close a video or leave the app, only with the PiP button." = "O PiP não abre sozinho ao fechar um vídeo ou sair do app, só com o botão de PiP.";
 "Don't open picture in picture when you leave the app from the miniplayer." = "Não abrir picture in picture ao sair do app pelo miniplayer.";
 "Backup" = "Backup";
 "Back up and restore settings and downloads" = "Faça backup e restaure ajustes e downloads";

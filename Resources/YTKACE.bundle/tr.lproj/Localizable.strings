@@ -1199,6 +1199,8 @@ CC BY-NC-SA 4.0 ile lisanslanmıştır.";
 "Check your connection and try again." = "Bağlantınızı kontrol edip tekrar deneyin.";
 "Try %@ > %@ in YTKACE settings." = "YTKACE ayarlarında %@ > %@ seçeneğini deneyin.";
 "Disable PiP for Miniplayer" = "Mini oynatıcıda PiP'yi kapat";
+"PiP Only With Button" = "PiP yalnızca düğmeyle";
+"PiP never opens on its own when you close a video or leave the app, only with the PiP button." = "PiP, video kapanınca veya uygulamadan çıkınca kendiliğinden açılmaz, yalnızca düğmeyle açılır.";
 "Don't open picture in picture when you leave the app from the miniplayer." = "Mini oynatıcıdayken uygulamadan çıkınca resim içinde resmi açma.";
 "Backup" = "Yedekleme";
 "Back up and restore settings and downloads" = "Ayarları ve indirmeleri yedekle ve geri yükle";

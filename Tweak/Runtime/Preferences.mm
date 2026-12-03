@@ -11,6 +11,7 @@ NSString * const YTKACESponsorBlockKey = @"YTKACE.Preference.SponsorBlock.Enable
 NSString * const YTKACEDownloadKey = @"YTKACE.Preference.Downloads.Enabled";
 NSString * const YTKACEBackgroundPlaybackKey = @"YTKACE.Preference.Playback.BackgroundAudio";
 NSString * const YTKACEPiPKey = @"YTKACE.Preference.Player.PiP";
+NSString * const YTKACEPiPButtonOnlyKey = @"YTKACE.Preference.Player.PiPButtonOnly";
 NSString * const YTKACEFullscreenOrientationKey = @"YTKACE.Preference.Player.FullscreenOrientation";
 NSString * const YTKACESpeedKey = @"YTKACE.Preference.Player.SpeedControls";
 NSString * const YTKACELoopKey = @"YTKACE.Preference.Player.Loop";
@@ -63,6 +64,7 @@ void YTKACERegisterDefaults(void) {
         YTKACEDownloadKey: @NO,
         YTKACEBackgroundPlaybackKey: @YES,
         YTKACEPiPKey: @NO,
+        YTKACEPiPButtonOnlyKey: @NO,
         YTKACESpeedKey: @NO,
         YTKACELoopKey: @NO,
         @"YTKACE.Preference.Player.QualityButton": @NO,

@@ -11,6 +11,7 @@ FOUNDATION_EXPORT NSString * const YTKACESponsorBlockKey;
 FOUNDATION_EXPORT NSString * const YTKACEDownloadKey;
 FOUNDATION_EXPORT NSString * const YTKACEBackgroundPlaybackKey;
 FOUNDATION_EXPORT NSString * const YTKACEPiPKey;
+FOUNDATION_EXPORT NSString * const YTKACEPiPButtonOnlyKey;
 FOUNDATION_EXPORT NSString * const YTKACEFullscreenOrientationKey;
 FOUNDATION_EXPORT NSString * const YTKACESpeedKey;
 FOUNDATION_EXPORT NSString * const YTKACELoopKey;
