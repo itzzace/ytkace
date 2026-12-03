@@ -177,14 +177,17 @@ NSString *YTKACERendererName(const std::string &renderer) {
     if (kind == YTKACESaveRenderer) return @"Save";
     if (kind == YTKACEDownloadRenderer) return @"Download";
     if (kind == YTKACEOverflowField) return @"Overflow";
-    if (kind == YTKACEAskRenderer) return @"Ask";
+    // Thanks comes in the same renderer as Ask in the fullscreen ⋯ menu.
+    const bool thanks = PBContains(renderer, "/dollar_sign_heart") || PBContains(renderer, "/money_heart") ||
+        PBContains(renderer, "/thanks");
+    if (kind == YTKACEAskRenderer) return thanks ? @"Thanks" : @"Ask";
     if (kind != YTKACEButtonRenderer) return nil;
     if (PBContains(renderer, "/share_24pt") || PBContains(renderer, "id.video.share.button")) return @"Share";
     if (PBContains(renderer, "/spark_24pt") || PBContains(renderer, "you-chat-entrypoint")) return @"Ask";
     if (PBContains(renderer, "/flag_24pt")) return @"Report";
     if (PBContains(renderer, "/scissors")) return @"Clip";
     if (PBContains(renderer, "/remix")) return @"Remix";
-    if (PBContains(renderer, "/money_heart") || PBContains(renderer, "/thanks")) return @"Thanks";
+    if (thanks) return @"Thanks";
     if (PBContains(renderer, "/hype")) return @"Hype";
     if (PBContains(renderer, "/text_bubble") || PBContains(renderer, "comment-item-section")) return @"Comments";
     if (PBContains(renderer, "/bookmark")) return @"Save";
@@ -741,7 +744,15 @@ bool YTKACERewriteBar(std::string &bar, NSArray<NSString *> *order, NSSet<NSStri
             }
         }
         if (fields[index].number == shape.entryField && fields[index].type == 2) continue;
-        rebuilt.push_back(fields[index]);
+        PBField field = fields[index];
+        // Field 20 is how many entries the fullscreen bar shows (4 on iPad,
+        // so three buttons and ⋯); the rest were cut. Fit everything the user
+        // kept in the bar.
+        if (shape.menuFromOrder && field.number == 20 && field.type == 0 && field.value < shown.size() + 1) {
+            YTKACEDebugLog(@"actionbar", @"fullscreen bar limit %llu -> %zu", (unsigned long long)field.value, shown.size() + 1);
+            field.value = shown.size() + 1;
+        }
+        rebuilt.push_back(field);
     }
     bar = PBSerialize(rebuilt);
     return true;
