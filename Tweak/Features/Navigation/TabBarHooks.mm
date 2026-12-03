@@ -3326,19 +3326,26 @@ static BOOL YTKACEPivotBarPointInside(UIView *receiver, SEL selector, CGPoint po
     return playerBar != nil && CGRectContainsPoint(playerBar.frame, point);
 }
 
-static BOOL YTKACEClearStuckBarAnimations(UIView *bar) {
-    NSArray<NSString *> *const keys = @[@"UIPacingAnimationForAnimatorsKey", @"backgroundColor"];
-    BOOL cleared = NO;
-    NSMutableArray<UIView *> *views = [NSMutableArray arrayWithObject:bar];
-    [views addObjectsFromArray:bar.subviews];
-    for (UIView *view in views) {
-        for (NSString *key in keys) {
-            if ([view.layer animationForKey:key] == nil) continue;
+// Any animation left on the bar or its tabs (four levels down) is removed,
+// except the glass lens's own; which one gets stuck depends on the tab setup.
+// Returns what was removed.
+static NSString *YTKACEClearStuckBarAnimations(UIView *bar) {
+    NSMutableArray<NSString *> *removed = [NSMutableArray array];
+    NSMutableArray<NSArray *> *queue = [NSMutableArray arrayWithObject:@[bar, @0]];
+    while (queue.count != 0) {
+        UIView *view = queue.firstObject[0];
+        NSInteger depth = [queue.firstObject[1] integerValue];
+        [queue removeObjectAtIndex:0];
+        for (NSString *key in view.layer.animationKeys) {
+            // The glass lens keeps its own animations running all the time.
+            if ([key hasPrefix:@"_UI"] || [NSStringFromClass(view.class) containsString:@"LiquidLens"]) continue;
+            [removed addObject:[NSString stringWithFormat:@"%@.%@", NSStringFromClass(view.class), key]];
             [view.layer removeAnimationForKey:key];
-            cleared = YES;
         }
+        if (depth >= 4) continue;
+        for (UIView *child in view.subviews) [queue addObject:@[child, @(depth + 1)]];
     }
-    return cleared;
+    return removed.count != 0 ? [removed componentsJoinedByString:@", "] : nil;
 }
 
 static UIView *YTKACEPivotBarHitTest(UIView *receiver, SEL selector, CGPoint point, UIEvent *event) {
@@ -3351,13 +3358,15 @@ static UIView *YTKACEPivotBarHitTest(UIView *receiver, SEL selector, CGPoint poi
     if (!CGRectContainsPoint(receiver.bounds, point)) return nil;
     UIView *hit = OriginalPivotBarHitTest == NULL ? nil
         : ((id (*)(id, SEL, CGPoint, id))OriginalPivotBarHitTest)(receiver, selector, point, event);
-    // Swiping right out of a Short can leave the bar's color change from that
-    // transition running forever. UIKit skips views that are mid-animation, so
-    // every tab tap lands on the bar itself and goes nowhere. Clear the stale
-    // animation and look again.
-    if (hit == receiver && event.type == UIEventTypeTouches && YTKACEClearStuckBarAnimations(receiver)) {
+    // Swiping right out of a Short can leave an animation from that transition
+    // running forever on the bar, and every tab tap then lands on the bar itself
+    // and goes nowhere (until the app goes to the background, which ends it).
+    // Clear the stale animations and look again.
+    NSString *cleared = hit == receiver && event.type == UIEventTypeTouches
+        ? YTKACEClearStuckBarAnimations(receiver) : nil;
+    if (cleared != nil) {
         hit = ((id (*)(id, SEL, CGPoint, id))OriginalPivotBarHitTest)(receiver, selector, point, event);
-        YTKACEDebugLog(@"tabbar", @"cleared stuck bar animation, hit=%@", NSStringFromClass(hit.class));
+        YTKACEDebugLog(@"tabbar", @"cleared stuck bar animations (%@), hit=%@", cleared, NSStringFromClass(hit.class));
     }
     return hit;
 }
