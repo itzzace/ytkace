@@ -15,6 +15,12 @@
 #import "../Downloads/DownloadLog.h"
 #import "../../Runtime/Hooking.h"
 
+// "PiP Only With Button": YouTube may ask for PiP by itself (leaving the app,
+// closing a video). Only a tap on the YTKACE PiP button opens a short window
+// in which YouTube is allowed to say yes. See YTKACEShortsBlocksPiP.
+static CFAbsoluteTime YTKACEPiPUserStartUntil;
+BOOL YTKACEPiPUserStartActive(void);
+
 @interface YTKACEPiPCoordinator : NSObject <AVPictureInPictureControllerDelegate>
 + (instancetype)sharedCoordinator;
 @property(nonatomic, weak) UIView *overlay;
@@ -324,6 +330,7 @@ double YTKACECurrentPlaybackRate(void);
     if (!YTKACEFeatureEnabled(YTKACEPiPKey)) {
         return;
     }
+    YTKACEPiPUserStartUntil = CFAbsoluteTimeGetCurrent() + 4.0;
     if (self.nativeController.isPictureInPictureActive) {
         [self.nativeController stopPictureInPicture];
         return;
@@ -552,6 +559,13 @@ static BOOL YTKACEPiPIsPlaybackPaused(id receiver, SEL selector, AVPictureInPict
 static IMP OriginalPiPDidStop;
 static IMP OriginalPiPDeactivate;
 static BOOL YTKACEPiPStopping;
+
+BOOL YTKACEPiPUserStartActive(void) {
+    if (CFAbsoluteTimeGetCurrent() < YTKACEPiPUserStartUntil) return YES;
+    YTKACEPiPCoordinator *coordinator = YTKACEPiPCoordinator.sharedCoordinator;
+    return coordinator.nativeController.isPictureInPictureActive ||
+        coordinator.controller.isPictureInPictureActive;
+}
 
 static void YTKACEPiPDidStop(id receiver, SEL selector) {
     const BOOL previous = YTKACEPiPStopping;

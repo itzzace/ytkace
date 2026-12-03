@@ -1216,6 +1216,8 @@ Licensed under CC BY-NC-SA 4.0.";
 "Check your connection and try again." = "Check your connection and try again.";
 "Try %@ > %@ in YTKACE settings." = "Try %@ > %@ in YTKACE settings.";
 "Disable PiP for Miniplayer" = "Disable PiP for Miniplayer";
+"PiP Only With Button" = "PiP Only With Button";
+"PiP never opens on its own when you close a video or leave the app, only with the PiP button." = "PiP never opens on its own when you close a video or leave the app, only with the PiP button.";
 "Don't open picture in picture when you leave the app from the miniplayer." = "Don't open picture in picture when you leave the app from the miniplayer.";
 "Backup" = "Backup";
 "Back up and restore settings and downloads" = "Back up and restore settings and downloads";

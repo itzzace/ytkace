@@ -842,9 +842,33 @@ static id YTKACEPiPInitSource(id self, SEL _cmd, id source) {
 static BOOL YTKACELibraryClaimsPiP(void);
 static AVPictureInPictureController *YTKACELibraryPiPController(void);
 
+// "PiP Only With Button": YouTube's own PiP controllers never start PiP by
+// themselves. The library player keeps its own Auto PiP switch.
+static BOOL YTKACEPiPButtonOnly(void) {
+    return YTKACEFeatureEnabled(YTKACEPiPButtonOnlyKey);
+}
+
 static void YTKACEPiPSetAuto(id self, SEL _cmd, BOOL value) {
-    if (value && self != YTKACELibraryPiPController() && YTKACELibraryClaimsPiP()) value = NO;
+    if (value && self != YTKACELibraryPiPController() &&
+        (YTKACELibraryClaimsPiP() || YTKACEPiPButtonOnly())) value = NO;
     ((void (*)(id, SEL, BOOL))YTKACEOrigPiPSetAuto)(self, _cmd, value);
+}
+
+// Controllers made before the option was turned on already have auto-start
+// set, so they are switched off when the option changes and again right
+// before the app leaves the foreground.
+static void YTKACEPiPSweepAutoStart(void) {
+    if (!YTKACEPiPButtonOnly() || YTKACEOrigPiPSetAuto == NULL) return;
+    if (@available(iOS 14.2, *)) {
+        AVPictureInPictureController *library = YTKACELibraryPiPController();
+        for (AVPictureInPictureController *controller in YTKACEAllPiPControllers().allObjects) {
+            if (controller == library) continue;
+            if (controller.canStartPictureInPictureAutomaticallyFromInline) {
+                ((void (*)(id, SEL, BOOL))YTKACEOrigPiPSetAuto)(controller,
+                    @selector(setCanStartPictureInPictureAutomaticallyFromInline:), NO);
+            }
+        }
+    }
 }
 
 __attribute__((constructor)) static void YTKACEInstallPiPTracking(void) {
@@ -855,6 +879,12 @@ __attribute__((constructor)) static void YTKACEInstallPiPTracking(void) {
     YTKACEInstallInstanceHook(@"AVPictureInPictureController",
         @"setCanStartPictureInPictureAutomaticallyFromInline:",
         (IMP)YTKACEPiPSetAuto, &YTKACEOrigPiPSetAuto);
+    [NSNotificationCenter.defaultCenter addObserverForName:YTKACEPreferencesDidChangeNotification
+        object:nil queue:NSOperationQueue.mainQueue
+        usingBlock:^(__unused NSNotification *note) { YTKACEPiPSweepAutoStart(); }];
+    [NSNotificationCenter.defaultCenter addObserverForName:UIApplicationWillResignActiveNotification
+        object:nil queue:nil
+        usingBlock:^(__unused NSNotification *note) { YTKACEPiPSweepAutoStart(); }];
 }
 
 @interface YTKACELibraryPiP () <AVPictureInPictureControllerDelegate>
@@ -968,6 +998,7 @@ static AVPictureInPictureController *YTKACELibraryPiPController(void) {
 - (void)restoreOtherControllers {
     if (@available(iOS 14.2, *)) {
         for (AVPictureInPictureController *controller in self.silenced.allObjects) {
+            if (YTKACEPiPButtonOnly()) continue;
             ((void (*)(id, SEL, BOOL))YTKACEOrigPiPSetAuto)(controller,
                 @selector(setCanStartPictureInPictureAutomaticallyFromInline:), YES);
         }
