@@ -1640,12 +1640,21 @@ static void YTKACEDialogActionLayout(UIButton *receiver, SEL selector) {
     UIImageView *icon = receiver.imageView;
     if (icon.image != nil) {
         CGRect frame = label.frame;
-        const CGFloat x = CGRectGetMinX(icon.frame) + 36.0;
-        frame.size.width += CGRectGetMinX(frame) - x;
-        frame.origin.x = x;
-        label.frame = frame;
         CGRect iconFrame = icon.frame;
-        iconFrame.origin.x = CGRectGetMinX(icon.frame) + (22.0 - CGRectGetWidth(iconFrame)) / 2.0;
+        if (receiver.effectiveUserInterfaceLayoutDirection == UIUserInterfaceLayoutDirectionRightToLeft) {
+            // Right-to-left: the icon is on the right, the text to its left.
+            const CGFloat right = CGRectGetMaxX(icon.frame) - 36.0;
+            frame.size.width = MAX(0.0, right - CGRectGetMinX(frame));
+            label.frame = frame;
+            label.textAlignment = NSTextAlignmentRight;
+            iconFrame.origin.x = CGRectGetMaxX(icon.frame) - 22.0 + (22.0 - CGRectGetWidth(iconFrame)) / 2.0;
+        } else {
+            const CGFloat x = CGRectGetMinX(icon.frame) + 36.0;
+            frame.size.width += CGRectGetMinX(frame) - x;
+            frame.origin.x = x;
+            label.frame = frame;
+            iconFrame.origin.x = CGRectGetMinX(icon.frame) + (22.0 - CGRectGetWidth(iconFrame)) / 2.0;
+        }
         icon.frame = iconFrame;
         icon.tintColor = UIColor.labelColor;
     }
