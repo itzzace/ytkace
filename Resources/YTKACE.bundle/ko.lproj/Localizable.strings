@@ -1199,6 +1199,8 @@ CC BY-NC-SA 4.0 라이선스가 적용됩니다.";
 "Check your connection and try again." = "연결을 확인한 뒤 다시 시도하세요.";
 "Try %@ > %@ in YTKACE settings." = "YTKACE 설정에서 %@ > %@ 을(를) 사용해 보세요.";
 "Disable PiP for Miniplayer" = "미니 플레이어에서 PiP 끄기";
+"PiP Only With Button" = "버튼으로만 PiP";
+"PiP never opens on its own when you close a video or leave the app, only with the PiP button." = "동영상을 닫거나 앱을 나가도 PiP가 저절로 열리지 않으며, PiP 버튼으로만 열립니다.";
 "Don't open picture in picture when you leave the app from the miniplayer." = "미니 플레이어 상태에서 앱을 나갈 때 PIP를 열지 않습니다.";
 "Backup" = "백업";
 "Back up and restore settings and downloads" = "설정과 다운로드를 백업하고 복원";
