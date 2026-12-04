@@ -1224,3 +1224,6 @@ Licensed under CC BY-NC-SA 4.0." = "يستخدم YTKACE بيانات SponsorBloc
 "Drop a button here to put it in ⋯." = "أفلت زرًا هنا لوضعه في ⋯.";
 "Fill Screen" = "ملء الشاشة";
 "Playback Settings" = "إعدادات التشغيل";
+"YouTube Volume" = "صوت YouTube";
+"YouTube Volume Max" = "أقصى صوت لـ YouTube";
+"YouTube Volume only changes YouTube, not the phone." = "صوت YouTube يغيّر YouTube فقط، وليس الهاتف.";

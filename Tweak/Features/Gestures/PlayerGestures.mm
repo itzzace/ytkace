@@ -3,6 +3,7 @@
 #import "../../Runtime/Preferences.h"
 #import "../../UI/Notice.h"
 #import "../Downloads/DownloadLog.h"
+#import "../Playback/YouTubeVolume.h"
 
 #import <AVFoundation/AVFoundation.h>
 #import <MediaPlayer/MediaPlayer.h>
@@ -308,7 +309,7 @@ shouldRecognizeSimultaneouslyWithGestureRecognizer:(UIGestureRecognizer *)other 
                                  YTKACEGestureActionAssociation,
                                  @(action),
                                  OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-        return action >= 1 && action <= 3;
+        return (action >= 1 && action <= 3) || action == 5;
     }
     if (![gestureRecognizer isKindOfClass:UILongPressGestureRecognizer.class]) {
         return YES;
@@ -599,11 +600,13 @@ static void YTKACEScrubBarToTime(id bar, double time, double total) {
         [self handleSwipeSeek:recognizer];
         return;
     }
-    BOOL volume = action == 2;
+    // 5: YouTube's own volume, shown and moved as a share of the max boost.
+    BOOL appVolume = action == 5;
+    BOOL volume = action == 2 || appVolume;
     BOOL both = action == 3;
     if (recognizer.state == UIGestureRecognizerStateBegan) {
-        double start = volume
-            ? AVAudioSession.sharedInstance.outputVolume
+        double start = appVolume ? YTKACEYouTubeVolume() / YTKACEYouTubeVolumeMax()
+            : volume ? AVAudioSession.sharedInstance.outputVolume
             : YTKACEScreenForView(view).brightness;
         objc_setAssociatedObject(recognizer,
                                  YTKACEGestureInitialAssociation,
@@ -617,6 +620,7 @@ static void YTKACEScrubBarToTime(id bar, double time, double total) {
         }
         if (YTKACEFeatureEnabled(@"YTKACE.Preference.Gestures.HUDEnabled")) {
             [self updateIndicatorInView:view value:start volume:volume];
+            if (appVolume) [self labelAppVolumeInView:view];
             UIView *indicator = [self indicatorInView:view];
             [UIView animateWithDuration:0.15 animations:^{ indicator.alpha = 1.0; }];
         }
@@ -627,7 +631,9 @@ static void YTKACEScrubBarToTime(id bar, double time, double total) {
         CGFloat height = MAX(180.0, CGRectGetHeight(view.bounds) * 0.72);
         CGFloat translation = [recognizer translationInView:view].y;
         double value = MIN(1.0, MAX(0.0, start - translation / height));
-        if (volume) {
+        if (appVolume) {
+            YTKACESetYouTubeVolume(value * YTKACEYouTubeVolumeMax());
+        } else if (volume) {
             UISlider *slider = [self volumeSliderInView:view];
             [slider setValue:(float)value animated:NO];
             [slider sendActionsForControlEvents:UIControlEventValueChanged];
@@ -646,6 +652,7 @@ static void YTKACEScrubBarToTime(id bar, double time, double total) {
         }
         if (YTKACEFeatureEnabled(@"YTKACE.Preference.Gestures.HUDEnabled")) {
             [self updateIndicatorInView:view value:value volume:volume];
+            if (appVolume) [self labelAppVolumeInView:view];
         }
     }
     if (recognizer.state == UIGestureRecognizerStateEnded ||
@@ -663,8 +670,14 @@ static void YTKACEScrubBarToTime(id bar, double time, double total) {
         objc_setAssociatedObject(
             recognizer, YTKACEGestureSecondaryInitialAssociation,
             nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-        if (volume || both) [self removeVolumeViewFromView:view];
+        if ((volume && !appVolume) || both) [self removeVolumeViewFromView:view];
     }
+}
+
+// The bar is a share of the max, the label is the real level ("250%").
+- (void)labelAppVolumeInView:(UIView *)view {
+    UILabel *label = objc_getAssociatedObject(view, YTKACEIndicatorLabelAssociation);
+    label.text = [NSString stringWithFormat:@"YouTube %d%%", (int)lround(YTKACEYouTubeVolume() * 100.0)];
 }
 
 // A volume view on screen hides the system volume HUD, so only keep ours

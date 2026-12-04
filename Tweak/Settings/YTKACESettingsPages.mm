@@ -2404,14 +2404,18 @@ static NSDictionary *YTKACEDownloadsDefinition(void) {
 }
 
 static NSDictionary *YTKACEGestureOptionsDefinition(void) {
-    NSArray *actionTitles = @[@"None", @"Brightness", @"Volume", @"Brightness + Volume"];
-    NSArray *actionValues = @[@0, @1, @2, @3];
+    NSArray *actionTitles = @[@"None", @"Brightness", @"Volume", @"Brightness + Volume", @"YouTube Volume"];
+    NSArray *actionValues = @[@0, @1, @2, @3, @5];
     return YTKACEPageDefinition(@"gestures", @"Gestures", @[
         @[
             YTKACEPicker(@"Left Side", @"YTKACE.Preference.Gestures.LeftAction",
                          actionTitles, actionValues, 0, @"", @""),
             YTKACEPicker(@"Right Side", @"YTKACE.Preference.Gestures.RightAction",
                          actionTitles, actionValues, 0, @"", @""),
+            YTKACEPickerDetail(@"YouTube Volume Max",
+                               @"YouTube Volume only changes YouTube, not the phone.",
+                               @"YTKACE.Preference.Gestures.YouTubeVolumeMax",
+                               @[@"100%", @"200%", @"400%", @"800%"], @[@1, @2, @4, @8], 2),
             YTKACEPercentSlider(@"Edge Width",
                                 @"YTKACE.Preference.Gestures.ActivationArea",
                                 10.0, 50.0, 5.0, 20.0),

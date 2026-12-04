@@ -1224,3 +1224,6 @@ Licensed under CC BY-NC-SA 4.0." = "YTKACE использует данные Spo
 "Drop a button here to put it in ⋯." = "Перетащите сюда кнопку, чтобы убрать её в ⋯.";
 "Fill Screen" = "Заполнить экран";
 "Playback Settings" = "Настройки воспроизведения";
+"YouTube Volume" = "Громкость YouTube";
+"YouTube Volume Max" = "Макс. громкость YouTube";
+"YouTube Volume only changes YouTube, not the phone." = "Громкость YouTube меняет только YouTube, а не телефон.";

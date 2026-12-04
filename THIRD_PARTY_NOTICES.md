@@ -48,6 +48,10 @@ The Liquid Glass tab bar and top bar in `Tweak/Features/Navigation/TabBarHooks.m
 
 The tab bar selection lens uses UIKit's private `_UILiquidLensView`. How to create and drive it was learned from [Livsy90/LiquidLens](https://github.com/Livsy90/LiquidLens), a research demo released under the MIT licence. No code from that project is included.
 
+## VolumeBoostYT
+
+How to raise YouTube's volume past 100% in `Tweak/Features/Playback/YouTubeVolume.mm` was learned from [VolumeBoostYT](https://github.com/irum0320/VolumeBoostYT) by vasirakcalgux, released under the MIT licence. No code from that project is included.
+
 ## Apple frameworks
 
 YTKACE uses UIKit, AVFoundation and SF Symbols supplied by iOS. SF Symbols artwork is requested at runtime and is not included as a redistributed asset pack.

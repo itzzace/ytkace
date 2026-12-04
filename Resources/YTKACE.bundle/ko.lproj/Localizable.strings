@@ -1224,3 +1224,6 @@ CC BY-NC-SA 4.0 라이선스가 적용됩니다.";
 "Drop a button here to put it in ⋯." = "버튼을 여기에 놓으면 ⋯에 들어갑니다.";
 "Fill Screen" = "화면 채우기";
 "Playback Settings" = "재생 설정";
+"YouTube Volume" = "YouTube 볼륨";
+"YouTube Volume Max" = "YouTube 최대 볼륨";
+"YouTube Volume only changes YouTube, not the phone." = "YouTube 볼륨은 휴대폰이 아닌 YouTube만 바꿉니다.";

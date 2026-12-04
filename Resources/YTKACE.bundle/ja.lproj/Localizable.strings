@@ -1224,3 +1224,6 @@ CC BY-NC-SA 4.0 でライセンスされています。";
 "Drop a button here to put it in ⋯." = "ボタンをここにドロップすると ⋯ に入ります。";
 "Fill Screen" = "画面いっぱいに表示";
 "Playback Settings" = "再生設定";
+"YouTube Volume" = "YouTubeの音量";
+"YouTube Volume Max" = "YouTubeの最大音量";
+"YouTube Volume only changes YouTube, not the phone." = "YouTubeの音量はYouTubeだけを変え、本体の音量は変えません。";
