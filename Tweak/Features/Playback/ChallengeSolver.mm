@@ -14,7 +14,7 @@ static NSURL *YTKACEChallengeCacheURL(NSString *playerID) {
     NSURL *caches = [NSFileManager.defaultManager URLsForDirectory:NSCachesDirectory
                                                          inDomains:NSUserDomainMask].firstObject;
     return [caches URLByAppendingPathComponent:
-        [NSString stringWithFormat:@"YTKACE-player-%@.js", playerID]];
+        [NSString stringWithFormat:@"YTKACE-player-ejs9-%@.js", playerID]];
 }
 
 NSDictionary<NSString *, NSString *> *YTKACESolveChallenges(NSString *playerID, NSString *playerJS,
@@ -42,8 +42,13 @@ NSDictionary<NSString *, NSString *> *YTKACESolveChallenges(NSString *playerID, 
                 failure = exception.toString;
             };
             [context evaluateScript:library];
-            [context evaluateScript:@"var meriyah = lib.meriyah, astring = lib.astring;"];
+            // The solver asks for its parser and printer by name, and comes as
+            // a module whose default export is the solver.
+            [context evaluateScript:@"var require = function (name) { return (lib.lib || lib)[name]; };"];
+            // JavaScriptCore has no structuredClone, which the solver uses on its syntax trees.
+            [context evaluateScript:@"if (typeof structuredClone === 'undefined') { var structuredClone = function clone(value) { if (value === null || typeof value !== 'object') return value; if (value instanceof RegExp) return new RegExp(value.source, value.flags); if (value instanceof Date) return new Date(value.getTime()); if (Array.isArray(value)) return value.map(clone); var copy = {}; for (var key in value) if (Object.prototype.hasOwnProperty.call(value, key)) copy[key] = clone(value[key]); return copy; }; }"];
             [context evaluateScript:core];
+            [context evaluateScript:@"if (jsc && typeof jsc.default === 'function') jsc = jsc.default;"];
         }
         failure = nil;
         NSURL *cacheURL = playerID.length ? YTKACEChallengeCacheURL(playerID) : nil;
