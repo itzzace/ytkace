@@ -1224,3 +1224,6 @@ Licensed under CC BY-NC-SA 4.0." = "YTKACE 使用 SponsorBlock 資料。
 "Drop a button here to put it in ⋯." = "將按鈕拖到這裡即可放入 ⋯。";
 "Fill Screen" = "填滿螢幕";
 "Playback Settings" = "播放設定";
+"YouTube Volume" = "YouTube 音量";
+"YouTube Volume Max" = "YouTube 最大音量";
+"YouTube Volume only changes YouTube, not the phone." = "YouTube 音量只改變 YouTube，不改變手機音量。";

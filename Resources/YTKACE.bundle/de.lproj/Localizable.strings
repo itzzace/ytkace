@@ -1224,3 +1224,6 @@ Lizenziert unter CC BY-NC-SA 4.0.";
 "Drop a button here to put it in ⋯." = "Ziehe eine Taste hierher, um sie ins ⋯ zu legen.";
 "Fill Screen" = "Bildschirm füllen";
 "Playback Settings" = "Wiedergabeeinstellungen";
+"YouTube Volume" = "YouTube-Lautstärke";
+"YouTube Volume Max" = "Max. YouTube-Lautstärke";
+"YouTube Volume only changes YouTube, not the phone." = "YouTube-Lautstärke ändert nur YouTube, nicht das Telefon.";

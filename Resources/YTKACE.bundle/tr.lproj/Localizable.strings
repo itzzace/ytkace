@@ -1224,3 +1224,6 @@ CC BY-NC-SA 4.0 ile lisanslanmıştır.";
 "Drop a button here to put it in ⋯." = "Bir düğmeyi ⋯ içine koymak için buraya bırakın.";
 "Fill Screen" = "Ekranı Doldur";
 "Playback Settings" = "Oynatma Ayarları";
+"YouTube Volume" = "YouTube Ses Düzeyi";
+"YouTube Volume Max" = "Maks. YouTube Ses Düzeyi";
+"YouTube Volume only changes YouTube, not the phone." = "YouTube ses düzeyi yalnızca YouTube'u değiştirir, telefonu değil.";

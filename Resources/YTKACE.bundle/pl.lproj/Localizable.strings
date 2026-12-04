@@ -1206,3 +1206,6 @@ Licensed under CC BY-NC-SA 4.0." = "YTKACE korzysta z danych SponsorBlock.\nLice
 "Drop a button here to put it in ⋯." = "Upuść tu przycisk, aby trafił do ⋯.";
 "Fill Screen" = "Wypełnij ekran";
 "Playback Settings" = "Ustawienia odtwarzania";
+"YouTube Volume" = "Głośność YouTube";
+"YouTube Volume Max" = "Maks. głośność YouTube";
+"YouTube Volume only changes YouTube, not the phone." = "Głośność YouTube zmienia tylko YouTube, nie telefon.";
