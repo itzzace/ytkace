@@ -3824,10 +3824,92 @@ static BOOL YTKACEShouldHideSubheader(id receiver, SEL selector) {
         ((BOOL (*)(id, SEL))OriginalShouldHideSubheader)(receiver, selector);
 }
 
+// Home feed length: after the chosen number of batches, Home gets an end
+// instead of loading more forever. Pull to refresh starts the count over.
+static NSString *const YTKACEHomePageLimitKey = @"YTKACE.Preference.Feed.HomePageLimit";
+static const void *YTKACEHomePageCountAssociation = &YTKACEHomePageCountAssociation;
+
+static NSInteger YTKACEHomePageLimit(void) {
+    if (!YTKACEMasterEnabled()) return 0;
+    NSInteger value = [YTKACEPreferenceObject(YTKACEHomePageLimitKey) integerValue];
+    return value > 0 ? value : 0;
+}
+
+static BOOL YTKACEHomeFeedEnded(id receiver) {
+    NSInteger limit = YTKACEHomePageLimit();
+    if (limit <= 0 || YTKACEShortsSurface(receiver) != YTKACEFeedSurfaceHome) return NO;
+    return [objc_getAssociatedObject(receiver, YTKACEHomePageCountAssociation) integerValue] >= limit;
+}
+
+static BOOL YTKACEModelBool(id object, NSString *name) {
+    SEL selector = NSSelectorFromString(name);
+    return [object respondsToSelector:selector] && ((BOOL (*)(id, SEL))objc_msgSend)(object, selector);
+}
+
+// Protobuf getters create empty messages on access, so check has<Field> first.
+static BOOL YTKACEIsNextContinuation(id continuation) {
+    if ([continuation respondsToSelector:NSSelectorFromString(@"hasNextContinuationData")]) {
+        return YTKACEModelBool(continuation, @"hasNextContinuationData");
+    }
+    return [YTKACEClassToken(continuation) containsString:@"nextcontinuation"];
+}
+
+static BOOL YTKACEIsContinuationItemSection(id section) {
+    if ([section respondsToSelector:NSSelectorFromString(@"hasContinuationItemRenderer")]) {
+        return YTKACEModelBool(section, @"hasContinuationItemRenderer");
+    }
+    return [YTKACEClassToken(section) containsString:@"continuationitem"];
+}
+
+static NSUInteger YTKACEDropContinuationSections(NSMutableArray *sections) {
+    if (![sections isKindOfClass:NSMutableArray.class] || sections.count == 0) return 0;
+    NSIndexSet *drop = [sections indexesOfObjectsPassingTest:
+        ^BOOL(id section, __unused NSUInteger index, __unused BOOL *stop) {
+        return YTKACEIsContinuationItemSection(section);
+    }];
+    [sections removeObjectsAtIndexes:drop];
+    return drop.count;
+}
+
+static void YTKACEEndHomeFeed(id model) {
+    NSUInteger dropped = 0;
+    SEL continuationsSel = NSSelectorFromString(@"continuationsArray");
+    id continuations = [model respondsToSelector:continuationsSel]
+        ? ((id (*)(id, SEL))objc_msgSend)(model, continuationsSel) : nil;
+    if ([continuations isKindOfClass:NSMutableArray.class]) {
+        // Keep reload continuations so pull to refresh still works.
+        NSIndexSet *next = [(NSMutableArray *)continuations indexesOfObjectsPassingTest:
+            ^BOOL(id continuation, __unused NSUInteger index, __unused BOOL *stop) {
+            return YTKACEIsNextContinuation(continuation);
+        }];
+        dropped += next.count;
+        [(NSMutableArray *)continuations removeObjectsAtIndexes:next];
+    }
+    dropped += YTKACEDropContinuationSections((NSMutableArray *)YTKACEFastContents(model));
+    YTKACEDebugLog(@"homelimit", @"ended Home feed on %@, dropped %lu continuation(s)",
+                   NSStringFromClass([model class]), (unsigned long)dropped);
+}
+
+static void YTKACECountHomePage(id receiver, id model, BOOL loadingMore) {
+    NSInteger limit = YTKACEHomePageLimit();
+    if (limit <= 0 || YTKACEShortsSurface(receiver) != YTKACEFeedSurfaceHome) return;
+    NSInteger count = loadingMore
+        ? [objc_getAssociatedObject(receiver, YTKACEHomePageCountAssociation) integerValue] + 1 : 1;
+    objc_setAssociatedObject(receiver, YTKACEHomePageCountAssociation, @(count),
+                             OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    YTKACEDebugLog(@"homelimit", @"Home page %ld of %ld (%@)", (long)count, (long)limit,
+                   NSStringFromClass([model class]));
+    if (count >= limit) YTKACEEndHomeFeed(model);
+}
+
 static void YTKACEAddSections(id receiver, SEL selector, NSArray *sections) {
     if (OriginalAddSections != NULL) {
         YTKACEEnsureStructuralActionHook();
         NSArray *filtered = YTKACEFilteredFeedSections(receiver, sections);
+        if (YTKACEHomeFeedEnded(receiver) && [filtered isKindOfClass:NSArray.class]) {
+            NSMutableArray *kept = [filtered mutableCopy];
+            if (YTKACEDropContinuationSections(kept) != 0) filtered = kept;
+        }
         ((void (*)(id, SEL, id))OriginalAddSections)(
             receiver, selector, filtered);
     }
@@ -3885,6 +3967,7 @@ static void YTKACEStripGuidelinesSections(id model) {
 static void YTKACESetupSectionList(id receiver, SEL selector, id model, BOOL loadingMore,
                                    BOOL refreshing, BOOL preserveHeader) {
     YTKACEStripGuidelinesSections(model);
+    YTKACECountHomePage(receiver, model, loadingMore);
     if (OriginalSetupSectionList != NULL) {
         ((void (*)(id, SEL, id, BOOL, BOOL, BOOL))OriginalSetupSectionList)(
             receiver, selector, model, loadingMore, refreshing, preserveHeader);
