@@ -266,7 +266,7 @@ static NSString *YTKACEVOTNewUUID(void) {
     [request setValue:@"en" forHTTPHeaderField:@"Accept-Language"];
     [request setValue:@"no-cache" forHTTPHeaderField:@"Pragma"];
     [request setValue:@"no-cache" forHTTPHeaderField:@"Cache-Control"];
-    [headers enumerateKeysAndObjectsUsingBlock:^(NSString *key, NSString *value, BOOL *stop) {
+    [headers enumerateKeysAndObjectsUsingBlock:^(NSString *key, NSString *value, __unused BOOL *stop) {
         [request setValue:value forHTTPHeaderField:key];
     }];
     NSURLSessionDataTask *task = [self.session dataTaskWithRequest:request
@@ -394,7 +394,7 @@ static NSString *YTKACEVOTNewUUID(void) {
     NSString *videoURL = [@"https://youtu.be/" stringByAppendingString:videoID];
     NSData *json = [NSJSONSerialization dataWithJSONObject:@{@"video_url": videoURL} options:0 error:nil];
     [self send:json path:@"/video-translation/fail-audio-js" method:@"PUT"
-   contentType:@"application/json" headers:@{} completion:^(NSData *data, NSError *error) {
+   contentType:@"application/json" headers:@{} completion:^(__unused NSData *data, NSError *error) {
         if (error != nil) {
             completion(error);
             return;
@@ -414,7 +414,7 @@ static NSString *YTKACEVOTNewUUID(void) {
             }
             NSDictionary *headers = [self signedHeadersForBody:body path:path uuid:uuid secret:secret];
             [self send:body path:path method:@"PUT" contentType:@"application/x-protobuf"
-               headers:headers completion:^(NSData *audioData, NSError *audioError) {
+               headers:headers completion:^(__unused NSData *audioData, NSError *audioError) {
                 completion(audioError);
             }];
         }];

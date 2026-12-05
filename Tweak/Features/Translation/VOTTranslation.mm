@@ -511,7 +511,7 @@ void YTKACEVOTVideoActivated(id controller, NSString *videoID) {
 }
 
 void YTKACEInstallVOTHooks(void) {
-    YTKACERegisterOverlayConfigurator(@"vot", ^(UIView *overlay, UIStackView *stack) {
+    YTKACERegisterOverlayConfigurator(@"vot", ^(__unused UIView *overlay, UIStackView *stack) {
         YTKACEVOTCoordinator *coordinator = YTKACEVOTCoordinator.sharedCoordinator;
         UIButton *button = YTKACEOverlayButton(stack, @"YTKACE VOT", @"globe",
                                                coordinator, @selector(buttonTapped));

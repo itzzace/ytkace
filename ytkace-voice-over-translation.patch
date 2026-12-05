@@ -1,0 +1,1287 @@
+diff --git a/Makefile b/Makefile
+index f831b06..ead85b0 100644
+--- a/Makefile
++++ b/Makefile
+@@ -107,6 +107,8 @@ YTKACE_FILES = \
+ 	Tweak/Features/Interface/NavigationVisibility.mm \
+ 	Tweak/Features/Interface/OpenLink.mm \
+ 	Tweak/Features/Playback/YouTubeVolume.mm \
++	Tweak/Features/Translation/VOTClient.mm \
++	Tweak/Features/Translation/VOTTranslation.mm \
+ 	Tweak/Settings/SettingsEntry.mm \
+ 	Tweak/Settings/NativeSettingsEntry.mm \
+ 	Tweak/Settings/YTKACERootOptionsController.mm \
+diff --git a/Resources/YTKACE.bundle/en.lproj/Localizable.strings b/Resources/YTKACE.bundle/en.lproj/Localizable.strings
+index 1effb8a..4125135 100644
+--- a/Resources/YTKACE.bundle/en.lproj/Localizable.strings
++++ b/Resources/YTKACE.bundle/en.lproj/Localizable.strings
+@@ -1244,3 +1244,29 @@ Licensed under CC BY-NC-SA 4.0.";
+ "YouTube Volume" = "YouTube Volume";
+ "YouTube Volume Max" = "YouTube Volume Max";
+ "YouTube Volume only changes YouTube, not the phone." = "YouTube Volume only changes YouTube, not the phone.";
++"Voice-Over Translation" = "Voice-Over Translation";
++"VOICE-OVER TRANSLATION" = "VOICE-OVER TRANSLATION";
++"Translation Button" = "Translation Button";
++"Add a button that voices the video in your language with Yandex's translator. Tap to turn on or off, hold for options." = "Add a button that voices the video in your language with Yandex's translator. Tap to turn on or off, hold for options.";
++"Translate Every Video" = "Translate Every Video";
++"Start the translation on its own when a video opens." = "Start the translation on its own when a video opens.";
++"Translation Language" = "Translation Language";
++"The language of the voice." = "The language of the voice.";
++"Kazakh" = "Kazakh";
++"Original Volume" = "Original Volume";
++"How loud the video's own sound stays while the translation plays." = "How loud the video's own sound stays while the translation plays.";
++"Translation Volume" = "Translation Volume";
++"How loud the translated voice is." = "How loud the translated voice is.";
++"Yandex Client Version" = "Yandex Client Version";
++"Yandex Signing Key" = "Yandex Signing Key";
++"Only change this if translation stops working. Leave empty for the built-in value." = "Only change this if translation stops working. Leave empty for the built-in value.";
++"Translation works for regular videos only" = "Translation works for regular videos only";
++"Translation failed" = "Translation failed";
++"Translation took too long" = "Translation took too long";
++"Yandex needs a sign-in for this video" = "Yandex needs a sign-in for this video";
++"Yandex could not translate this video" = "Yandex could not translate this video";
++"Translating, about %ld min" = "Translating, about %ld min";
++"Translating, please wait" = "Translating, please wait";
++"Could not load the translated audio" = "Could not load the translated audio";
++"Translation on" = "Translation on";
++"Open a video first" = "Open a video first";
+diff --git a/Resources/YTKACE.bundle/ru.lproj/Localizable.strings b/Resources/YTKACE.bundle/ru.lproj/Localizable.strings
+index 77f7f36..af46d6a 100644
+--- a/Resources/YTKACE.bundle/ru.lproj/Localizable.strings
++++ b/Resources/YTKACE.bundle/ru.lproj/Localizable.strings
+@@ -1227,3 +1227,29 @@ Licensed under CC BY-NC-SA 4.0." = "YTKACE использует данные Spo
+ "YouTube Volume" = "Громкость YouTube";
+ "YouTube Volume Max" = "Макс. громкость YouTube";
+ "YouTube Volume only changes YouTube, not the phone." = "Громкость YouTube меняет только YouTube, а не телефон.";
++"Voice-Over Translation" = "Закадровый перевод";
++"VOICE-OVER TRANSLATION" = "ЗАКАДРОВЫЙ ПЕРЕВОД";
++"Translation Button" = "Кнопка перевода";
++"Add a button that voices the video in your language with Yandex's translator. Tap to turn on or off, hold for options." = "Добавляет кнопку, которая озвучивает видео на вашем языке переводчиком Яндекса. Нажмите, чтобы включить или выключить, удерживайте для настроек.";
++"Translate Every Video" = "Переводить каждое видео";
++"Start the translation on its own when a video opens." = "Запускать перевод автоматически при открытии видео.";
++"Translation Language" = "Язык перевода";
++"The language of the voice." = "Язык озвучки.";
++"Kazakh" = "Қазақша";
++"Original Volume" = "Громкость оригинала";
++"How loud the video's own sound stays while the translation plays." = "Громкость звука самого видео, пока играет перевод.";
++"Translation Volume" = "Громкость перевода";
++"How loud the translated voice is." = "Громкость голоса перевода.";
++"Yandex Client Version" = "Версия клиента Яндекса";
++"Yandex Signing Key" = "Ключ подписи Яндекса";
++"Only change this if translation stops working. Leave empty for the built-in value." = "Меняйте, только если перевод перестал работать. Пустое поле — встроенное значение.";
++"Translation works for regular videos only" = "Перевод работает только для обычных видео";
++"Translation failed" = "Не удалось перевести";
++"Translation took too long" = "Перевод занял слишком много времени";
++"Yandex needs a sign-in for this video" = "Для этого видео Яндекс требует вход в аккаунт";
++"Yandex could not translate this video" = "Яндекс не смог перевести это видео";
++"Translating, about %ld min" = "Идёт перевод, примерно %ld мин.";
++"Translating, please wait" = "Идёт перевод, подождите";
++"Could not load the translated audio" = "Не удалось загрузить аудио перевода";
++"Translation on" = "Перевод включён";
++"Open a video first" = "Сначала откройте видео";
+diff --git a/Tweak/Entry.mm b/Tweak/Entry.mm
+index fa0b98d..4d48d2b 100644
+--- a/Tweak/Entry.mm
++++ b/Tweak/Entry.mm
+@@ -64,6 +64,7 @@ static void YTKACEInstallModules(void) {
+     YTKACEInstallNavigationBehaviorHooks();
+     YTKACEInstallPlayerGestureHooks();
+     YTKACEInstallYouTubeVolumeHooks();
++    YTKACEInstallVOTHooks();
+     YTKACEInstallOverlayVisibilityHooks();
+     YTKACEInstallContentVisibilityHooks();
+     YTKACEInstallNavigationVisibilityHooks();
+diff --git a/Tweak/Features/Playback/YouTubeVolume.h b/Tweak/Features/Playback/YouTubeVolume.h
+index 8daa501..6b3784d 100644
+--- a/Tweak/Features/Playback/YouTubeVolume.h
++++ b/Tweak/Features/Playback/YouTubeVolume.h
+@@ -4,4 +4,6 @@
+ double YTKACEYouTubeVolume(void);
+ double YTKACEYouTubeVolumeMax(void);
+ void YTKACESetYouTubeVolume(double level);
++// A player the YouTube volume level must leave alone (the translated voice).
++void YTKACEYouTubeVolumeIgnore(id player);
+ void YTKACEInstallYouTubeVolumeHooks(void);
+diff --git a/Tweak/Features/Playback/YouTubeVolume.mm b/Tweak/Features/Playback/YouTubeVolume.mm
+index 54061b8..d08b20d 100644
+--- a/Tweak/Features/Playback/YouTubeVolume.mm
++++ b/Tweak/Features/Playback/YouTubeVolume.mm
+@@ -12,6 +12,7 @@
+ static double YTKACEYouTubeVolumeLevel = 1.0;
+ static NSHashTable *YTKACEYouTubeVolumeTargets;
+ static const void *YTKACEYouTubeVolumeBaseKey = &YTKACEYouTubeVolumeBaseKey;
++static const void *YTKACEYouTubeVolumeIgnoredKey = &YTKACEYouTubeVolumeIgnoredKey;
+ 
+ static IMP OriginalRendererSetVolume;
+ static IMP OriginalPlayerSetVolume;
+@@ -45,8 +46,23 @@ static void YTKACEYouTubeVolumeApply(id target) {
+     ((void (*)(id, SEL, float))original)(target, @selector(setVolume:), volume);
+ }
+ 
++static BOOL YTKACEYouTubeVolumeIgnored(id target) {
++    return objc_getAssociatedObject(target, YTKACEYouTubeVolumeIgnoredKey) != nil;
++}
++
++void YTKACEYouTubeVolumeIgnore(id player) {
++    if (player == nil) return;
++    objc_setAssociatedObject(player, YTKACEYouTubeVolumeIgnoredKey, @YES, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
++    @synchronized (YTKACEYouTubeVolumeTargets) {
++        [YTKACEYouTubeVolumeTargets removeObject:player];
++    }
++    // it may already have been scaled when it was made
++    IMP original = YTKACEYouTubeVolumeOriginal(player);
++    if (original != NULL) ((void (*)(id, SEL, float))original)(player, @selector(setVolume:), 1.0f);
++}
++
+ static void YTKACEYouTubeVolumeTrack(id target) {
+-    if (target == nil) return;
++    if (target == nil || YTKACEYouTubeVolumeIgnored(target)) return;
+     @synchronized (YTKACEYouTubeVolumeTargets) {
+         if ([YTKACEYouTubeVolumeTargets containsObject:target]) return;
+         [YTKACEYouTubeVolumeTargets addObject:target];
+@@ -76,6 +92,10 @@ static void YTKACERendererSetVolume(id self, SEL _cmd, float volume) {
+ }
+ 
+ static void YTKACEPlayerSetVolume(id self, SEL _cmd, float volume) {
++    if (YTKACEYouTubeVolumeIgnored(self)) {
++        ((void (*)(id, SEL, float))OriginalPlayerSetVolume)(self, _cmd, volume);
++        return;
++    }
+     objc_setAssociatedObject(self, YTKACEYouTubeVolumeBaseKey, @(volume), OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+     YTKACEYouTubeVolumeTrack(self);
+     ((void (*)(id, SEL, float))OriginalPlayerSetVolume)(self, _cmd, (float)(volume * YTKACEYouTubeVolumeLevel));
+diff --git a/Tweak/Features/SponsorBlock/SponsorHooks.mm b/Tweak/Features/SponsorBlock/SponsorHooks.mm
+index f016869..b0ebe99 100644
+--- a/Tweak/Features/SponsorBlock/SponsorHooks.mm
++++ b/Tweak/Features/SponsorBlock/SponsorHooks.mm
+@@ -541,6 +541,10 @@ static void YTKACEDidActivateVideo(id receiver,
+     YTKACEOpenPausedVideoActivated(receiver);
+     YTKACEFullscreenVideoActivated(receiver);
+     YTKACELastPlayerController = receiver;
++    YTKACEVOTVideoActivated(receiver,
++        YTKACEVideoIDFromObject(receiver) ?:
++        YTKACEVideoIDFromObject(video) ?:
++        YTKACEVideoIDFromObject(playbackData));
+ 
+     if (!YTKACESponsorBlockEnabled()) {
+         objc_setAssociatedObject(receiver,
+diff --git a/Tweak/Features/Translation/VOTClient.h b/Tweak/Features/Translation/VOTClient.h
+new file mode 100644
+index 0000000..2407def
+--- /dev/null
++++ b/Tweak/Features/Translation/VOTClient.h
+@@ -0,0 +1,64 @@
++#import <Foundation/Foundation.h>
++
++NS_ASSUME_NONNULL_BEGIN
++
++// Client for Yandex's video voice-over translation (the service behind Yandex
++// Browser's "Translate video"). The wire format and request signing follow
++// FOSWLY/vot.js (MIT): protobuf bodies, an HMAC-SHA256 signature and a
++// per-session secret. The protocol is unofficial and can change at any time.
++
++typedef NS_ENUM(NSInteger, YTKACEVOTStatus) {
++    YTKACEVOTStatusFailed = 0,
++    YTKACEVOTStatusFinished = 1,
++    YTKACEVOTStatusWaiting = 2,
++    YTKACEVOTStatusLongWaiting = 3,
++    YTKACEVOTStatusPartContent = 5,
++    YTKACEVOTStatusAudioRequested = 6,
++    YTKACEVOTStatusSessionRequired = 7,
++};
++
++@interface YTKACEVOTResult : NSObject
++@property(nonatomic, assign) YTKACEVOTStatus status;
++@property(nonatomic, copy, nullable) NSString *audioURL;
++@property(nonatomic, assign) NSInteger remainingSeconds;
++@property(nonatomic, copy, nullable) NSString *translationID;
++@property(nonatomic, copy, nullable) NSString *detectedLanguage;
++@property(nonatomic, copy, nullable) NSString *message;
++@end
++
++FOUNDATION_EXPORT NSErrorDomain const YTKACEVOTErrorDomain;
++
++typedef void (^YTKACEVOTCompletion)(YTKACEVOTResult *_Nullable result, NSError *_Nullable error);
++
++@interface YTKACEVOTClient : NSObject
++
+++ (instancetype)sharedClient;
++
++// One translate request. Call again (after `remainingSeconds`) until the
++// status is Finished and `audioURL` is set.
++- (void)translateVideoID:(NSString *)videoID
++                duration:(double)duration
++          sourceLanguage:(NSString *)sourceLanguage
++          targetLanguage:(NSString *)targetLanguage
++            firstRequest:(BOOL)firstRequest
++              completion:(YTKACEVOTCompletion)completion;
++
++// Yandex asks new videos for their audio. Sending the same empty "failed
++// audio" answer the extension sends makes it fetch the video itself.
++- (void)sendFailedAudioForVideoID:(NSString *)videoID
++                    translationID:(NSString *)translationID
++                       completion:(void (^)(NSError *_Nullable error))completion;
++
++// Protocol pieces, exposed for tests.
+++ (NSData *)encodeTranslationRequestWithURL:(NSString *)url
++                                   duration:(double)duration
++                             sourceLanguage:(NSString *)sourceLanguage
++                             targetLanguage:(NSString *)targetLanguage
++                               firstRequest:(BOOL)firstRequest;
+++ (NSData *)encodeSessionRequestWithUUID:(NSString *)uuid module:(NSString *)module;
+++ (nullable YTKACEVOTResult *)decodeTranslationResponse:(NSData *)data;
+++ (NSString *)hexHMACSHA256:(NSData *)data key:(NSString *)key;
++
++@end
++
++NS_ASSUME_NONNULL_END
+diff --git a/Tweak/Features/Translation/VOTClient.mm b/Tweak/Features/Translation/VOTClient.mm
+new file mode 100644
+index 0000000..ab9c915
+--- /dev/null
++++ b/Tweak/Features/Translation/VOTClient.mm
+@@ -0,0 +1,424 @@
++#import "VOTClient.h"
++#import "../Downloads/DownloadLog.h"
++
++#import <CommonCrypto/CommonDigest.h>
++#import <CommonCrypto/CommonHMAC.h>
++
++NSErrorDomain const YTKACEVOTErrorDomain = @"YTKACEVOT";
++
++// Values the Yandex API checks. They change when Yandex Browser updates, so
++// they can be overridden from the preferences without a new build.
++static NSString *const YTKACEVOTHost = @"api.browser.yandex.ru";
++static NSString *const YTKACEVOTDefaultHMAC = @"bt8xH3VOlb4mqf0nqAibnDOoiPlXsisf";
++static NSString *const YTKACEVOTDefaultComponentVersion = @"26.11.1.1124";
++static NSString *const YTKACEVOTUserAgent =
++    @"Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) "
++    @"Chrome/154.0.0.0 YaBrowser/26.11.0.0 Safari/537.36";
++static NSString *const YTKACEVOTHMACKey = @"YTKACE.Preference.VOT.HMAC";
++static NSString *const YTKACEVOTVersionKey = @"YTKACE.Preference.VOT.ComponentVersion";
++static NSString *const YTKACEVOTModule = @"video-translation";
++
++static NSString *YTKACEVOTHMAC(void) {
++    NSString *value = [NSUserDefaults.standardUserDefaults stringForKey:YTKACEVOTHMACKey];
++    return value.length != 0 ? value : YTKACEVOTDefaultHMAC;
++}
++
++static NSString *YTKACEVOTComponentVersion(void) {
++    NSString *value = [NSUserDefaults.standardUserDefaults stringForKey:YTKACEVOTVersionKey];
++    return value.length != 0 ? value : YTKACEVOTDefaultComponentVersion;
++}
++
++#pragma mark - Protobuf (just what this protocol needs)
++
++static void YTKACEPBVarint(NSMutableData *data, uint64_t value) {
++    while (value >= 0x80) {
++        uint8_t byte = (uint8_t)(value | 0x80);
++        [data appendBytes:&byte length:1];
++        value >>= 7;
++    }
++    uint8_t last = (uint8_t)value;
++    [data appendBytes:&last length:1];
++}
++
++static void YTKACEPBTag(NSMutableData *data, uint32_t field, uint32_t wireType) {
++    YTKACEPBVarint(data, ((uint64_t)field << 3) | wireType);
++}
++
++// proto3: a field holding its default value is not written.
++static void YTKACEPBString(NSMutableData *data, uint32_t field, NSString *value) {
++    if (value.length == 0) return;
++    NSData *bytes = [value dataUsingEncoding:NSUTF8StringEncoding];
++    YTKACEPBTag(data, field, 2);
++    YTKACEPBVarint(data, bytes.length);
++    [data appendData:bytes];
++}
++
++static void YTKACEPBBool(NSMutableData *data, uint32_t field, BOOL value) {
++    if (!value) return;
++    YTKACEPBTag(data, field, 0);
++    YTKACEPBVarint(data, 1);
++}
++
++static void YTKACEPBInt(NSMutableData *data, uint32_t field, int32_t value) {
++    if (value == 0) return;
++    YTKACEPBTag(data, field, 0);
++    // negative int32 values take ten bytes, like protobuf does
++    YTKACEPBVarint(data, (uint64_t)(int64_t)value);
++}
++
++static void YTKACEPBDouble(NSMutableData *data, uint32_t field, double value) {
++    if (value == 0.0) return;
++    YTKACEPBTag(data, field, 1);
++    uint64_t bits;
++    memcpy(&bits, &value, sizeof(bits));
++    uint8_t bytes[8];
++    for (int index = 0; index < 8; index++) bytes[index] = (uint8_t)(bits >> (8 * index));
++    [data appendBytes:bytes length:8];
++}
++
++static void YTKACEPBMessage(NSMutableData *data, uint32_t field, NSData *message) {
++    YTKACEPBTag(data, field, 2);
++    YTKACEPBVarint(data, message.length);
++    [data appendData:message];
++}
++
++// Field number -> NSNumber (varint, fixed) or NSData (length-delimited).
++static NSDictionary<NSNumber *, id> *YTKACEPBParse(NSData *data) {
++    NSMutableDictionary *fields = [NSMutableDictionary dictionary];
++    const uint8_t *bytes = (const uint8_t *)data.bytes;
++    NSUInteger length = data.length;
++    __block NSUInteger index = 0;
++
++    BOOL (^readVarint)(uint64_t *) = ^BOOL(uint64_t *out) {
++        uint64_t result = 0;
++        for (int shift = 0; shift < 64; shift += 7) {
++            if (index >= length) return NO;
++            uint8_t byte = bytes[index++];
++            result |= (uint64_t)(byte & 0x7F) << shift;
++            if ((byte & 0x80) == 0) {
++                *out = result;
++                return YES;
++            }
++        }
++        return NO;
++    };
++
++    while (index < length) {
++        uint64_t tag = 0;
++        if (!readVarint(&tag)) return nil;
++        NSNumber *field = @(tag >> 3);
++        switch (tag & 7) {
++            case 0: {
++                uint64_t value = 0;
++                if (!readVarint(&value)) return nil;
++                fields[field] = @(value);
++                break;
++            }
++            case 1: {
++                if (index + 8 > length) return nil;
++                uint64_t bits = 0;
++                for (int shift = 0; shift < 8; shift++) bits |= (uint64_t)bytes[index + shift] << (8 * shift);
++                double value;
++                memcpy(&value, &bits, sizeof(value));
++                fields[field] = @(value);
++                index += 8;
++                break;
++            }
++            case 2: {
++                uint64_t size = 0;
++                if (!readVarint(&size) || size > length - index) return nil;
++                fields[field] = [data subdataWithRange:NSMakeRange(index, (NSUInteger)size)];
++                index += (NSUInteger)size;
++                break;
++            }
++            case 5: {
++                if (index + 4 > length) return nil;
++                index += 4;
++                break;
++            }
++            default:
++                return nil;
++        }
++    }
++    return fields;
++}
++
++static NSString *YTKACEPBStringField(NSDictionary<NSNumber *, id> *fields, NSUInteger number) {
++    id value = fields[@(number)];
++    if (![value isKindOfClass:NSData.class]) return nil;
++    return [[NSString alloc] initWithData:value encoding:NSUTF8StringEncoding];
++}
++
++#pragma mark - Result
++
++@implementation YTKACEVOTResult
++@end
++
++#pragma mark - Client
++
++@interface YTKACEVOTClient ()
++@property(nonatomic, strong) NSURLSession *session;
++@property(nonatomic, copy) NSString *sessionUUID;
++@property(nonatomic, copy) NSString *sessionSecret;
++@property(nonatomic, assign) NSTimeInterval sessionExpiry;
++@property(nonatomic, strong) dispatch_queue_t stateQueue;
++@end
++
++@implementation YTKACEVOTClient
++
+++ (instancetype)sharedClient {
++    static YTKACEVOTClient *client;
++    static dispatch_once_t onceToken;
++    dispatch_once(&onceToken, ^{ client = [YTKACEVOTClient new]; });
++    return client;
++}
++
++- (instancetype)init {
++    self = [super init];
++    if (self != nil) {
++        NSURLSessionConfiguration *configuration = NSURLSessionConfiguration.ephemeralSessionConfiguration;
++        configuration.timeoutIntervalForRequest = 30.0;
++        configuration.HTTPCookieStorage = nil;
++        _session = [NSURLSession sessionWithConfiguration:configuration];
++        _stateQueue = dispatch_queue_create("ytkace.vot.state", DISPATCH_QUEUE_SERIAL);
++    }
++    return self;
++}
++
++#pragma mark Protocol
++
+++ (NSData *)encodeSessionRequestWithUUID:(NSString *)uuid module:(NSString *)module {
++    NSMutableData *body = [NSMutableData data];
++    YTKACEPBString(body, 1, uuid);
++    YTKACEPBString(body, 2, module);
++    return body;
++}
++
++// Field numbers follow vot.js' yandex.proto (VideoTranslationRequest).
+++ (NSData *)encodeTranslationRequestWithURL:(NSString *)url
++                                   duration:(double)duration
++                             sourceLanguage:(NSString *)sourceLanguage
++                             targetLanguage:(NSString *)targetLanguage
++                               firstRequest:(BOOL)firstRequest {
++    NSMutableData *body = [NSMutableData data];
++    YTKACEPBString(body, 3, url);
++    YTKACEPBBool(body, 5, firstRequest);
++    YTKACEPBDouble(body, 6, duration);
++    YTKACEPBBool(body, 7, YES);
++    YTKACEPBString(body, 8, sourceLanguage);
++    YTKACEPBString(body, 14, targetLanguage);
++    YTKACEPBBool(body, 15, YES);
++    YTKACEPBInt(body, 16, 2);
++    return body;
++}
++
+++ (nullable YTKACEVOTResult *)decodeTranslationResponse:(NSData *)data {
++    NSDictionary<NSNumber *, id> *fields = YTKACEPBParse(data);
++    if (fields == nil) return nil;
++    YTKACEVOTResult *result = [YTKACEVOTResult new];
++    result.audioURL = YTKACEPBStringField(fields, 1);
++    result.status = (YTKACEVOTStatus)[fields[@4] integerValue];
++    id remaining = fields[@5];
++    result.remainingSeconds = [remaining isKindOfClass:NSNumber.class] ? [remaining integerValue] : -1;
++    result.translationID = YTKACEPBStringField(fields, 7);
++    result.detectedLanguage = YTKACEPBStringField(fields, 8);
++    result.message = YTKACEPBStringField(fields, 9);
++    return result;
++}
++
+++ (NSString *)hexHMACSHA256:(NSData *)data key:(NSString *)key {
++    NSData *keyData = [key dataUsingEncoding:NSUTF8StringEncoding];
++    uint8_t digest[CC_SHA256_DIGEST_LENGTH];
++    CCHmac(kCCHmacAlgSHA256, keyData.bytes, keyData.length, data.bytes, data.length, digest);
++    NSMutableString *hex = [NSMutableString stringWithCapacity:CC_SHA256_DIGEST_LENGTH * 2];
++    for (int index = 0; index < CC_SHA256_DIGEST_LENGTH; index++) [hex appendFormat:@"%02x", digest[index]];
++    return hex;
++}
++
++static NSString *YTKACEVOTNewUUID(void) {
++    static const char digits[] = "0123456789ABCDEF";
++    char buffer[33];
++    for (int index = 0; index < 32; index++) buffer[index] = digits[arc4random_uniform(16)];
++    buffer[32] = 0;
++    return [NSString stringWithUTF8String:buffer];
++}
++
++#pragma mark Transport
++
++- (NSError *)errorWithCode:(NSInteger)code text:(NSString *)text {
++    return [NSError errorWithDomain:YTKACEVOTErrorDomain code:code
++                           userInfo:@{NSLocalizedDescriptionKey: text}];
++}
++
++- (void)send:(NSData *)body
++        path:(NSString *)path
++      method:(NSString *)method
++ contentType:(NSString *)contentType
++     headers:(NSDictionary<NSString *, NSString *> *)headers
++  completion:(void (^)(NSData *_Nullable data, NSError *_Nullable error))completion {
++    NSURL *url = [NSURL URLWithString:[NSString stringWithFormat:@"https://%@%@", YTKACEVOTHost, path]];
++    NSMutableURLRequest *request = [NSMutableURLRequest requestWithURL:url];
++    request.HTTPMethod = method;
++    request.HTTPBody = body;
++    [request setValue:YTKACEVOTUserAgent forHTTPHeaderField:@"User-Agent"];
++    [request setValue:contentType forHTTPHeaderField:@"Content-Type"];
++    [request setValue:contentType forHTTPHeaderField:@"Accept"];
++    [request setValue:@"en" forHTTPHeaderField:@"Accept-Language"];
++    [request setValue:@"no-cache" forHTTPHeaderField:@"Pragma"];
++    [request setValue:@"no-cache" forHTTPHeaderField:@"Cache-Control"];
++    [headers enumerateKeysAndObjectsUsingBlock:^(NSString *key, NSString *value, BOOL *stop) {
++        [request setValue:value forHTTPHeaderField:key];
++    }];
++    NSURLSessionDataTask *task = [self.session dataTaskWithRequest:request
++        completionHandler:^(NSData *data, NSURLResponse *response, NSError *error) {
++            if (error != nil) {
++                completion(nil, error);
++                return;
++            }
++            NSInteger status = [response isKindOfClass:NSHTTPURLResponse.class]
++                ? ((NSHTTPURLResponse *)response).statusCode : 0;
++            if (status != 200) {
++                completion(nil, [self errorWithCode:status
++                    text:[NSString stringWithFormat:@"Yandex answered HTTP %ld", (long)status]]);
++                return;
++            }
++            completion(data ?: NSData.data, nil);
++        }];
++    [task resume];
++}
++
++// The session secret lives for `expires` seconds.
++- (void)withSession:(void (^)(NSString *_Nullable uuid, NSString *_Nullable secret, NSError *_Nullable error))block {
++    __block NSString *uuid, *secret;
++    dispatch_sync(self.stateQueue, ^{
++        if (self.sessionSecret.length != 0 && self.sessionExpiry > NSDate.date.timeIntervalSince1970 + 30.0) {
++            uuid = self.sessionUUID;
++            secret = self.sessionSecret;
++        }
++    });
++    if (secret != nil) {
++        block(uuid, secret, nil);
++        return;
++    }
++    NSString *newUUID = YTKACEVOTNewUUID();
++    NSData *body = [YTKACEVOTClient encodeSessionRequestWithUUID:newUUID module:YTKACEVOTModule];
++    NSDictionary *headers = @{@"Vtrans-Signature": [YTKACEVOTClient hexHMACSHA256:body key:YTKACEVOTHMAC()]};
++    [self send:body path:@"/session/create" method:@"POST" contentType:@"application/x-protobuf"
++       headers:headers completion:^(NSData *data, NSError *error) {
++        if (error != nil) {
++            block(nil, nil, error);
++            return;
++        }
++        NSDictionary<NSNumber *, id> *fields = YTKACEPBParse(data);
++        NSString *key = YTKACEPBStringField(fields, 1);
++        NSInteger expires = [fields[@2] integerValue];
++        if (key.length == 0) {
++            block(nil, nil, [self errorWithCode:-1 text:@"Yandex did not open a session"]);
++            return;
++        }
++        dispatch_sync(self.stateQueue, ^{
++            self.sessionUUID = newUUID;
++            self.sessionSecret = key;
++            self.sessionExpiry = NSDate.date.timeIntervalSince1970 + (expires > 0 ? expires : 3600);
++        });
++        block(newUUID, key, nil);
++    }];
++}
++
++- (void)invalidateSession {
++    dispatch_sync(self.stateQueue, ^{
++        self.sessionSecret = nil;
++        self.sessionExpiry = 0;
++    });
++}
++
++// Headers of a signed "Vtrans" request.
++- (NSDictionary<NSString *, NSString *> *)signedHeadersForBody:(NSData *)body
++                                                          path:(NSString *)path
++                                                          uuid:(NSString *)uuid
++                                                        secret:(NSString *)secret {
++    NSString *token = [NSString stringWithFormat:@"%@:%@:%@", uuid, path, YTKACEVOTComponentVersion()];
++    NSString *tokenSign = [YTKACEVOTClient hexHMACSHA256:[token dataUsingEncoding:NSUTF8StringEncoding]
++                                                      key:YTKACEVOTHMAC()];
++    return @{
++        @"Vtrans-Signature": [YTKACEVOTClient hexHMACSHA256:body key:YTKACEVOTHMAC()],
++        @"Sec-Vtrans-Sk": secret,
++        @"Sec-Vtrans-Token": [NSString stringWithFormat:@"%@:%@", tokenSign, token],
++    };
++}
++
++#pragma mark API
++
++- (void)translateVideoID:(NSString *)videoID
++                duration:(double)duration
++          sourceLanguage:(NSString *)sourceLanguage
++          targetLanguage:(NSString *)targetLanguage
++            firstRequest:(BOOL)firstRequest
++              completion:(YTKACEVOTCompletion)completion {
++    NSString *videoURL = [@"https://youtu.be/" stringByAppendingString:videoID];
++    NSData *body = [YTKACEVOTClient encodeTranslationRequestWithURL:videoURL
++                                                           duration:duration > 0.0 ? duration : 310.0
++                                                     sourceLanguage:sourceLanguage
++                                                     targetLanguage:targetLanguage
++                                                       firstRequest:firstRequest];
++    NSString *path = @"/video-translation/translate";
++    [self withSession:^(NSString *uuid, NSString *secret, NSError *sessionError) {
++        if (sessionError != nil) {
++            completion(nil, sessionError);
++            return;
++        }
++        NSDictionary *headers = [self signedHeadersForBody:body path:path uuid:uuid secret:secret];
++        [self send:body path:path method:@"POST" contentType:@"application/x-protobuf"
++           headers:headers completion:^(NSData *data, NSError *error) {
++            if (error != nil) {
++                // an expired or refused session: the next call opens a new one
++                if ([error.domain isEqualToString:YTKACEVOTErrorDomain]) [self invalidateSession];
++                completion(nil, error);
++                return;
++            }
++            YTKACEVOTResult *result = [YTKACEVOTClient decodeTranslationResponse:data];
++            if (result == nil) {
++                completion(nil, [self errorWithCode:-2 text:@"Unreadable answer from Yandex"]);
++                return;
++            }
++            YTKACEDebugLog(@"vot", @"translate %@ status=%ld remaining=%ld url=%d", videoID,
++                           (long)result.status, (long)result.remainingSeconds, result.audioURL.length != 0);
++            completion(result, nil);
++        }];
++    }];
++}
++
++- (void)sendFailedAudioForVideoID:(NSString *)videoID
++                    translationID:(NSString *)translationID
++                       completion:(void (^)(NSError *_Nullable error))completion {
++    NSString *videoURL = [@"https://youtu.be/" stringByAppendingString:videoID];
++    NSData *json = [NSJSONSerialization dataWithJSONObject:@{@"video_url": videoURL} options:0 error:nil];
++    [self send:json path:@"/video-translation/fail-audio-js" method:@"PUT"
++   contentType:@"application/json" headers:@{} completion:^(NSData *data, NSError *error) {
++        if (error != nil) {
++            completion(error);
++            return;
++        }
++        // AudioBufferObject: an empty file and the fake file id the extension uses
++        NSMutableData *audioInfo = [NSMutableData data];
++        YTKACEPBString(audioInfo, 1, [NSString stringWithFormat:@"fallback-empty-audio:video-translation:%@", videoID]);
++        NSMutableData *body = [NSMutableData data];
++        YTKACEPBString(body, 1, translationID);
++        YTKACEPBString(body, 2, videoURL);
++        YTKACEPBMessage(body, 6, audioInfo);
++        NSString *path = @"/video-translation/audio";
++        [self withSession:^(NSString *uuid, NSString *secret, NSError *sessionError) {
++            if (sessionError != nil) {
++                completion(sessionError);
++                return;
++            }
++            NSDictionary *headers = [self signedHeadersForBody:body path:path uuid:uuid secret:secret];
++            [self send:body path:path method:@"PUT" contentType:@"application/x-protobuf"
++               headers:headers completion:^(NSData *audioData, NSError *audioError) {
++                completion(audioError);
++            }];
++        }];
++    }];
++}
++
++@end
+diff --git a/Tweak/Features/Translation/VOTTranslation.mm b/Tweak/Features/Translation/VOTTranslation.mm
+new file mode 100644
+index 0000000..f00f201
+--- /dev/null
++++ b/Tweak/Features/Translation/VOTTranslation.mm
+@@ -0,0 +1,528 @@
++// Voice-over translation: plays Yandex's translated narration over a YouTube
++// video, in sync with the player, and lowers the original sound. A port of the
++// idea behind the Voice Over Translation extension / its ReVanced patch.
++//
++// How it works:
++//   1. A video starts -> its id goes to Yandex (VOTClient).
++//   2. Yandex answers with a link to the narration, immediately or after a
++//      wait (new videos can take minutes). We ask again until it is ready.
++//   3. The narration plays in its own AVPlayer. A short timer keeps it on the
++//      video's position and rate, and pauses it with the video.
++//   4. While it plays, YouTube's own sound is lowered to the chosen level.
++#import "VOTClient.h"
++#import "../../YTKACE.h"
++#import "../../Runtime/Hooking.h"
++#import "../../Runtime/Preferences.h"
++#import "../../Runtime/Localization.h"
++#import "../../UI/Notice.h"
++#import "../../UI/OverlayButtonHost.h"
++#import "../Downloads/DownloadLog.h"
++#import "../Playback/YouTubeVolume.h"
++
++#import <AVFoundation/AVFoundation.h>
++#import <UIKit/UIKit.h>
++#import <objc/message.h>
++#import <objc/runtime.h>
++
++static NSString *const YTKACEVOTButtonKey = @"YTKACE.Preference.VOT.Button";
++static NSString *const YTKACEVOTAutoKey = @"YTKACE.Preference.VOT.Auto";
++static NSString *const YTKACEVOTLanguageKey = @"YTKACE.Preference.VOT.Language";
++static NSString *const YTKACEVOTOriginalVolumeKey = @"YTKACE.Preference.VOT.OriginalVolume";
++static NSString *const YTKACEVOTTranslationVolumeKey = @"YTKACE.Preference.VOT.TranslationVolume";
++
++static const NSTimeInterval YTKACEVOTGiveUpAfter = 20.0 * 60.0;
++static const double YTKACEVOTMaxDrift = 0.45;
++static const void *YTKACEVOTHoldAssociation = &YTKACEVOTHoldAssociation;
++
++typedef NS_ENUM(NSInteger, YTKACEVOTState) {
++    YTKACEVOTStateOff,        // not translating this video
++    YTKACEVOTStateWorking,    // asking Yandex / waiting for the narration
++    YTKACEVOTStateLoading,    // narration link received, audio loading
++    YTKACEVOTStatePlaying,    // narration ready and following the video
++    YTKACEVOTStateFailed,
++};
++
++double YTKACECurrentPlaybackRate(void);
++
++#pragma mark - Preferences
++
++static NSString *YTKACEVOTTargetLanguage(void) {
++    NSString *value = [NSUserDefaults.standardUserDefaults stringForKey:YTKACEVOTLanguageKey];
++    return value.length != 0 ? value : @"ru";
++}
++
++static double YTKACEVOTLevel(NSString *key, double fallback) {
++    id value = [NSUserDefaults.standardUserDefaults objectForKey:key];
++    if (![value respondsToSelector:@selector(doubleValue)]) return fallback;
++    return MIN(1.0, MAX(0.0, [value doubleValue] / 100.0));
++}
++
++static double YTKACEVOTObjectDouble(id object, NSString *name) {
++    SEL selector = NSSelectorFromString(name);
++    if (object == nil || ![object respondsToSelector:selector]) return 0.0;
++    double value = ((double (*)(id, SEL))objc_msgSend)(object, selector);
++    return isfinite(value) ? value : 0.0;
++}
++
++#pragma mark - Coordinator
++
++@interface YTKACEVOTCoordinator : NSObject
+++ (instancetype)sharedCoordinator;
++@property(nonatomic, weak) UIButton *button;
++- (void)videoActivated:(id)controller videoID:(NSString *)videoID;
++- (void)buttonTapped;
++- (void)buttonHeld:(UILongPressGestureRecognizer *)recognizer;
++- (void)refreshButton;
++@end
++
++@implementation YTKACEVOTCoordinator {
++    __weak id _controller;
++    NSString *_videoID;
++    YTKACEVOTState _state;
++    BOOL _enabledForVideo;
++    NSUInteger _generation;
++    NSDate *_startedAt;
++    NSInteger _failureCount;
++    BOOL _failedAudioSent;
++    NSString *_sourceLanguage;
++    NSURL *_audioURL;
++    AVPlayer *_audioPlayer;
++    NSTimer *_timer;
++    BOOL _seeking;
++    BOOL _ducked;
++    double _savedYouTubeVolume;
++    BOOL _announcedWaiting;
++    BOOL _announcedPlaying;
++}
++
+++ (instancetype)sharedCoordinator {
++    static YTKACEVOTCoordinator *coordinator;
++    static dispatch_once_t onceToken;
++    dispatch_once(&onceToken, ^{ coordinator = [YTKACEVOTCoordinator new]; });
++    return coordinator;
++}
++
++- (BOOL)featureOn {
++    return YTKACEFeatureEnabled(YTKACEVOTButtonKey);
++}
++
++#pragma mark Lifecycle
++
++- (void)videoActivated:(id)controller videoID:(NSString *)videoID {
++    if (![self featureOn] || videoID.length == 0) {
++        if (_state != YTKACEVOTStateOff) [self stop];
++        return;
++    }
++    // an ad is not the video: leave the narration as it is
++    if ([self controllerShowsAd:controller]) return;
++    // activation can repeat for the same video (quality changes)
++    if (controller == _controller && [videoID isEqualToString:_videoID] && _state != YTKACEVOTStateOff) return;
++    [self stop];
++    _controller = controller;
++    _videoID = [videoID copy];
++    _enabledForVideo = YTKACEFeatureEnabled(YTKACEVOTAutoKey);
++    if (YTKACEPlayerIsShorts(controller) || YTKACEQueueVideoIsLive(videoID, controller)) {
++        _enabledForVideo = NO;
++    }
++    [self refreshButton];
++    if (_enabledForVideo) [self start];
++}
++
++- (void)start {
++    if (_videoID.length == 0 || _controller == nil) return;
++    if (YTKACEPlayerIsShorts(_controller) || YTKACEQueueVideoIsLive(_videoID, _controller)) {
++        YTKACEShowNotice(YTKACELocalized(@"Translation works for regular videos only"));
++        return;
++    }
++    _generation++;
++    _enabledForVideo = YES;
++    _state = YTKACEVOTStateWorking;
++    _startedAt = NSDate.date;
++    _failureCount = 0;
++    _failedAudioSent = NO;
++    _announcedWaiting = NO;
++    _announcedPlaying = NO;
++    _sourceLanguage = @"en";
++    [self refreshButton];
++    [self requestFirst:YES generation:_generation];
++}
++
++// Ends everything for the current video and gives the original its volume back.
++- (void)stop {
++    _generation++;
++    [_timer invalidate];
++    _timer = nil;
++    [_audioPlayer pause];
++    [_audioPlayer replaceCurrentItemWithPlayerItem:nil];
++    _audioPlayer = nil;
++    _audioURL = nil;
++    _seeking = NO;
++    [self restoreVolume];
++    _state = YTKACEVOTStateOff;
++    [self refreshButton];
++}
++
++- (void)fail:(NSString *)reason {
++    YTKACEDebugLog(@"vot", @"failed: %@", reason);
++    [self stop];
++    _state = YTKACEVOTStateFailed;
++    [self refreshButton];
++    YTKACEShowNotice(reason.length != 0 ? reason : YTKACELocalized(@"Translation failed"));
++}
++
++#pragma mark Yandex requests
++
++- (void)requestFirst:(BOOL)first generation:(NSUInteger)generation {
++    NSString *videoID = _videoID;
++    double duration = YTKACEVOTObjectDouble(_controller, @"currentVideoTotalMediaTime");
++    __weak YTKACEVOTCoordinator *weakSelf = self;
++    [YTKACEVOTClient.sharedClient translateVideoID:videoID
++                                          duration:duration
++                                    sourceLanguage:_sourceLanguage
++                                    targetLanguage:YTKACEVOTTargetLanguage()
++                                      firstRequest:first
++                                        completion:^(YTKACEVOTResult *result, NSError *error) {
++        dispatch_async(dispatch_get_main_queue(), ^{
++            YTKACEVOTCoordinator *strongSelf = weakSelf;
++            if (strongSelf == nil || generation != strongSelf->_generation) return;
++            [strongSelf handleResult:result error:error generation:generation];
++        });
++    }];
++}
++
++- (void)requestAgainAfter:(NSTimeInterval)delay generation:(NSUInteger)generation {
++    __weak YTKACEVOTCoordinator *weakSelf = self;
++    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(delay * NSEC_PER_SEC)),
++                   dispatch_get_main_queue(), ^{
++        YTKACEVOTCoordinator *strongSelf = weakSelf;
++        if (strongSelf == nil || generation != strongSelf->_generation) return;
++        [strongSelf requestFirst:NO generation:generation];
++    });
++}
++
++- (void)handleResult:(YTKACEVOTResult *)result error:(NSError *)error generation:(NSUInteger)generation {
++    if (error != nil || result == nil) {
++        _failureCount++;
++        if (_failureCount > 3) {
++            [self fail:error.localizedDescription ?: YTKACELocalized(@"Translation failed")];
++            return;
++        }
++        [self requestAgainAfter:3.0 * _failureCount generation:generation];
++        return;
++    }
++    _failureCount = 0;
++    if (result.detectedLanguage.length != 0) _sourceLanguage = result.detectedLanguage;
++
++    if ([NSDate.date timeIntervalSinceDate:_startedAt] > YTKACEVOTGiveUpAfter) {
++        [self fail:YTKACELocalized(@"Translation took too long")];
++        return;
++    }
++
++    switch (result.status) {
++        case YTKACEVOTStatusFinished:
++        case YTKACEVOTStatusPartContent:
++            if (result.audioURL.length == 0) {
++                [self fail:YTKACELocalized(@"Translation failed")];
++                return;
++            }
++            [self attachAudioURL:[NSURL URLWithString:result.audioURL]];
++            if (result.status == YTKACEVOTStatusPartContent) {
++                // only the first part is ready: ask again for the whole narration
++                NSTimeInterval wait = result.remainingSeconds > 0 ? result.remainingSeconds : 30.0;
++                [self requestAgainAfter:MIN(MAX(wait, 5.0), 60.0) generation:generation];
++            }
++            return;
++        case YTKACEVOTStatusWaiting:
++        case YTKACEVOTStatusLongWaiting: {
++            [self announceWaiting:result.remainingSeconds];
++            NSTimeInterval wait = result.remainingSeconds > 0 ? result.remainingSeconds / 2.0 : 10.0;
++            [self requestAgainAfter:MIN(MAX(wait, 5.0), 30.0) generation:generation];
++            return;
++        }
++        case YTKACEVOTStatusAudioRequested: {
++            [self announceWaiting:result.remainingSeconds];
++            if (_failedAudioSent || result.translationID.length == 0) {
++                [self requestAgainAfter:20.0 generation:generation];
++                return;
++            }
++            _failedAudioSent = YES;
++            __weak YTKACEVOTCoordinator *weakSelf = self;
++            [YTKACEVOTClient.sharedClient sendFailedAudioForVideoID:_videoID
++                                                      translationID:result.translationID
++                                                         completion:^(NSError *sendError) {
++                dispatch_async(dispatch_get_main_queue(), ^{
++                    YTKACEVOTCoordinator *strongSelf = weakSelf;
++                    if (strongSelf == nil || generation != strongSelf->_generation) return;
++                    if (sendError != nil) YTKACEDebugLog(@"vot", @"failed-audio send: %@", sendError);
++                    [strongSelf requestAgainAfter:3.0 generation:generation];
++                });
++            }];
++            return;
++        }
++        case YTKACEVOTStatusSessionRequired:
++            [self fail:YTKACELocalized(@"Yandex needs a sign-in for this video")];
++            return;
++        case YTKACEVOTStatusFailed:
++        default:
++            [self fail:result.message.length != 0 ? result.message : YTKACELocalized(@"Yandex could not translate this video")];
++            return;
++    }
++}
++
++- (void)announceWaiting:(NSInteger)remaining {
++    if (_announcedWaiting) return;
++    _announcedWaiting = YES;
++    NSString *text = remaining > 60
++        ? [NSString stringWithFormat:YTKACELocalized(@"Translating, about %ld min"), (long)((remaining + 59) / 60)]
++        : YTKACELocalized(@"Translating, please wait");
++    YTKACEShowNotice(text);
++}
++
++#pragma mark Narration playback
++
++- (void)attachAudioURL:(NSURL *)url {
++    if (url == nil || [url isEqual:_audioURL]) return;
++    _audioURL = url;
++    AVPlayerItem *item = [AVPlayerItem playerItemWithURL:url];
++    // keep the voice natural at the video's speed
++    item.audioTimePitchAlgorithm = AVAudioTimePitchAlgorithmSpectral;
++    if (_audioPlayer == nil) {
++        _audioPlayer = [[AVPlayer alloc] init];
++        // the narration must not be scaled by YouTube's own volume level
++        YTKACEYouTubeVolumeIgnore(_audioPlayer);
++        _audioPlayer.volume = (float)YTKACEVOTLevel(YTKACEVOTTranslationVolumeKey, 1.0);
++        _audioPlayer.actionAtItemEnd = AVPlayerActionAtItemEndPause;
++    }
++    [_audioPlayer replaceCurrentItemWithPlayerItem:item];
++    _seeking = NO;
++    _state = YTKACEVOTStateLoading;
++    [self refreshButton];
++    if (_timer == nil) {
++        _timer = [NSTimer timerWithTimeInterval:0.25 target:self selector:@selector(tick) userInfo:nil repeats:YES];
++        _timer.tolerance = 0.05;
++        [NSRunLoop.mainRunLoop addTimer:_timer forMode:NSRunLoopCommonModes];
++    }
++}
++
++- (BOOL)controllerIsPlaying:(id)controller {
++    SEL stateSelector = NSSelectorFromString(@"playerState");
++    if (![controller respondsToSelector:stateSelector]) return YES;
++    // playerState 3 is playing, the way the rest of YTKACE reads it
++    return ((long long (*)(id, SEL))objc_msgSend)(controller, stateSelector) == 3;
++}
++
++- (BOOL)controllerShowsAd:(id)controller {
++    SEL selector = NSSelectorFromString(@"isPlayingAd");
++    if (![controller respondsToSelector:selector]) return NO;
++    return ((BOOL (*)(id, SEL))objc_msgSend)(controller, selector);
++}
++
++// Runs four times a second while a narration exists.
++- (void)tick {
++    id controller = _controller;
++    if (controller == nil || _audioPlayer == nil) {
++        [self stop];
++        return;
++    }
++    AVPlayerItem *item = _audioPlayer.currentItem;
++    if (item.status == AVPlayerItemStatusFailed) {
++        [self fail:YTKACELocalized(@"Could not load the translated audio")];
++        return;
++    }
++    if (item.status != AVPlayerItemStatusReadyToPlay) return;
++
++    if (_state != YTKACEVOTStatePlaying) {
++        _state = YTKACEVOTStatePlaying;
++        [self refreshButton];
++        if (!_announcedPlaying) {
++            _announcedPlaying = YES;
++            YTKACEShowNotice(YTKACELocalized(@"Translation on"));
++        }
++    }
++    [self duckOriginal];
++
++    if (![self controllerIsPlaying:controller] || [self controllerShowsAd:controller]) {
++        if (_audioPlayer.rate != 0.0f) [_audioPlayer pause];
++        return;
++    }
++    if (_seeking) return;
++
++    const double videoTime = YTKACEVOTObjectDouble(controller, @"currentVideoMediaTime");
++    double rate = YTKACECurrentPlaybackRate();
++    if (!(rate >= 0.25 && rate <= 5.0)) rate = 1.0;
++    const double audioDuration = CMTimeGetSeconds(item.duration);
++    if (isfinite(audioDuration) && audioDuration > 0.0 && videoTime >= audioDuration) {
++        // a partial narration ran out: wait for the full one
++        if (_audioPlayer.rate != 0.0f) [_audioPlayer pause];
++        return;
++    }
++
++    const double audioTime = CMTimeGetSeconds(_audioPlayer.currentTime);
++    const double drift = isfinite(audioTime) ? audioTime - videoTime : 99.0;
++    if (fabs(drift) > YTKACEVOTMaxDrift) {
++        _seeking = YES;
++        __weak YTKACEVOTCoordinator *weakSelf = self;
++        [_audioPlayer seekToTime:CMTimeMakeWithSeconds(MAX(videoTime, 0.0), 1000)
++                 toleranceBefore:kCMTimeZero
++                  toleranceAfter:kCMTimeZero
++               completionHandler:^(__unused BOOL finished) {
++            dispatch_async(dispatch_get_main_queue(), ^{
++                YTKACEVOTCoordinator *strongSelf = weakSelf;
++                if (strongSelf == nil) return;
++                strongSelf->_seeking = NO;
++                strongSelf->_audioPlayer.rate = (float)rate;
++            });
++        }];
++        return;
++    }
++    if (_audioPlayer.rate == 0.0f || fabs(_audioPlayer.rate - rate) > 0.01) {
++        _audioPlayer.rate = (float)rate;
++    }
++}
++
++#pragma mark Original sound
++
++- (void)duckOriginal {
++    if (!_ducked) {
++        _ducked = YES;
++        _savedYouTubeVolume = YTKACEYouTubeVolume();
++    }
++    YTKACESetYouTubeVolume(YTKACEVOTLevel(YTKACEVOTOriginalVolumeKey, 0.15));
++    _audioPlayer.volume = (float)YTKACEVOTLevel(YTKACEVOTTranslationVolumeKey, 1.0);
++}
++
++- (void)restoreVolume {
++    if (!_ducked) return;
++    _ducked = NO;
++    YTKACESetYouTubeVolume(_savedYouTubeVolume > 0.0 ? _savedYouTubeVolume : 1.0);
++}
++
++#pragma mark Button
++
++- (void)refreshButton {
++    UIButton *button = self.button;
++    if (button == nil) return;
++    button.hidden = ![self featureOn];
++    switch (_state) {
++        case YTKACEVOTStatePlaying: button.tintColor = UIColor.systemGreenColor; break;
++        case YTKACEVOTStateWorking:
++        case YTKACEVOTStateLoading: button.tintColor = UIColor.systemOrangeColor; break;
++        case YTKACEVOTStateFailed: button.tintColor = UIColor.systemRedColor; break;
++        default: button.tintColor = UIColor.whiteColor; break;
++    }
++}
++
++- (void)buttonTapped {
++    if (_controller == nil || _videoID.length == 0) {
++        YTKACEShowNotice(YTKACELocalized(@"Open a video first"));
++        return;
++    }
++    if (_state == YTKACEVOTStateOff || _state == YTKACEVOTStateFailed) {
++        [self start];
++    } else {
++        _enabledForVideo = NO;
++        [self stop];
++    }
++}
++
++- (void)buttonHeld:(UILongPressGestureRecognizer *)recognizer {
++    if (recognizer.state != UIGestureRecognizerStateBegan) return;
++    [[UIImpactFeedbackGenerator.alloc initWithStyle:UIImpactFeedbackStyleLight] impactOccurred];
++    [self presentSettingsFrom:self.button];
++}
++
++#pragma mark Settings sheets
++
++- (void)presentSettingsFrom:(UIView *)source {
++    __weak YTKACEVOTCoordinator *weakSelf = self;
++    BOOL automatic = YTKACEFeatureEnabled(YTKACEVOTAutoKey);
++    NSArray<NSDictionary *> *entries = @[
++        @{@"title": YTKACELocalized(@"Translate Every Video"),
++          @"check": @(automatic),
++          @"handler": [^{
++              YTKACESetPreference(YTKACEVOTAutoKey, !automatic);
++          } copy]},
++        @{@"title": YTKACELocalized(@"Language"),
++          @"value": [self languageName:YTKACEVOTTargetLanguage()],
++          @"handler": [^{ [weakSelf presentLanguageSheetFrom:source]; } copy]},
++        @{@"title": YTKACELocalized(@"Original Volume"),
++          @"value": [NSString stringWithFormat:@"%.0f%%", YTKACEVOTLevel(YTKACEVOTOriginalVolumeKey, 0.15) * 100.0],
++          @"handler": [^{
++              [weakSelf presentVolumeSheetFrom:source key:YTKACEVOTOriginalVolumeKey
++                                         title:YTKACELocalized(@"Original Volume")
++                                       options:@[@0, @10, @15, @25, @40, @60, @100]];
++          } copy]},
++        @{@"title": YTKACELocalized(@"Translation Volume"),
++          @"value": [NSString stringWithFormat:@"%.0f%%", YTKACEVOTLevel(YTKACEVOTTranslationVolumeKey, 1.0) * 100.0],
++          @"handler": [^{
++              [weakSelf presentVolumeSheetFrom:source key:YTKACEVOTTranslationVolumeKey
++                                         title:YTKACELocalized(@"Translation Volume")
++                                       options:@[@40, @60, @80, @100]];
++          } copy]},
++    ];
++    YTKACEPresentNativeSheet(YTKACELocalized(@"Voice-Over Translation"), nil, source, entries);
++}
++
++- (NSString *)languageName:(NSString *)code {
++    if ([code isEqualToString:@"en"]) return @"English";
++    if ([code isEqualToString:@"kk"]) return @"Қазақша";
++    return @"Русский";
++}
++
++- (void)presentLanguageSheetFrom:(UIView *)source {
++    __weak YTKACEVOTCoordinator *weakSelf = self;
++    NSMutableArray<NSDictionary *> *entries = [NSMutableArray array];
++    for (NSString *code in @[@"ru", @"en", @"kk"]) {
++        [entries addObject:@{
++            @"title": [self languageName:code],
++            @"check": @([YTKACEVOTTargetLanguage() isEqualToString:code]),
++            @"handler": [^{
++                YTKACESetPreferenceObject(YTKACEVOTLanguageKey, code);
++                YTKACEVOTCoordinator *strongSelf = weakSelf;
++                // a different language is a different narration
++                if (strongSelf != nil && strongSelf->_state != YTKACEVOTStateOff) [strongSelf start];
++            } copy],
++        }];
++    }
++    YTKACEPresentNativeSheet(YTKACELocalized(@"Language"), nil, source, entries);
++}
++
++- (void)presentVolumeSheetFrom:(UIView *)source key:(NSString *)key title:(NSString *)title options:(NSArray<NSNumber *> *)options {
++    double current = [[NSUserDefaults.standardUserDefaults objectForKey:key] doubleValue];
++    NSMutableArray<NSDictionary *> *entries = [NSMutableArray array];
++    for (NSNumber *value in options) {
++        [entries addObject:@{
++            @"title": [NSString stringWithFormat:@"%@%%", value],
++            @"check": @(fabs(current - value.doubleValue) < 0.5),
++            @"handler": [^{ YTKACESetPreferenceObject(key, value); } copy],
++        }];
++    }
++    YTKACEPresentNativeSheet(title, nil, source, entries);
++}
++
++@end
++
++#pragma mark - Entry points
++
++void YTKACEVOTVideoActivated(id controller, NSString *videoID) {
++    dispatch_async(dispatch_get_main_queue(), ^{
++        [YTKACEVOTCoordinator.sharedCoordinator videoActivated:controller videoID:videoID];
++    });
++}
++
++void YTKACEInstallVOTHooks(void) {
++    YTKACERegisterOverlayConfigurator(@"vot", ^(UIView *overlay, UIStackView *stack) {
++        YTKACEVOTCoordinator *coordinator = YTKACEVOTCoordinator.sharedCoordinator;
++        UIButton *button = YTKACEOverlayButton(stack, @"YTKACE VOT", @"globe",
++                                               coordinator, @selector(buttonTapped));
++        if (objc_getAssociatedObject(button, YTKACEVOTHoldAssociation) == nil) {
++            objc_setAssociatedObject(button, YTKACEVOTHoldAssociation, @YES, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
++            UILongPressGestureRecognizer *hold =
++                [[UILongPressGestureRecognizer alloc] initWithTarget:coordinator action:@selector(buttonHeld:)];
++            hold.minimumPressDuration = 0.45;
++            [button addGestureRecognizer:hold];
++        }
++        coordinator.button = button;
++        [coordinator refreshButton];
++    });
++}
+diff --git a/Tweak/Runtime/Preferences.mm b/Tweak/Runtime/Preferences.mm
+index 971d167..7cbe29c 100644
+--- a/Tweak/Runtime/Preferences.mm
++++ b/Tweak/Runtime/Preferences.mm
+@@ -66,6 +66,11 @@ void YTKACERegisterDefaults(void) {
+         YTKACEPiPKey: @NO,
+         YTKACEPiPButtonOnlyKey: @NO,
+         YTKACESpeedKey: @NO,
++        @"YTKACE.Preference.VOT.Button": @NO,
++        @"YTKACE.Preference.VOT.Auto": @NO,
++        @"YTKACE.Preference.VOT.Language": @"ru",
++        @"YTKACE.Preference.VOT.OriginalVolume": @15,
++        @"YTKACE.Preference.VOT.TranslationVolume": @100,
+         YTKACELoopKey: @NO,
+         @"YTKACE.Preference.Player.QualityButton": @NO,
+         @"YTKACE.Preference.Player.QualityButtonStyle": @0,
+diff --git a/Tweak/Settings/YTKACESettingsPages.mm b/Tweak/Settings/YTKACESettingsPages.mm
+index 1675837..8de3f64 100644
+--- a/Tweak/Settings/YTKACESettingsPages.mm
++++ b/Tweak/Settings/YTKACESettingsPages.mm
+@@ -1906,11 +1906,38 @@ static NSDictionary *YTKACEPlayerDefinition(void) {
+                               @"YTKACE.Preference.Progress.HighlightColor", @"#8E8EFF"),
+             YTKACEColorDetail(@"Scrubber color", @"Not used with the Default style.",
+                               @"YTKACE.Preference.Progress.ScrubberColor", @"#FF0000")
++        ],
++        @[
++            YTKACEToggleDetail(@"Translation Button",
++                               @"Add a button that voices the video in your language with Yandex's translator. Tap to turn on or off, hold for options.",
++                               @"YTKACE.Preference.VOT.Button"),
++            YTKACEToggleDetail(@"Translate Every Video",
++                               @"Start the translation on its own when a video opens.",
++                               @"YTKACE.Preference.VOT.Auto"),
++            YTKACEPickerDetail(@"Translation Language",
++                               @"The language of the voice.",
++                               @"YTKACE.Preference.VOT.Language",
++                               @[@"Russian", @"English", @"Kazakh"], @[@"ru", @"en", @"kk"], 0),
++            YTKACEPickerDetail(@"Original Volume",
++                               @"How loud the video's own sound stays while the translation plays.",
++                               @"YTKACE.Preference.VOT.OriginalVolume",
++                               @[@"0%", @"10%", @"15%", @"25%", @"40%", @"60%", @"100%"],
++                               @[@0, @10, @15, @25, @40, @60, @100], 2),
++            YTKACEPickerDetail(@"Translation Volume",
++                               @"How loud the translated voice is.",
++                               @"YTKACE.Preference.VOT.TranslationVolume",
++                               @[@"40%", @"60%", @"80%", @"100%"], @[@40, @60, @80, @100], 3),
++            YTKACEInput(@"Yandex Client Version",
++                        @"Only change this if translation stops working. Leave empty for the built-in value.",
++                        @"YTKACE.Preference.VOT.ComponentVersion", @"26.11.1.1124"),
++            YTKACEInput(@"Yandex Signing Key",
++                        @"Only change this if translation stops working. Leave empty for the built-in value.",
++                        @"YTKACE.Preference.VOT.HMAC", @"")
+         ]
+     ], @[YTKACELocalized(@"BUTTONS"), YTKACELocalized(@"SPEED"), YTKACELocalized(@"PLAYBACK"),
+          YTKACELocalized(@"CONTROLS"), YTKACELocalized(@"PREVIOUS & NEXT"),
+          YTKACELocalized(@"HIDE FROM PLAYER"), YTKACELocalized(@"FULLSCREEN BAR"),
+-         YTKACELocalized(@"PROGRESS BAR")]);
++         YTKACELocalized(@"PROGRESS BAR"), YTKACELocalized(@"VOICE-OVER TRANSLATION")]);
+ }
+ 
+ static NSDictionary *YTKACEQualityDefinition(void) {
+diff --git a/Tweak/UI/OverlayButtonLayout.mm b/Tweak/UI/OverlayButtonLayout.mm
+index 107fd7f..5b28176 100644
+--- a/Tweak/UI/OverlayButtonLayout.mm
++++ b/Tweak/UI/OverlayButtonLayout.mm
+@@ -23,6 +23,8 @@ NSArray<NSDictionary *> *YTKACEOverlayButtonCatalog(void) {
+         @{@"id": @"pip", @"title": @"Picture in Picture", @"symbol": @"pip", @"key": YTKACEPiPKey},
+         @{@"id": @"transcript", @"title": @"Transcript", @"symbol": @"doc.plaintext",
+           @"key": @"YTKACE.Preference.Playback.Transcript"},
++        @{@"id": @"vot", @"title": @"Voice-Over Translation", @"symbol": @"globe",
++          @"key": @"YTKACE.Preference.VOT.Button"},
+         @{@"id": @"downloads", @"title": @"Download", @"symbol": @"arrow.down.circle"}
+     ];
+ }
+diff --git a/Tweak/YTKACE.h b/Tweak/YTKACE.h
+index e161ec3..f67be10 100644
+--- a/Tweak/YTKACE.h
++++ b/Tweak/YTKACE.h
+@@ -137,6 +137,8 @@ NSAttributedString *YTKACEDislikeMetaText(id node, NSAttributedString *value);
+ void YTKACEInstallReturnDislikeHooks(void);
+ void YTKACEProfileConsiderDisplayView(UIView *view, id node);
+ void YTKACEScheduleFirstLaunch(void);
++void YTKACEInstallVOTHooks(void);
++void YTKACEVOTVideoActivated(id controller, NSString * _Nullable videoID);
+ 
+ NS_ASSUME_NONNULL_END
+ void YTKACEInstallPlaybackFixHooks(void);
