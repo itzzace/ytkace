@@ -1227,3 +1227,5 @@ CC BY-NC-SA 4.0 ile lisanslanmıştır.";
 "YouTube Volume" = "YouTube Ses Düzeyi";
 "YouTube Volume Max" = "Maks. YouTube Ses Düzeyi";
 "YouTube Volume only changes YouTube, not the phone." = "YouTube ses düzeyi yalnızca YouTube'u değiştirir, telefonu değil.";
+"Remove Lens" = "Lens'i Kaldır";
+"Hide the Lens button that shows when you pause a Short." = "Bir Short duraklatıldığında görünen Lens düğmesini gizler.";

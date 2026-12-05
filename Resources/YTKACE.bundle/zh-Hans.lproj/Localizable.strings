@@ -1227,3 +1227,5 @@ Licensed under CC BY-NC-SA 4.0." = "YTKACE 使用 SponsorBlock 数据。
 "YouTube Volume" = "YouTube 音量";
 "YouTube Volume Max" = "YouTube 最大音量";
 "YouTube Volume only changes YouTube, not the phone." = "YouTube 音量只改变 YouTube，不改变手机音量。";
+"Remove Lens" = "移除 Lens";
+"Hide the Lens button that shows when you pause a Short." = "隐藏暂停 Short 时出现的 Lens 按钮。";

@@ -97,6 +97,8 @@ void YTKACERegisterDefaults(void) {
         @"YTKACE.Preference.Shorts.CommentsHidden": @NO,
         @"YTKACE.Preference.Shorts.LikeHidden": @NO,
         @"YTKACE.Preference.Shorts.SoundHidden": @NO,
+        @"YTKACE.Preference.Shorts.AskHidden": @NO,
+        @"YTKACE.Preference.Shorts.LensHidden": @NO,
         @"YTKACE.Preference.Shorts.LiveHidden": @NO,
         @"YTKACE.Preference.Shorts.PostsHidden": @NO,
         @"YTKACE.Preference.Shorts.DownloadPosition": @0,

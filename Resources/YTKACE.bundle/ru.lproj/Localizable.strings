@@ -1227,3 +1227,5 @@ Licensed under CC BY-NC-SA 4.0." = "YTKACE использует данные Spo
 "YouTube Volume" = "Громкость YouTube";
 "YouTube Volume Max" = "Макс. громкость YouTube";
 "YouTube Volume only changes YouTube, not the phone." = "Громкость YouTube меняет только YouTube, а не телефон.";
+"Remove Lens" = "Убрать Lens";
+"Hide the Lens button that shows when you pause a Short." = "Скрывает кнопку Lens, которая появляется при паузе в Shorts.";

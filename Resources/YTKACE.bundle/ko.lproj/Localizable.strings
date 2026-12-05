@@ -1227,3 +1227,5 @@ CC BY-NC-SA 4.0 라이선스가 적용됩니다.";
 "YouTube Volume" = "YouTube 볼륨";
 "YouTube Volume Max" = "YouTube 최대 볼륨";
 "YouTube Volume only changes YouTube, not the phone." = "YouTube 볼륨은 휴대폰이 아닌 YouTube만 바꿉니다.";
+"Remove Lens" = "Lens 제거";
+"Hide the Lens button that shows when you pause a Short." = "Shorts를 일시정지할 때 나타나는 Lens 버튼을 숨깁니다.";
