@@ -23,6 +23,8 @@ NSArray<NSDictionary *> *YTKACEOverlayButtonCatalog(void) {
         @{@"id": @"pip", @"title": @"Picture in Picture", @"symbol": @"pip", @"key": YTKACEPiPKey},
         @{@"id": @"transcript", @"title": @"Transcript", @"symbol": @"doc.plaintext",
           @"key": @"YTKACE.Preference.Playback.Transcript"},
+        @{@"id": @"vot", @"title": @"Voice-Over Translation", @"symbol": @"globe",
+          @"key": @"YTKACE.Preference.VOT.Button"},
         @{@"id": @"downloads", @"title": @"Download", @"symbol": @"arrow.down.circle"}
     ];
 }

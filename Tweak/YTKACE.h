@@ -137,6 +137,8 @@ NSAttributedString *YTKACEDislikeMetaText(id node, NSAttributedString *value);
 void YTKACEInstallReturnDislikeHooks(void);
 void YTKACEProfileConsiderDisplayView(UIView *view, id node);
 void YTKACEScheduleFirstLaunch(void);
+void YTKACEInstallVOTHooks(void);
+void YTKACEVOTVideoActivated(id controller, NSString * _Nullable videoID);
 
 NS_ASSUME_NONNULL_END
 void YTKACEInstallPlaybackFixHooks(void);

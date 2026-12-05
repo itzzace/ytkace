@@ -541,6 +541,10 @@ static void YTKACEDidActivateVideo(id receiver,
     YTKACEOpenPausedVideoActivated(receiver);
     YTKACEFullscreenVideoActivated(receiver);
     YTKACELastPlayerController = receiver;
+    YTKACEVOTVideoActivated(receiver,
+        YTKACEVideoIDFromObject(receiver) ?:
+        YTKACEVideoIDFromObject(video) ?:
+        YTKACEVideoIDFromObject(playbackData));
 
     if (!YTKACESponsorBlockEnabled()) {
         objc_setAssociatedObject(receiver,

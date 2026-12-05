@@ -64,6 +64,7 @@ static void YTKACEInstallModules(void) {
     YTKACEInstallNavigationBehaviorHooks();
     YTKACEInstallPlayerGestureHooks();
     YTKACEInstallYouTubeVolumeHooks();
+    YTKACEInstallVOTHooks();
     YTKACEInstallOverlayVisibilityHooks();
     YTKACEInstallContentVisibilityHooks();
     YTKACEInstallNavigationVisibilityHooks();

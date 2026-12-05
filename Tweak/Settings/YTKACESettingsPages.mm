@@ -1906,11 +1906,38 @@ static NSDictionary *YTKACEPlayerDefinition(void) {
                               @"YTKACE.Preference.Progress.HighlightColor", @"#8E8EFF"),
             YTKACEColorDetail(@"Scrubber color", @"Not used with the Default style.",
                               @"YTKACE.Preference.Progress.ScrubberColor", @"#FF0000")
+        ],
+        @[
+            YTKACEToggleDetail(@"Translation Button",
+                               @"Add a button that voices the video in your language with Yandex's translator. Tap to turn on or off, hold for options.",
+                               @"YTKACE.Preference.VOT.Button"),
+            YTKACEToggleDetail(@"Translate Every Video",
+                               @"Start the translation on its own when a video opens.",
+                               @"YTKACE.Preference.VOT.Auto"),
+            YTKACEPickerDetail(@"Translation Language",
+                               @"The language of the voice.",
+                               @"YTKACE.Preference.VOT.Language",
+                               @[@"Russian", @"English", @"Kazakh"], @[@"ru", @"en", @"kk"], 0),
+            YTKACEPickerDetail(@"Original Volume",
+                               @"How loud the video's own sound stays while the translation plays.",
+                               @"YTKACE.Preference.VOT.OriginalVolume",
+                               @[@"0%", @"10%", @"15%", @"25%", @"40%", @"60%", @"100%"],
+                               @[@0, @10, @15, @25, @40, @60, @100], 2),
+            YTKACEPickerDetail(@"Translation Volume",
+                               @"How loud the translated voice is.",
+                               @"YTKACE.Preference.VOT.TranslationVolume",
+                               @[@"40%", @"60%", @"80%", @"100%"], @[@40, @60, @80, @100], 3),
+            YTKACEInput(@"Yandex Client Version",
+                        @"Only change this if translation stops working. Leave empty for the built-in value.",
+                        @"YTKACE.Preference.VOT.ComponentVersion", @"26.11.1.1124"),
+            YTKACEInput(@"Yandex Signing Key",
+                        @"Only change this if translation stops working. Leave empty for the built-in value.",
+                        @"YTKACE.Preference.VOT.HMAC", @"")
         ]
     ], @[YTKACELocalized(@"BUTTONS"), YTKACELocalized(@"SPEED"), YTKACELocalized(@"PLAYBACK"),
          YTKACELocalized(@"CONTROLS"), YTKACELocalized(@"PREVIOUS & NEXT"),
          YTKACELocalized(@"HIDE FROM PLAYER"), YTKACELocalized(@"FULLSCREEN BAR"),
-         YTKACELocalized(@"PROGRESS BAR")]);
+         YTKACELocalized(@"PROGRESS BAR"), YTKACELocalized(@"VOICE-OVER TRANSLATION")]);
 }
 
 static NSDictionary *YTKACEQualityDefinition(void) {

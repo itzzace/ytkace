@@ -107,6 +107,8 @@ YTKACE_FILES = \
 	Tweak/Features/Interface/NavigationVisibility.mm \
 	Tweak/Features/Interface/OpenLink.mm \
 	Tweak/Features/Playback/YouTubeVolume.mm \
+	Tweak/Features/Translation/VOTClient.mm \
+	Tweak/Features/Translation/VOTTranslation.mm \
 	Tweak/Settings/SettingsEntry.mm \
 	Tweak/Settings/NativeSettingsEntry.mm \
 	Tweak/Settings/YTKACERootOptionsController.mm \

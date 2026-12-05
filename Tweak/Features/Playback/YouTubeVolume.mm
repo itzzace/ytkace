@@ -12,6 +12,7 @@
 static double YTKACEYouTubeVolumeLevel = 1.0;
 static NSHashTable *YTKACEYouTubeVolumeTargets;
 static const void *YTKACEYouTubeVolumeBaseKey = &YTKACEYouTubeVolumeBaseKey;
+static const void *YTKACEYouTubeVolumeIgnoredKey = &YTKACEYouTubeVolumeIgnoredKey;
 
 static IMP OriginalRendererSetVolume;
 static IMP OriginalPlayerSetVolume;
@@ -45,8 +46,23 @@ static void YTKACEYouTubeVolumeApply(id target) {
     ((void (*)(id, SEL, float))original)(target, @selector(setVolume:), volume);
 }
 
+static BOOL YTKACEYouTubeVolumeIgnored(id target) {
+    return objc_getAssociatedObject(target, YTKACEYouTubeVolumeIgnoredKey) != nil;
+}
+
+void YTKACEYouTubeVolumeIgnore(id player) {
+    if (player == nil) return;
+    objc_setAssociatedObject(player, YTKACEYouTubeVolumeIgnoredKey, @YES, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    @synchronized (YTKACEYouTubeVolumeTargets) {
+        [YTKACEYouTubeVolumeTargets removeObject:player];
+    }
+    // it may already have been scaled when it was made
+    IMP original = YTKACEYouTubeVolumeOriginal(player);
+    if (original != NULL) ((void (*)(id, SEL, float))original)(player, @selector(setVolume:), 1.0f);
+}
+
 static void YTKACEYouTubeVolumeTrack(id target) {
-    if (target == nil) return;
+    if (target == nil || YTKACEYouTubeVolumeIgnored(target)) return;
     @synchronized (YTKACEYouTubeVolumeTargets) {
         if ([YTKACEYouTubeVolumeTargets containsObject:target]) return;
         [YTKACEYouTubeVolumeTargets addObject:target];
@@ -76,6 +92,10 @@ static void YTKACERendererSetVolume(id self, SEL _cmd, float volume) {
 }
 
 static void YTKACEPlayerSetVolume(id self, SEL _cmd, float volume) {
+    if (YTKACEYouTubeVolumeIgnored(self)) {
+        ((void (*)(id, SEL, float))OriginalPlayerSetVolume)(self, _cmd, volume);
+        return;
+    }
     objc_setAssociatedObject(self, YTKACEYouTubeVolumeBaseKey, @(volume), OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     YTKACEYouTubeVolumeTrack(self);
     ((void (*)(id, SEL, float))OriginalPlayerSetVolume)(self, _cmd, (float)(volume * YTKACEYouTubeVolumeLevel));
