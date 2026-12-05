@@ -251,6 +251,19 @@ std::string YTKACEBarVersion(const std::string &renderer) {
         // icon out of its slot on some devices.
         std::string copy = renderer;
         YTKACEStripButtonTitles(copy, 0);
+        // Download's menu version is laid out as a pill (style 9), which leaves
+        // its icon 16pt from the left of a bar slot. Style 7 is the plain icon.
+        if (fields.front().number == YTKACEDownloadRenderer) {
+            std::vector<PBField> download;
+            if (PBParse(fields.front().bytes, download)) {
+                for (PBField &field : download) {
+                    if (field.number == 14 && field.type == 0) field.value = 7;
+                }
+                std::vector<PBField> top;
+                top.push_back(PBMessage(YTKACEDownloadRenderer, PBSerialize(download)));
+                copy = PBSerialize(top);
+            }
+        }
         return copy;
     }
     if (!PBParse(fields.front().bytes, button)) return renderer;

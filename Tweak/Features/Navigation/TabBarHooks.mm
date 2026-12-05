@@ -2134,11 +2134,41 @@ static void YTKACEReelRootWillAppear(UIViewController *receiver, SEL selector, B
     YTKACERefreshBarForShorts();
 }
 
+static NSString *YTKACEClearStuckBarAnimations(UIView *bar);
+
+static UIView *YTKACEFindPivotBar(UIView *root) {
+    Class barClass = NSClassFromString(@"YTPivotBarView");
+    if (barClass == Nil || root == nil) return nil;
+    NSMutableArray<UIView *> *queue = [NSMutableArray arrayWithObject:root];
+    for (NSUInteger visited = 0; queue.count != 0 && visited < 4000; visited++) {
+        UIView *view = queue.firstObject;
+        [queue removeObjectAtIndex:0];
+        if ([view isKindOfClass:barClass]) return view;
+        [queue addObjectsFromArray:view.subviews];
+    }
+    return nil;
+}
+
 static IMP OriginalReelRootDidDisappear;
 static void YTKACEReelRootDidDisappear(UIViewController *receiver, SEL selector, BOOL animated) {
     ((void (*)(id, SEL, BOOL))OriginalReelRootDidDisappear)(receiver, selector, animated);
     if (YTKACEVisibleReelRoot == receiver) YTKACEVisibleReelRoot = nil;
     YTKACERefreshBarForShorts();
+    // Swiping straight back out of a Short can leave the bar's switch to the
+    // Shorts look running forever: it stays black, or its icons stay white in
+    // Light Mode. Once the Short is gone, end whatever is still running.
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.8 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+        UIView *bar = YTKACEMinimizeBar;
+        for (UIScene *scene in UIApplication.sharedApplication.connectedScenes) {
+            if (bar != nil) break;
+            if ([scene isKindOfClass:UIWindowScene.class]) bar = YTKACEFindPivotBar(((UIWindowScene *)scene).keyWindow);
+        }
+        if (bar == nil || YTKACEShortsOnScreen(bar)) return;
+        NSString *cleared = YTKACEClearStuckBarAnimations(bar);
+        if (cleared == nil) return;
+        [bar setNeedsLayout];
+        YTKACEDebugLog(@"tabbar", @"cleared bar animations after leaving a Short (%@)", cleared);
+    });
 }
 
 static void YTKACEBarSpring(NSTimeInterval response, CGFloat damping, NSTimeInterval delay,

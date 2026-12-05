@@ -1209,3 +1209,5 @@ Licensed under CC BY-NC-SA 4.0." = "YTKACE korzysta z danych SponsorBlock.\nLice
 "YouTube Volume" = "Głośność YouTube";
 "YouTube Volume Max" = "Maks. głośność YouTube";
 "YouTube Volume only changes YouTube, not the phone." = "Głośność YouTube zmienia tylko YouTube, nie telefon.";
+"Remove Lens" = "Usuń Lens";
+"Hide the Lens button that shows when you pause a Short." = "Ukrywa przycisk Lens, który pojawia się po wstrzymaniu Shorta.";

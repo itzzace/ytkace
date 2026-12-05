@@ -75,7 +75,8 @@ static NSArray<NSArray<NSString *> *> *YTKACEShortsRules(void) {
             @[@"YTKACE.Preference.Shorts.ShareHidden", @"id.reel_share_button"],
             @[@"YTKACE.Preference.Shorts.CommentsHidden", @"id.reel_comment_button"],
             @[@"YTKACE.Preference.Shorts.LikeHidden", @"id.reel_like_button"],
-            @[@"YTKACE.Preference.Shorts.SaveHidden"]
+            @[@"YTKACE.Preference.Shorts.SaveHidden"],
+            @[@"YTKACE.Preference.Shorts.AskHidden"]
         ];
     });
     return rules;
@@ -98,6 +99,15 @@ static void YTKACECollectRailMetrics(UIView *view,
                                      YTKACERailMetrics *metrics) {
     NSString *identifier = view.accessibilityIdentifier.lowercaseString ?: @"";
     if (YTKACEIsIdentifiedRailButton(identifier)) {
+        // Note side buttons we don't know by name yet (once each), like Ask.
+        static NSMutableSet<NSString *> *noted;
+        if (noted == nil) noted = [NSMutableSet set];
+        NSSet *known = [NSSet setWithArray:@[@"id.reel_like_button", @"id.reel_comment_button",
+            @"id.reel_share_button", @"id.reel_remix_button", @"id.reel_pivot_button"]];
+        if (![known containsObject:identifier] && ![noted containsObject:identifier]) {
+            [noted addObject:identifier];
+            YTKACEDebugLog(@"shorts", @"side button %@ label=%@", identifier, view.accessibilityLabel ?: @"");
+        }
         CGRect frame = [view convertRect:view.bounds toView:root];
         if (CGRectGetWidth(frame) > 32.0 && CGRectGetHeight(frame) > 32.0) {
             metrics->minX = CGRectGetMinX(frame);
@@ -124,6 +134,13 @@ static BOOL YTKACEShortsIsSaveButton(UIView *view,
         fabs(CGRectGetHeight(frame) - metrics->height) < 14.0;
 }
 
+// Ask (YouTube's AI questions) is a newer rail button. Its identifier
+// follows the others (id.reel_..._button).
+static BOOL YTKACEShortsIsAskButton(NSString *identifier) {
+    return YTKACEIsIdentifiedRailButton(identifier) &&
+        ([identifier containsString:@"ask"] || [identifier containsString:@"chat"]);
+}
+
 static BOOL YTKACEShortsActionHidden(UIView *view,
                                      UIView *root,
                                      const YTKACERailMetrics *metrics) {
@@ -138,6 +155,9 @@ static BOOL YTKACEShortsActionHidden(UIView *view,
     if (!actionable) return NO;
     if (YTKACEFeatureEnabled(@"YTKACE.Preference.Shorts.SaveHidden") &&
         YTKACEShortsIsSaveButton(view, root, metrics)) {
+        return YES;
+    }
+    if (YTKACEFeatureEnabled(@"YTKACE.Preference.Shorts.AskHidden") && YTKACEShortsIsAskButton(identifier)) {
         return YES;
     }
     for (NSArray<NSString *> *rule in YTKACEShortsRules()) {
@@ -168,7 +188,10 @@ static void YTKACEApplyShortsActionVisibility(UIView *view) {
 }
 
 static BOOL YTKACEIsShortsActionIdentifier(NSString *identifier) {
-    return [identifier isEqualToString:@"id.reel_like_button"] ||
+    // Any rail button counts, so a new one (like Ask) moves with the others
+    // when one is hidden instead of being landed on.
+    return YTKACEIsIdentifiedRailButton(identifier) ||
+        [identifier isEqualToString:@"id.reel_like_button"] ||
         [identifier isEqualToString:@"id.reel_comment_button"] ||
         [identifier isEqualToString:@"id.reel_share_button"] ||
         [identifier isEqualToString:@"id.reel_remix_button"] ||
@@ -781,8 +804,55 @@ extern "C" void YTKACEShortsTopBarChildMoved(UIView *view) {
     }];
 }
 
+static const void *YTKACELensElementAssociation = &YTKACELensElementAssociation;
+
+// The "Lens" pill YouTube shows in the middle of a paused Short is its own
+// element (lens_paused_state.eml). Checked once per renderer, since these
+// views are reused for other elements.
+static BOOL YTKACEIsLensElement(UIView *receiver) {
+    if (![receiver respondsToSelector:@selector(elementRenderer)]) return NO;
+    id renderer = ((id (*)(id, SEL))objc_msgSend)(receiver, @selector(elementRenderer));
+    if (renderer == nil) return NO;
+    NSArray *cached = objc_getAssociatedObject(receiver, YTKACELensElementAssociation);
+    if (cached.count == 2 && cached[0] == renderer) return [cached[1] boolValue];
+    BOOL lens = NO;
+    if ([renderer respondsToSelector:@selector(data)]) {
+        NSData *data = ((NSData *(*)(id, SEL))objc_msgSend)(renderer, @selector(data));
+        static const char marker[] = "lens_paused_state";
+        lens = data.length != 0 && memmem(data.bytes, data.length, marker, sizeof(marker) - 1) != NULL;
+    }
+    objc_setAssociatedObject(receiver, YTKACELensElementAssociation, @[renderer, @(lens)],
+                             OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    return lens;
+}
+
+// YouTube shows and hides this view itself when you pause, so the element
+// inside it is what gets hidden.
+static void YTKACEApplyLensVisibility(UIView *receiver) {
+    if (![receiver respondsToSelector:@selector(elementView)]) return;
+    UIView *element = ((id (*)(id, SEL))objc_msgSend)(receiver, @selector(elementView));
+    if (![element isKindOfClass:UIView.class]) return;
+    YTKACESetShortsHidden(element, YTKACEFeatureEnabled(@"YTKACE.Preference.Shorts.LensHidden") &&
+                                   YTKACEIsLensElement(receiver));
+}
+
+// The Lens pill is swapped into an element view that's already laid out, so
+// check again whenever the element changes.
+static IMP OriginalElementUpdate;
+static void YTKACEElementUpdate(UIView *receiver, SEL selector, id renderer, id responder) {
+    ((void (*)(id, SEL, id, id))OriginalElementUpdate)(receiver, selector, renderer, responder);
+    YTKACEApplyLensVisibility(receiver);
+}
+
+static IMP OriginalAsyncElementUpdate;
+static void YTKACEAsyncElementUpdate(UIView *receiver, SEL selector, id renderer, id responder, id block) {
+    ((void (*)(id, SEL, id, id, id))OriginalAsyncElementUpdate)(receiver, selector, renderer, responder, block);
+    YTKACEApplyLensVisibility(receiver);
+}
+
 static void YTKACEReelElementLayout(UIView *receiver, SEL selector) {
     if (OriginalReelElementLayout != NULL) ((void (*)(id, SEL))OriginalReelElementLayout)(receiver, selector);
+    YTKACEApplyLensVisibility(receiver);
     YTKACEApplyShortsTopBarView(YTKACEShortsTopBar(receiver, 0));
     if (!YTKACEShortsNewFullscreenActive() || receiver.alpha <= 0.01 || receiver.window == nil) return;
     Class containerClass = NSClassFromString(@"YTReelContainerView");
@@ -1199,6 +1269,11 @@ void YTKACEInstallShortsHooks(void) {
     }
     YTKACEInstallInstanceHook(@"YTReelElementAsyncComponentView", @"layoutSubviews",
                               (IMP)YTKACEReelElementLayout, &OriginalReelElementLayout);
+    YTKACEInstallInstanceHook(@"YTReelElementComponentView", @"updateElementRenderer:withParentResponder:",
+                              (IMP)YTKACEElementUpdate, &OriginalElementUpdate);
+    YTKACEInstallInstanceHook(@"YTReelElementAsyncComponentView",
+                              @"updateElementRenderer:withParentResponder:asyncUpdateOnLoad:",
+                              (IMP)YTKACEAsyncElementUpdate, &OriginalAsyncElementUpdate);
     YTKACEInstallShortsLayout(@"YTReelWatchPlaybackOverlayView",
                               (IMP)YTKACEReelOverlayLayout);
     for (NSString *className in @[
