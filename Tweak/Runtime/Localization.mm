@@ -8,7 +8,7 @@ NSString * const YTKACELanguageKey = @"YTKACE.Preference.Language";
 
 NSArray<NSString *> *YTKACEAvailableLanguages(void) {
     return @[@"system", @"en", @"ar", @"ckb", @"de", @"es", @"fr", @"it",
-             @"ja", @"ko", @"pl", @"pt-BR", @"ru", @"tr", @"vi", @"zh-Hans", @"zh-Hant"];
+             @"ja", @"ko", @"pl", @"pt-BR", @"ru", @"tr", @"uk", @"vi", @"zh-Hans", @"zh-Hant"];
 }
 
 NSString *YTKACELanguageDisplayName(NSString *code) {
@@ -30,6 +30,7 @@ NSString *YTKACELanguageDisplayName(NSString *code) {
             @"pt-BR": @"Português (Brasil)",
             @"ru": @"Русский",
             @"tr": @"Türkçe",
+            @"uk": @"Українська",
             @"vi": @"Tiếng Việt",
             @"zh-Hans": @"简体中文",
             @"zh-Hant": @"繁體中文"
