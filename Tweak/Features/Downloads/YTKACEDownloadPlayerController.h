@@ -26,6 +26,8 @@ extern NSNotificationName const YTKACELibraryFullPlayerWillHideNotification;
 @property(nonatomic, copy, readonly) NSArray<NSURL *> *playlist;
 @property(nonatomic, assign, readonly) NSInteger currentIndex;
 @property(nonatomic, assign) BOOL autoplayEnabled;
+// Name shown over the queue, e.g. the playlist being played.
+@property(nonatomic, copy, nullable) NSString *queueTitle;
 @property(nonatomic, assign) BOOL gesturesEnabled;
 @property(nonatomic, assign) BOOL repeatEnabled;
 @property(nonatomic, assign) BOOL pauseAtEnd;

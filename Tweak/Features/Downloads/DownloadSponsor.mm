@@ -86,6 +86,12 @@ NSString *YTKACEStoredChannelName(NSURL *fileURL) {
     return [author isKindOfClass:NSString.class] && [author length] != 0 ? author : nil;
 }
 
+NSString *YTKACEStoredVideoID(NSURL *fileURL) {
+    if (fileURL == nil) return nil;
+    id videoID = YTKACEReadSponsorRecord(fileURL)[@"id"];
+    return [videoID isKindOfClass:NSString.class] && [videoID length] != 0 ? videoID : nil;
+}
+
 NSArray<NSDictionary<NSString *, id> *> *YTKACEStoredSponsorSegments(NSURL *fileURL) {
     if (fileURL == nil) return @[];
     return YTKACEValidSegments(YTKACEReadSponsorRecord(fileURL)[@"segments"]);

@@ -7,6 +7,7 @@ FOUNDATION_EXPORT NSNotificationName const YTKACEDownloadInfoDidChangeNotificati
 FOUNDATION_EXPORT void YTKACEAttachSponsorSegments(NSURL *fileURL, NSString *videoID,
                                                  NSString * _Nullable author);
 FOUNDATION_EXPORT NSString * _Nullable YTKACEStoredChannelName(NSURL *fileURL);
+FOUNDATION_EXPORT NSString * _Nullable YTKACEStoredVideoID(NSURL *fileURL);
 FOUNDATION_EXPORT NSArray<NSDictionary<NSString *, id> *> *YTKACEStoredSponsorSegments(NSURL *fileURL);
 FOUNDATION_EXPORT void YTKACERefreshSponsorSegments(
     NSURL *fileURL, void (^completion)(NSArray<NSDictionary<NSString *, id> *> *segments));
