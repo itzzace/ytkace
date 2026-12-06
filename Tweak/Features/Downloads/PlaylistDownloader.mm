@@ -4,6 +4,7 @@
 #import "../../Runtime/Preferences.h"
 #import "../../UI/Notice.h"
 #import "DownloadCoordinator.h"
+#import "DownloadPlaylists.h"
 #import "DownloadLog.h"
 #import "SABRDownloader.h"
 
@@ -361,7 +362,8 @@ static void YTKACEStartPlaylistDownload(NSArray<NSDictionary *> *items,
                                         NSSet<NSString *> *selection,
                                         NSInteger quality,
                                         BOOL audioOnly,
-                                        UIView *source) {
+                                        UIView *source,
+                                        NSDictionary *group) {
     NSMutableArray<NSDictionary *> *queue = [NSMutableArray array];
     for (NSDictionary *item in items) {
         if (selection == nil || [selection containsObject:item[@"videoId"]]) {
@@ -387,6 +389,12 @@ static void YTKACEStartPlaylistDownload(NSArray<NSDictionary *> *items,
             YTKACEShowNotice([NSString stringWithFormat:
                 YTKACELocalized(@"Preparing %lu videos"),
                 (unsigned long)queue.count]);
+            if (!sharesFile && !savesToPhotos && [group[@"id"] length] != 0) {
+                [YTKACEDownloadPlaylistStore.sharedStore
+                    recordDownloadOfPlaylist:group[@"id"]
+                                       title:group[@"title"]
+                                    videoIDs:[queue valueForKey:@"videoId"]];
+            }
             if (sharesFile) {
                 [YTKACEDownloadCoordinator.sharedCoordinator beginBatchSharing];
             }
@@ -399,7 +407,8 @@ static void YTKACEStartPlaylistDownload(NSArray<NSDictionary *> *items,
 
 static void YTKACEPresentCustomQualityMenu(UIView *source,
                                            NSArray<NSDictionary *> *items,
-                                           NSSet<NSString *> *selection) {
+                                           NSSet<NSString *> *selection,
+                                           NSDictionary *group) {
     YTKACEDownloadCoordinator *coordinator =
         YTKACEDownloadCoordinator.sharedCoordinator;
     NSArray<NSArray *> *heights = @[
@@ -413,7 +422,7 @@ static void YTKACEPresentCustomQualityMenu(UIView *source,
         NSInteger cap = [choice[1] integerValue];
         [actions addObject:[coordinator nativeSheetAction:choice[0]
             icon:@"play" handler:^{
-                YTKACEStartPlaylistDownload(items, selection, cap, NO, source);
+                YTKACEStartPlaylistDownload(items, selection, cap, NO, source, group);
             }]];
     }
     [coordinator presentPlaylistSheetWithTitle:YTKACELocalized(@"Maximum quality")
@@ -424,24 +433,25 @@ static void YTKACEPresentCustomQualityMenu(UIView *source,
 
 static void YTKACEPresentQualityMenu(UIView *source,
                                      NSArray<NSDictionary *> *items,
-                                     NSSet<NSString *> *selection) {
+                                     NSSet<NSString *> *selection,
+                                     NSDictionary *group) {
     YTKACEDownloadCoordinator *coordinator =
         YTKACEDownloadCoordinator.sharedCoordinator;
     NSMutableArray *actions = [NSMutableArray array];
     [actions addObject:[coordinator nativeSheetAction:
         YTKACELocalized(@"Best available") icon:@"play" handler:^{
-            YTKACEStartPlaylistDownload(items, selection, 0, NO, source);
+            YTKACEStartPlaylistDownload(items, selection, 0, NO, source, group);
         }]];
     [actions addObject:[coordinator nativeSheetAction:
         YTKACELocalized(@"Custom quality") icon:@"chevron.right" handler:^{
             dispatch_after(dispatch_time(DISPATCH_TIME_NOW,
                 (int64_t)(0.12 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
-                    YTKACEPresentCustomQualityMenu(source, items, selection);
+                    YTKACEPresentCustomQualityMenu(source, items, selection, group);
                 });
         }]];
     [actions addObject:[coordinator nativeSheetAction:
         YTKACELocalized(@"Audio only") icon:@"music.note" handler:^{
-            YTKACEStartPlaylistDownload(items, selection, 0, YES, source);
+            YTKACEStartPlaylistDownload(items, selection, 0, YES, source, group);
         }]];
     [coordinator presentPlaylistSheetWithTitle:YTKACELocalized(@"Download quality")
                                       subtitle:nil
@@ -740,7 +750,10 @@ static void YTKACEPresentPlaylistMenu(UIView *source) {
 }
 
 static void YTKACEShowVideoListMenu(UIView *source, NSArray<NSDictionary *> *items,
-                                    NSString *title, NSString *name) {
+                                    NSString *title, NSString *name,
+                                    NSString *groupID) {
+    NSDictionary *group = groupID.length != 0
+        ? @{@"id": groupID, @"title": title ?: @""} : nil;
     YTKACEDownloadCoordinator *coordinator =
         YTKACEDownloadCoordinator.sharedCoordinator;
     NSMutableArray *actions = [NSMutableArray array];
@@ -750,7 +763,7 @@ static void YTKACEShowVideoListMenu(UIView *source, NSArray<NSDictionary *> *ite
         icon:@"play" handler:^{
             dispatch_after(dispatch_time(DISPATCH_TIME_NOW,
                 (int64_t)(0.12 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
-                    YTKACEPresentQualityMenu(source, items, nil);
+                    YTKACEPresentQualityMenu(source, items, nil, group);
                 });
         }]];
     [actions addObject:[coordinator nativeSheetAction:
@@ -770,7 +783,7 @@ static void YTKACEShowVideoListMenu(UIView *source, NSArray<NSDictionary *> *ite
                 }
                 dispatch_after(dispatch_time(DISPATCH_TIME_NOW,
                     (int64_t)(0.35 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
-                        YTKACEPresentQualityMenu(source, items, selection);
+                        YTKACEPresentQualityMenu(source, items, selection, group);
                     });
             };
             UINavigationController *navigation = [[UINavigationController alloc]
@@ -795,7 +808,8 @@ static void YTKACEShowPlaylistMenu(UIView *source, NSArray<NSDictionary *> *item
     const BOOL named = YTKACECurrentPlaylistTitle.length != 0;
     YTKACEShowVideoListMenu(source, items,
         named ? YTKACECurrentPlaylistTitle : YTKACELocalized(@"Playlist"),
-        named ? YTKACECurrentPlaylistTitle : YTKACELocalized(@"playlist"));
+        named ? YTKACECurrentPlaylistTitle : YTKACELocalized(@"playlist"),
+        YTKACECurrentPlaylistID);
 }
 
 void YTKACEPresentVideoListDownloadMenu(NSArray<NSDictionary *> *items,
@@ -817,7 +831,8 @@ void YTKACEPresentVideoListDownloadMenu(NSArray<NSDictionary *> *items,
         YTKACEShowNotice(YTKACELocalized(@"No videos selected"));
         return;
     }
-    YTKACEShowVideoListMenu(source, list, title, title);
+    YTKACEShowVideoListMenu(source, list, title, title,
+        title.length != 0 ? [@"list:" stringByAppendingString:title] : nil);
 }
 
 @interface YTKACEPlaylistButtonTarget : NSObject

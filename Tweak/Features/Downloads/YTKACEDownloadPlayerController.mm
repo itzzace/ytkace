@@ -7,6 +7,7 @@
 #import "DownloadSponsor.h"
 #import "GlobalDownloadMiniPlayer.h"
 #import "DownloadLog.h"
+#import "DownloadPlaylists.h"
 #import "../SponsorBlock/SponsorPreferences.h"
 #import "../../Settings/YTKACESettingsPages.h"
 #import "../../UI/Assets.h"
@@ -170,7 +171,8 @@ static YTKACEDownloadPlaybackSession *YTKACESharedPlaybackSession;
     self.sponsorSegments = @[];
     self.handledSegments = [NSMutableSet set];
     self.currentIndex = NSNotFound;
-    self.autoplayEnabled = YES;
+    id autoplay = YTKACEPreferenceObject(@"YTKACE.Preference.Downloads.Autoplay");
+    _autoplayEnabled = [autoplay respondsToSelector:@selector(boolValue)] ? [autoplay boolValue] : YES;
     self.gesturesEnabled = NO;
     self.repeatEnabled = NO;
     double defaultRate = YTKACEStartPlaybackRate();
@@ -194,6 +196,11 @@ static YTKACEDownloadPlaybackSession *YTKACESharedPlaybackSession;
         selector:@selector(downloadInfoChanged:)
         name:YTKACEDownloadInfoDidChangeNotification object:nil];
     return self;
+}
+
+- (void)setAutoplayEnabled:(BOOL)autoplayEnabled {
+    _autoplayEnabled = autoplayEnabled;
+    YTKACESetPreferenceObject(@"YTKACE.Preference.Downloads.Autoplay", @(autoplayEnabled));
 }
 
 - (void)downloadInfoChanged:(NSNotification *)notification {
@@ -743,6 +750,7 @@ static void YTKACEStoreCompleted(NSURL *URL, NSTimeInterval duration,
     [self.player replaceCurrentItemWithPlayerItem:nil];
     self.currentURL = nil;
     self.playlist = @[];
+    self.queueTitle = nil;
     self.sponsorSegments = @[];
     [self setPrompt:nil];
     self.currentIndex = NSNotFound;
@@ -1308,6 +1316,499 @@ static UIImage *YTKACEScrubberThumb(CGFloat diameter, UIColor *color) {
 
 @end
 
+// YouTube draws most player icons from an icon type (YTIIcon), not assets.
+static UIImage *YTKACEIconTypeImage(NSInteger type) {
+    if (type <= 0) return nil;
+    Class iconClass = NSClassFromString(@"YTIIcon");
+    SEL setType = NSSelectorFromString(@"setIconType:");
+    SEL render = NSSelectorFromString(@"iconImageWithColor:");
+    id icon = [iconClass new];
+    if (![icon respondsToSelector:setType] || ![icon respondsToSelector:render]) return nil;
+    ((void (*)(id, SEL, int))objc_msgSend)(icon, setType, (int)type);
+    UIImage *image = ((id (*)(id, SEL, id))objc_msgSend)(icon, render, UIColor.whiteColor);
+    return [image isKindOfClass:UIImage.class] && image.size.width > 0.0 ? image : nil;
+}
+
+// YouTube's own icon when the app has it, else an SF Symbol.
+static UIImage *YTKACEPlayerIcon(NSArray *names, NSString *symbol, CGFloat size) {
+    UIImage *image = nil;
+    for (id name in names) {
+        if ([name isKindOfClass:NSNumber.class]) image = YTKACEIconTypeImage([name integerValue]);
+        if (image != nil) break;
+    }
+    if (image == nil) {
+        NSMutableArray<NSString *> *assets = [NSMutableArray array];
+        for (id name in names) if ([name isKindOfClass:NSString.class]) [assets addObject:name];
+        image = YTKACEYouTubeImage(assets, nil);
+    }
+    if (image != nil) return [image imageWithRenderingMode:UIImageRenderingModeAlwaysTemplate];
+    UIImageSymbolConfiguration *configuration =
+        [UIImageSymbolConfiguration configurationWithPointSize:size weight:UIImageSymbolWeightMedium];
+    return [UIImage systemImageNamed:symbol withConfiguration:configuration];
+}
+
+// YouTube's autoplay switch: a short track with a round thumb holding a
+// play (on) or pause (off) symbol.
+@interface YTKACEAutoplaySwitch : UIControl
+@property(nonatomic, assign, getter=isOn) BOOL on;
+@property(nonatomic, strong) UIView *track;
+@property(nonatomic, strong) UIView *thumb;
+@property(nonatomic, strong) UIImageView *icon;
+- (void)setOn:(BOOL)on animated:(BOOL)animated;
+@end
+
+@implementation YTKACEAutoplaySwitch
+
+- (instancetype)initWithFrame:(CGRect)frame {
+    self = [super initWithFrame:frame];
+    if (self == nil) return nil;
+    self.track = [UIView new];
+    self.track.userInteractionEnabled = NO;
+    self.track.layer.cornerRadius = 7.0;
+    self.thumb = [UIView new];
+    self.thumb.userInteractionEnabled = NO;
+    self.thumb.layer.cornerRadius = 11.0;
+    self.thumb.layer.shadowColor = UIColor.blackColor.CGColor;
+    self.thumb.layer.shadowOpacity = 0.3;
+    self.thumb.layer.shadowRadius = 2.0;
+    self.thumb.layer.shadowOffset = CGSizeMake(0.0, 1.0);
+    self.icon = [UIImageView new];
+    self.icon.contentMode = UIViewContentModeCenter;
+    [self addSubview:self.track];
+    [self addSubview:self.thumb];
+    [self.thumb addSubview:self.icon];
+    self.accessibilityTraits = UIAccessibilityTraitButton;
+    self.isAccessibilityElement = YES;
+    [self addTarget:self action:@selector(tapped) forControlEvents:UIControlEventTouchUpInside];
+    [self applyState];
+    return self;
+}
+
+- (CGSize)intrinsicContentSize {
+    return CGSizeMake(48.0, 44.0);
+}
+
+- (void)tapped {
+    [self setOn:!self.on animated:YES];
+    [self sendActionsForControlEvents:UIControlEventValueChanged];
+}
+
+- (void)setOn:(BOOL)on {
+    [self setOn:on animated:NO];
+}
+
+- (void)setOn:(BOOL)on animated:(BOOL)animated {
+    if (_on == on && self.icon.image != nil) return;
+    _on = on;
+    if (animated) {
+        [UIView animateWithDuration:0.22 delay:0.0 usingSpringWithDamping:0.8
+              initialSpringVelocity:0.0 options:UIViewAnimationOptionBeginFromCurrentState
+                         animations:^{ [self applyState]; [self layoutIfNeeded]; }
+                         completion:nil];
+    } else {
+        [self applyState];
+    }
+}
+
+- (void)applyState {
+    self.track.backgroundColor = self.on
+        ? [UIColor colorWithWhite:1.0 alpha:0.62]
+        : [UIColor colorWithWhite:1.0 alpha:0.3];
+    self.thumb.backgroundColor = self.on
+        ? UIColor.whiteColor
+        : [UIColor colorWithWhite:0.72 alpha:1.0];
+    UIImageSymbolConfiguration *configuration =
+        [UIImageSymbolConfiguration configurationWithPointSize:10.0 weight:UIImageSymbolWeightBold];
+    self.icon.image = [UIImage systemImageNamed:self.on ? @"play.fill" : @"pause.fill"
+                              withConfiguration:configuration];
+    self.icon.tintColor = UIColor.blackColor;
+    self.accessibilityLabel = YTKACELocalized(@"AutoPlay");
+    self.accessibilityValue = self.on ? YTKACELocalized(@"On") : YTKACELocalized(@"Off");
+    [self setNeedsLayout];
+}
+
+- (void)layoutSubviews {
+    [super layoutSubviews];
+    CGRect bounds = self.bounds;
+    CGFloat width = 34.0;
+    CGFloat x = (CGRectGetWidth(bounds) - width) * 0.5;
+    CGFloat midY = CGRectGetMidY(bounds);
+    self.track.frame = CGRectMake(x, midY - 7.0, width, 14.0);
+    CGFloat thumbX = self.on ? x + width - 22.0 + 3.0 : x - 3.0;
+    self.thumb.frame = CGRectMake(thumbX, midY - 11.0, 22.0, 22.0);
+    self.icon.frame = self.thumb.bounds;
+}
+
+@end
+
+@interface YTKACEVideoQueueCell : UITableViewCell
+@property(nonatomic, strong) UIImageView *thumb;
+@property(nonatomic, strong) UILabel *durationBadge;
+@property(nonatomic, strong) UILabel *title;
+@property(nonatomic, strong) UILabel *detail;
+@property(nonatomic, copy) NSURL *URL;
+@end
+
+@implementation YTKACEVideoQueueCell
+
+- (instancetype)initWithStyle:(UITableViewCellStyle)style reuseIdentifier:(NSString *)reuseIdentifier {
+    self = [super initWithStyle:style reuseIdentifier:reuseIdentifier];
+    if (self == nil) return nil;
+    self.backgroundColor = UIColor.clearColor;
+    UIView *selected = [UIView new];
+    selected.backgroundColor = [UIColor colorWithWhite:1.0 alpha:0.08];
+    self.selectedBackgroundView = selected;
+    self.thumb = [UIImageView new];
+    self.thumb.contentMode = UIViewContentModeScaleAspectFill;
+    self.thumb.clipsToBounds = YES;
+    self.thumb.layer.cornerRadius = 6.0;
+    self.thumb.backgroundColor = [UIColor colorWithWhite:1.0 alpha:0.08];
+    self.durationBadge = [UILabel new];
+    self.durationBadge.font = [UIFont monospacedDigitSystemFontOfSize:10.0 weight:UIFontWeightSemibold];
+    self.durationBadge.textColor = UIColor.whiteColor;
+    self.durationBadge.backgroundColor = [UIColor colorWithWhite:0.0 alpha:0.75];
+    self.durationBadge.textAlignment = NSTextAlignmentCenter;
+    self.durationBadge.layer.cornerRadius = 3.0;
+    self.durationBadge.layer.masksToBounds = YES;
+    self.title = [UILabel new];
+    self.title.font = [UIFont systemFontOfSize:14.0 weight:UIFontWeightMedium];
+    self.title.textColor = UIColor.whiteColor;
+    self.title.numberOfLines = 2;
+    self.detail = [UILabel new];
+    self.detail.font = [UIFont systemFontOfSize:12.0];
+    self.detail.textColor = [UIColor colorWithWhite:1.0 alpha:0.6];
+    UIStackView *labels = [[UIStackView alloc] initWithArrangedSubviews:@[self.title, self.detail]];
+    labels.axis = UILayoutConstraintAxisVertical;
+    labels.spacing = 2.0;
+    for (UIView *view in @[self.thumb, labels]) {
+        view.translatesAutoresizingMaskIntoConstraints = NO;
+        [self.contentView addSubview:view];
+    }
+    self.durationBadge.translatesAutoresizingMaskIntoConstraints = NO;
+    [self.thumb addSubview:self.durationBadge];
+    [NSLayoutConstraint activateConstraints:@[
+        [self.thumb.leadingAnchor constraintEqualToAnchor:self.contentView.leadingAnchor constant:14.0],
+        [self.thumb.centerYAnchor constraintEqualToAnchor:self.contentView.centerYAnchor],
+        [self.thumb.widthAnchor constraintEqualToConstant:96.0],
+        [self.thumb.heightAnchor constraintEqualToConstant:54.0],
+        [self.durationBadge.trailingAnchor constraintEqualToAnchor:self.thumb.trailingAnchor constant:-4.0],
+        [self.durationBadge.bottomAnchor constraintEqualToAnchor:self.thumb.bottomAnchor constant:-4.0],
+        [self.durationBadge.heightAnchor constraintEqualToConstant:15.0],
+        [self.durationBadge.widthAnchor constraintGreaterThanOrEqualToConstant:30.0],
+        [labels.leadingAnchor constraintEqualToAnchor:self.thumb.trailingAnchor constant:11.0],
+        [labels.trailingAnchor constraintEqualToAnchor:self.contentView.trailingAnchor constant:-6.0],
+        [labels.centerYAnchor constraintEqualToAnchor:self.contentView.centerYAnchor]
+    ]];
+    return self;
+}
+
+- (void)fillInfo:(NSDictionary *)info {
+    self.thumb.image = info[@"thumb"];
+    NSTimeInterval duration = [info[@"duration"] doubleValue];
+    self.durationBadge.text = duration > 0.0
+        ? [NSString stringWithFormat:@" %@ ", YTKACEMediaDurationText(duration)] : nil;
+    self.durationBadge.hidden = duration <= 0.0;
+    NSString *channel = info[@"channel"];
+    self.detail.text = channel.length != 0 ? channel : @" ";
+}
+
+@end
+
+// The list of what plays next, beside the video when it's wide and under it
+// otherwise.
+@interface YTKACEVideoQueuePanel : UIView <UITableViewDataSource, UITableViewDelegate>
+@property(nonatomic, weak) YTKACEDownloadPlaybackSession *session;
+@property(nonatomic, strong) UILabel *titleLabel;
+@property(nonatomic, strong) UILabel *subtitleLabel;
+@property(nonatomic, strong) UIButton *shuffleButton;
+@property(nonatomic, strong) UIButton *repeatButton;
+@property(nonatomic, strong) UITableView *table;
+@property(nonatomic, copy) dispatch_block_t closeHandler;
+@property(nonatomic, copy) NSArray<NSURL *> *shownQueue;
+@end
+
+@implementation YTKACEVideoQueuePanel
+
+- (UIButton *)headerButton:(NSArray *)names symbol:(NSString *)symbol action:(SEL)action {
+    UIButton *button = [UIButton buttonWithType:UIButtonTypeSystem];
+    [button setImage:YTKACEPlayerIcon(names, symbol, 17.0) forState:UIControlStateNormal];
+    button.tintColor = UIColor.whiteColor;
+    [button addTarget:self action:action forControlEvents:UIControlEventTouchUpInside];
+    [button.widthAnchor constraintEqualToConstant:40.0].active = YES;
+    [button.heightAnchor constraintEqualToConstant:40.0].active = YES;
+    return button;
+}
+
+- (instancetype)initWithSession:(YTKACEDownloadPlaybackSession *)session {
+    self = [super initWithFrame:CGRectZero];
+    if (self == nil) return nil;
+    self.session = session;
+    self.backgroundColor = [UIColor colorWithWhite:0.06 alpha:1.0];
+    self.layer.cornerRadius = 18.0;
+    self.layer.cornerCurve = kCACornerCurveContinuous;
+    self.clipsToBounds = YES;
+
+    self.titleLabel = [UILabel new];
+    self.titleLabel.font = [UIFont systemFontOfSize:16.0 weight:UIFontWeightBold];
+    self.titleLabel.textColor = UIColor.whiteColor;
+    self.subtitleLabel = [UILabel new];
+    self.subtitleLabel.font = [UIFont monospacedDigitSystemFontOfSize:12.0 weight:UIFontWeightRegular];
+    self.subtitleLabel.textColor = [UIColor colorWithWhite:1.0 alpha:0.6];
+    UIStackView *titles = [[UIStackView alloc] initWithArrangedSubviews:@[
+        self.titleLabel, self.subtitleLabel
+    ]];
+    titles.axis = UILayoutConstraintAxisVertical;
+    titles.spacing = 1.0;
+    [titles setContentCompressionResistancePriority:UILayoutPriorityDefaultLow
+                                            forAxis:UILayoutConstraintAxisHorizontal];
+    self.shuffleButton = [self headerButton:@[@194, @"youtube_outline_experimental/shuffle_24pt",
+                                              @"yt_outline_arrow_shuffle_24pt"]
+                                     symbol:@"shuffle" action:@selector(shuffle)];
+    self.repeatButton = [self headerButton:@[@"youtube_outline_experimental/repeat_24pt",
+                                             @"yt_outline_arrow_repeat_24pt"]
+                                    symbol:@"repeat" action:@selector(toggleRepeat)];
+    UIButton *close = [self headerButton:@[@"youtube_outline_experimental/x_24pt", @"yt_outline_x_24pt"] symbol:@"xmark"
+                                  action:@selector(close)];
+    self.shuffleButton.accessibilityLabel = YTKACELocalized(@"Shuffle");
+    self.repeatButton.accessibilityLabel = YTKACELocalized(@"Repeat");
+    close.accessibilityLabel = YTKACELocalized(@"Close");
+    UIStackView *header = [[UIStackView alloc] initWithArrangedSubviews:@[
+        titles, self.shuffleButton, self.repeatButton, close
+    ]];
+    header.axis = UILayoutConstraintAxisHorizontal;
+    header.alignment = UIStackViewAlignmentCenter;
+    header.spacing = 2.0;
+    header.translatesAutoresizingMaskIntoConstraints = NO;
+    [self addSubview:header];
+
+    UIView *divider = [UIView new];
+    divider.backgroundColor = [UIColor colorWithWhite:1.0 alpha:0.1];
+    divider.translatesAutoresizingMaskIntoConstraints = NO;
+    [self addSubview:divider];
+
+    self.table = [[UITableView alloc] initWithFrame:CGRectZero style:UITableViewStylePlain];
+    self.table.backgroundColor = UIColor.clearColor;
+    self.table.separatorStyle = UITableViewCellSeparatorStyleNone;
+    self.table.rowHeight = 68.0;
+    self.table.dataSource = self;
+    self.table.delegate = self;
+    self.table.allowsSelectionDuringEditing = YES;
+    self.table.indicatorStyle = UIScrollViewIndicatorStyleWhite;
+    self.table.overrideUserInterfaceStyle = UIUserInterfaceStyleDark;
+    self.table.translatesAutoresizingMaskIntoConstraints = NO;
+    [self.table registerClass:YTKACEVideoQueueCell.class forCellReuseIdentifier:@"YTKACEVideoQueueCell"];
+    [self.table setEditing:YES animated:NO];
+    UILongPressGestureRecognizer *press = [[UILongPressGestureRecognizer alloc]
+        initWithTarget:self action:@selector(rowPressed:)];
+    [self.table addGestureRecognizer:press];
+    [self addSubview:self.table];
+
+    [NSLayoutConstraint activateConstraints:@[
+        [header.topAnchor constraintEqualToAnchor:self.topAnchor constant:8.0],
+        [header.leadingAnchor constraintEqualToAnchor:self.leadingAnchor constant:16.0],
+        [header.trailingAnchor constraintEqualToAnchor:self.trailingAnchor constant:-8.0],
+        [header.heightAnchor constraintEqualToConstant:48.0],
+        [divider.topAnchor constraintEqualToAnchor:header.bottomAnchor constant:4.0],
+        [divider.leadingAnchor constraintEqualToAnchor:self.leadingAnchor],
+        [divider.trailingAnchor constraintEqualToAnchor:self.trailingAnchor],
+        [divider.heightAnchor constraintEqualToConstant:1.0],
+        [self.table.topAnchor constraintEqualToAnchor:divider.bottomAnchor],
+        [self.table.leadingAnchor constraintEqualToAnchor:self.leadingAnchor],
+        [self.table.trailingAnchor constraintEqualToAnchor:self.trailingAnchor],
+        [self.table.bottomAnchor constraintEqualToAnchor:self.bottomAnchor]
+    ]];
+    [self reload];
+    return self;
+}
+
+- (void)reload {
+    NSArray<NSURL *> *queue = self.session.playlist ?: @[];
+    if (![queue isEqualToArray:self.shownQueue ?: @[]]) {
+        self.shownQueue = queue;
+        [self.table reloadData];
+    } else {
+        for (YTKACEVideoQueueCell *cell in self.table.visibleCells) {
+            [self styleCell:cell];
+        }
+    }
+    [self refreshHeader];
+}
+
+- (void)refreshHeader {
+    NSArray<NSURL *> *queue = self.shownQueue;
+    self.titleLabel.text = self.session.queueTitle.length != 0
+        ? self.session.queueTitle : YTKACELocalized(@"Queue");
+    NSUInteger current = self.session.currentURL == nil
+        ? NSNotFound : [queue indexOfObject:self.session.currentURL];
+    NSTimeInterval total = 0.0;
+    BOOL complete = YES;
+    for (NSURL *URL in queue) {
+        NSDictionary *info = YTKACECachedMediaInfo(URL);
+        if (info == nil) {
+            complete = NO;
+            __weak YTKACEVideoQueuePanel *weakSelf = self;
+            YTKACELoadMediaInfo(URL, ^(__unused NSDictionary *loaded) {
+                [weakSelf setNeedsHeaderRefresh];
+            });
+            continue;
+        }
+        total += [info[@"duration"] doubleValue];
+    }
+    NSString *position = [NSString stringWithFormat:@"%lu / %lu",
+        (unsigned long)(current == NSNotFound ? 0 : current + 1), (unsigned long)queue.count];
+    self.subtitleLabel.text = complete && total > 0.0
+        ? [NSString stringWithFormat:@"%@ · %@", position, YTKACEMediaDurationText(total)]
+        : position;
+    self.repeatButton.tintColor = self.session.repeatEnabled
+        ? YTKACEProgressScrubberTint() : UIColor.whiteColor;
+}
+
+- (void)setNeedsHeaderRefresh {
+    [NSObject cancelPreviousPerformRequestsWithTarget:self selector:@selector(refreshHeader) object:nil];
+    [self performSelector:@selector(refreshHeader) withObject:nil afterDelay:0.15];
+}
+
+- (void)scrollToCurrent {
+    NSUInteger current = self.session.currentURL == nil
+        ? NSNotFound : [self.shownQueue indexOfObject:self.session.currentURL];
+    if (current == NSNotFound) return;
+    [self.table scrollToRowAtIndexPath:[NSIndexPath indexPathForRow:(NSInteger)current inSection:0]
+                      atScrollPosition:UITableViewScrollPositionMiddle animated:NO];
+}
+
+- (void)close {
+    YTKACEDownloadLog(@"queue", @"close tapped");
+    if (self.closeHandler != nil) self.closeHandler();
+}
+
+- (void)toggleRepeat {
+    self.session.repeatEnabled = !self.session.repeatEnabled;
+    [self refreshHeader];
+}
+
+- (void)shuffle {
+    NSMutableArray<NSURL *> *rest = [self.session.playlist mutableCopy];
+    NSURL *current = self.session.currentURL;
+    if (current != nil) [rest removeObject:current];
+    for (NSInteger index = (NSInteger)rest.count - 1; index > 0; index--) {
+        [rest exchangeObjectAtIndex:(NSUInteger)index
+                  withObjectAtIndex:(NSUInteger)arc4random_uniform((uint32_t)index + 1)];
+    }
+    if (current != nil) [rest insertObject:current atIndex:0];
+    [self.session updatePlaylist:rest];
+    [self reload];
+    [self.table setContentOffset:CGPointZero animated:YES];
+}
+
+- (void)rowPressed:(UILongPressGestureRecognizer *)press {
+    if (press.state != UIGestureRecognizerStateBegan) return;
+    NSIndexPath *path = [self.table indexPathForRowAtPoint:[press locationInView:self.table]];
+    if (path == nil || (NSUInteger)path.row >= self.shownQueue.count) return;
+    NSURL *URL = self.shownQueue[(NSUInteger)path.row];
+    if ([URL isEqual:self.session.currentURL]) return;
+    __weak YTKACEVideoQueuePanel *weakSelf = self;
+    UIImageSymbolConfiguration *configuration =
+        [UIImageSymbolConfiguration configurationWithPointSize:17.0 weight:UIImageSymbolWeightRegular];
+    YTKACEPresentNativeSheet(URL.lastPathComponent.stringByDeletingPathExtension, nil,
+        [self.table cellForRowAtIndexPath:path] ?: self.table, @[
+        @{@"title": YTKACELocalized(@"Play Next"),
+          @"icon": [UIImage systemImageNamed:@"text.line.first.and.arrowtriangle.forward"
+                            withConfiguration:configuration] ?: [UIImage new],
+          @"handler": ^{
+              YTKACEVideoQueuePanel *strongSelf = weakSelf;
+              NSMutableArray<NSURL *> *queue = [strongSelf.session.playlist mutableCopy];
+              if (![queue containsObject:URL]) return;
+              [queue removeObject:URL];
+              NSUInteger current = strongSelf.session.currentURL == nil
+                  ? NSNotFound : [queue indexOfObject:strongSelf.session.currentURL];
+              [queue insertObject:URL atIndex:current == NSNotFound ? 0 : current + 1];
+              [strongSelf.session updatePlaylist:queue];
+              [strongSelf reload];
+          }},
+        @{@"title": YTKACELocalized(@"Remove"),
+          @"icon": [UIImage systemImageNamed:@"trash" withConfiguration:configuration] ?: [UIImage new],
+          @"handler": ^{
+              YTKACEVideoQueuePanel *strongSelf = weakSelf;
+              NSMutableArray<NSURL *> *queue = [strongSelf.session.playlist mutableCopy];
+              [queue removeObject:URL];
+              [strongSelf.session updatePlaylist:queue];
+              [strongSelf reload];
+          }}
+    ]);
+}
+
+- (void)styleCell:(YTKACEVideoQueueCell *)cell {
+    BOOL current = [cell.URL isEqual:self.session.currentURL];
+    cell.contentView.backgroundColor = current
+        ? [UIColor colorWithWhite:1.0 alpha:0.1] : UIColor.clearColor;
+    cell.backgroundColor = cell.contentView.backgroundColor;
+}
+
+- (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section {
+    (void)tableView;
+    (void)section;
+    return (NSInteger)self.shownQueue.count;
+}
+
+- (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)indexPath {
+    YTKACEVideoQueueCell *cell = [tableView dequeueReusableCellWithIdentifier:@"YTKACEVideoQueueCell"
+                                                                 forIndexPath:indexPath];
+    NSURL *URL = self.shownQueue[(NSUInteger)indexPath.row];
+    cell.URL = URL;
+    cell.title.text = URL.lastPathComponent.stringByDeletingPathExtension;
+    [self styleCell:cell];
+    NSDictionary *info = YTKACECachedMediaInfo(URL);
+    [cell fillInfo:info];
+    if (info == nil) {
+        __weak YTKACEVideoQueueCell *weakCell = cell;
+        YTKACELoadMediaInfo(URL, ^(NSDictionary *loaded) {
+            if ([weakCell.URL isEqual:URL]) [weakCell fillInfo:loaded];
+        });
+    }
+    return cell;
+}
+
+- (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)indexPath {
+    [tableView deselectRowAtIndexPath:indexPath animated:YES];
+    NSURL *URL = self.shownQueue[(NSUInteger)indexPath.row];
+    [self.session loadURL:URL playlist:self.session.playlist index:indexPath.row];
+    [self reload];
+}
+
+- (BOOL)tableView:(UITableView *)tableView canMoveRowAtIndexPath:(NSIndexPath *)indexPath {
+    (void)tableView;
+    (void)indexPath;
+    return YES;
+}
+
+- (UITableViewCellEditingStyle)tableView:(UITableView *)tableView
+           editingStyleForRowAtIndexPath:(NSIndexPath *)indexPath {
+    (void)tableView;
+    (void)indexPath;
+    return UITableViewCellEditingStyleNone;
+}
+
+- (BOOL)tableView:(UITableView *)tableView shouldIndentWhileEditingRowAtIndexPath:(NSIndexPath *)indexPath {
+    (void)tableView;
+    (void)indexPath;
+    return NO;
+}
+
+- (void)tableView:(UITableView *)tableView
+    moveRowAtIndexPath:(NSIndexPath *)source
+           toIndexPath:(NSIndexPath *)destination {
+    (void)tableView;
+    NSMutableArray<NSURL *> *queue = [self.shownQueue mutableCopy];
+    NSURL *URL = queue[(NSUInteger)source.row];
+    [queue removeObjectAtIndex:(NSUInteger)source.row];
+    [queue insertObject:URL atIndex:(NSUInteger)destination.row];
+    self.shownQueue = queue;
+    [self.session updatePlaylist:queue];
+    [self refreshHeader];
+}
+
+@end
+
 @interface YTKACEDownloadPlayerController () <UIGestureRecognizerDelegate,
                                               UIViewControllerTransitioningDelegate>
 @property(nonatomic, strong) YTKACEDownloadPlaybackSession *session;
@@ -1354,6 +1855,10 @@ static UIImage *YTKACEScrubberThumb(CGFloat diameter, UIColor *color) {
 @property(nonatomic, strong) UIView *skippedBanner;
 @property(nonatomic, assign) NSTimeInterval skippedStart;
 @property(nonatomic, assign) BOOL minimizing;
+@property(nonatomic, strong) YTKACEAutoplaySwitch *autoplaySwitch;
+@property(nonatomic, strong) UIButton *queueButton;
+@property(nonatomic, strong) YTKACEVideoQueuePanel *queuePanel;
+@property(nonatomic, copy) NSArray<NSLayoutConstraint *> *queueConstraints;
 @end
 
 static BOOL YTKACECanForceOrientation(void) {
@@ -1405,6 +1910,13 @@ static BOOL YTKACECanForceOrientation(void) {
        withTransitionCoordinator:(id<UIViewControllerTransitionCoordinator>)coordinator {
     [super viewWillTransitionToSize:size withTransitionCoordinator:coordinator];
     [self refreshRotateButtonForSize:size];
+    [self layoutQueueForSize:size];
+}
+
+- (void)viewWillDisappear:(BOOL)animated {
+    [super viewWillDisappear:animated];
+    // The video view is shared with the mini player.
+    self.playerSurface.transform = CGAffineTransformIdentity;
 }
 
 - (void)viewDidDisappear:(BOOL)animated {
@@ -1452,6 +1964,16 @@ static BOOL YTKACECanForceOrientation(void) {
     return transition;
 }
 
+- (UIButton *)buttonWithIcon:(NSArray *)names
+                      symbol:(NSString *)symbol
+                      action:(SEL)action {
+    UIButton *button = [UIButton buttonWithType:UIButtonTypeSystem];
+    [button setImage:YTKACEPlayerIcon(names, symbol, 19.0) forState:UIControlStateNormal];
+    button.tintColor = UIColor.whiteColor;
+    [button addTarget:self action:action forControlEvents:UIControlEventTouchUpInside];
+    return button;
+}
+
 - (UIButton *)buttonWithSymbol:(NSString *)symbol
                           size:(CGFloat)size
                         action:(SEL)action {
@@ -1468,6 +1990,19 @@ static BOOL YTKACECanForceOrientation(void) {
 
 - (void)addGlassToButton:(UIButton *)button side:(CGFloat)side {
     if (!YTKACELiquidGlassAvailable() || !YTKACEFeatureEnabled(@"YTKACE.Preference.Glass.Player")) return;
+    // iOS 26 glass buttons react to touch: they swell and follow the finger.
+    SEL glassSelector = NSSelectorFromString(@"glassButtonConfiguration");
+    if ([UIButtonConfiguration respondsToSelector:glassSelector]) {
+        UIButtonConfiguration *configuration =
+            ((id (*)(id, SEL))objc_msgSend)(UIButtonConfiguration.class, glassSelector);
+        configuration.image = [button imageForState:UIControlStateNormal];
+        configuration.baseForegroundColor = UIColor.whiteColor;
+        configuration.cornerStyle = UIButtonConfigurationCornerStyleCapsule;
+        configuration.contentInsets = NSDirectionalEdgeInsetsZero;
+        button.configuration = configuration;
+        button.backgroundColor = UIColor.clearColor;
+        return;
+    }
     Class effectClass = NSClassFromString(@"UIGlassEffect");
     SEL styleSelector = NSSelectorFromString(@"effectWithStyle:");
     UIVisualEffect *effect = [effectClass respondsToSelector:styleSelector]
@@ -1496,8 +2031,15 @@ static BOOL YTKACECanForceOrientation(void) {
     UIImageSymbolConfiguration *configuration =
         [UIImageSymbolConfiguration configurationWithPointSize:size
                                                         weight:UIImageSymbolWeightSemibold];
-    [button setImage:[UIImage systemImageNamed:symbol withConfiguration:configuration]
-            forState:UIControlStateNormal];
+    UIImage *image = [UIImage systemImageNamed:symbol withConfiguration:configuration];
+    if (button.configuration != nil) {
+        if ([button.configuration.image isEqual:image]) return;
+        UIButtonConfiguration *updated = button.configuration;
+        updated.image = image;
+        button.configuration = updated;
+        return;
+    }
+    [button setImage:image forState:UIControlStateNormal];
 }
 
 - (void)addPlayerGesturesToView:(UIView *)view {
@@ -1541,8 +2083,9 @@ static BOOL YTKACECanForceOrientation(void) {
     [self.view addSubview:self.controlsView];
     [self addPlayerGesturesToView:self.controlsView];
 
-    UIButton *minimize = [self buttonWithSymbol:@"chevron.down" size:20.0
-                                          action:@selector(minimizePlayer)];
+    UIButton *minimize = [self buttonWithIcon:@[@"youtube_outline_experimental/chevron_down_24pt",
+                                                @"yt_outline_chevron_down_24pt"]
+                                       symbol:@"chevron.down" action:@selector(minimizePlayer)];
     self.titleLabel = [UILabel new];
     self.titleLabel.textColor = UIColor.whiteColor;
     self.titleLabel.font = [UIFont systemFontOfSize:16.0 weight:UIFontWeightSemibold];
@@ -1559,21 +2102,34 @@ static BOOL YTKACECanForceOrientation(void) {
     titleStack.spacing = 1.0;
     [titleStack setContentCompressionResistancePriority:UILayoutPriorityDefaultLow
                                                 forAxis:UILayoutConstraintAxisHorizontal];
-    self.captionButton = [self buttonWithSymbol:@"captions.bubble" size:19.0
-                                         action:@selector(toggleSubtitles)];
-    self.pipButton = [self buttonWithSymbol:@"pip.enter" size:19.0
-                                     action:@selector(toggleAutoPictureInPicture)];
+    self.captionButton = [self buttonWithIcon:@[@180, @"youtube_outline_experimental/closed_captions_24pt",
+                                                @"yt_outline_closed_caption_24pt"]
+                                       symbol:@"captions.bubble" action:@selector(toggleSubtitles)];
+    self.pipButton = [self buttonWithIcon:@[@"youtube_outline_experimental/picture_in_picture_24pt",
+                                            @"yt_outline_picture_in_picture_24pt"]
+                                   symbol:@"pip.enter" action:@selector(toggleAutoPictureInPicture)];
     self.pipButton.hidden = ![AVPictureInPictureController isPictureInPictureSupported];
-    UIButton *more = [self buttonWithSymbol:@"gearshape" size:19.0
-                                      action:@selector(showOptions)];
+    UIButton *more = [self buttonWithIcon:@[@44, @"yt_outline_gear_24pt"] symbol:@"gearshape"
+                                   action:@selector(showOptions)];
+    self.queueButton = [self buttonWithIcon:@[@333, @"yt_outline_list_queue_24pt"]
+                                     symbol:@"list.bullet" action:@selector(toggleQueue)];
+    self.queueButton.accessibilityLabel = YTKACELocalized(@"Queue");
+    self.autoplaySwitch = [YTKACEAutoplaySwitch new];
+    [self.autoplaySwitch setOn:self.session.autoplayEnabled animated:NO];
+    [self.autoplaySwitch addTarget:self action:@selector(autoplaySwitched)
+                  forControlEvents:UIControlEventValueChanged];
     UIStackView *top = [[UIStackView alloc] initWithArrangedSubviews:@[
-        minimize, titleStack, self.captionButton, self.pipButton, more
+        minimize, titleStack, self.autoplaySwitch, self.captionButton, self.pipButton,
+        self.queueButton, more
     ]];
     top.axis = UILayoutConstraintAxisHorizontal;
     top.alignment = UIStackViewAlignmentCenter;
     top.spacing = 6.0;
     top.translatesAutoresizingMaskIntoConstraints = NO;
-    for (UIButton *button in @[minimize, self.captionButton, self.pipButton, more]) {
+    [self.autoplaySwitch.widthAnchor constraintEqualToConstant:48.0].active = YES;
+    [self.autoplaySwitch.heightAnchor constraintEqualToConstant:44.0].active = YES;
+    for (UIButton *button in @[minimize, self.captionButton, self.pipButton,
+                               self.queueButton, more]) {
         [button.widthAnchor constraintEqualToConstant:44.0].active = YES;
         [button.heightAnchor constraintEqualToConstant:44.0].active = YES;
     }
@@ -1603,8 +2159,10 @@ static BOOL YTKACECanForceOrientation(void) {
     }
     [self.playButton.widthAnchor constraintEqualToConstant:76.0].active = YES;
     [self.playButton.heightAnchor constraintEqualToConstant:76.0].active = YES;
-    self.playButton.backgroundColor = [UIColor colorWithWhite:0.0 alpha:0.35];
-    self.playButton.layer.cornerRadius = 38.0;
+    if (self.playButton.configuration == nil) {
+        self.playButton.backgroundColor = [UIColor colorWithWhite:0.0 alpha:0.35];
+        self.playButton.layer.cornerRadius = 38.0;
+    }
     [self.controlsView addSubview:center];
 
     self.timeLabel = [UILabel new];
@@ -1862,6 +2420,106 @@ static BOOL YTKACECanForceOrientation(void) {
 - (void)playbackChanged:(NSNotification *)notification {
     (void)notification;
     [self refreshControls];
+    [self.queuePanel reload];
+}
+
+- (void)autoplaySwitched {
+    YTKACEDownloadLog(@"queue", @"autoplay %d", self.autoplaySwitch.on);
+    self.session.autoplayEnabled = self.autoplaySwitch.on;
+    [self showHUD:self.session.autoplayEnabled
+        ? YTKACELocalized(@"Autoplay is on") : YTKACELocalized(@"Autoplay is off")];
+    [self refreshControls];
+    [self scheduleControlsHide];
+}
+
+- (void)toggleQueue {
+    YTKACEDownloadLog(@"queue", @"toggle open=%d items=%lu", self.queuePanel != nil,
+        (unsigned long)self.session.playlist.count);
+    if (self.queuePanel != nil) {
+        [self closeQueue];
+        return;
+    }
+    YTKACEVideoQueuePanel *panel = [[YTKACEVideoQueuePanel alloc] initWithSession:self.session];
+    panel.translatesAutoresizingMaskIntoConstraints = NO;
+    __weak YTKACEDownloadPlayerController *weakSelf = self;
+    panel.closeHandler = ^{ [weakSelf closeQueue]; };
+    self.queuePanel = panel;
+    [self.view addSubview:panel];
+    [self layoutQueueForSize:self.view.bounds.size];
+    [self.view layoutIfNeeded];
+    [panel scrollToCurrent];
+    BOOL wide = CGRectGetWidth(self.view.bounds) > CGRectGetHeight(self.view.bounds);
+    panel.transform = wide
+        ? CGAffineTransformMakeTranslation(CGRectGetWidth(panel.bounds) + 20.0, 0.0)
+        : CGAffineTransformMakeTranslation(0.0, CGRectGetHeight(panel.bounds) + 20.0);
+    [UIView animateWithDuration:0.32 delay:0.0 usingSpringWithDamping:0.9
+          initialSpringVelocity:0.0 options:0 animations:^{
+        panel.transform = CGAffineTransformIdentity;
+    } completion:nil];
+    [self refreshControls];
+}
+
+- (void)closeQueue {
+    YTKACEVideoQueuePanel *panel = self.queuePanel;
+    if (panel == nil) return;
+    self.queuePanel = nil;
+    [self moveVideoForQueue:NO size:self.view.bounds.size];
+    BOOL wide = CGRectGetWidth(self.view.bounds) > CGRectGetHeight(self.view.bounds);
+    [UIView animateWithDuration:0.24 animations:^{
+        panel.transform = wide
+            ? CGAffineTransformMakeTranslation(CGRectGetWidth(panel.bounds) + 20.0, 0.0)
+            : CGAffineTransformMakeTranslation(0.0, CGRectGetHeight(panel.bounds) + 20.0);
+    } completion:^(__unused BOOL finished) {
+        [panel removeFromSuperview];
+    }];
+    [self refreshControls];
+}
+
+- (void)layoutQueueForSize:(CGSize)size {
+    if (self.queuePanel == nil) return;
+    [NSLayoutConstraint deactivateConstraints:self.queueConstraints ?: @[]];
+    UILayoutGuide *safe = self.view.safeAreaLayoutGuide;
+    YTKACEVideoQueuePanel *panel = self.queuePanel;
+    if (size.width > size.height) {
+        self.queueConstraints = @[
+            [panel.topAnchor constraintEqualToAnchor:safe.topAnchor constant:8.0],
+            [panel.bottomAnchor constraintEqualToAnchor:safe.bottomAnchor constant:-8.0],
+            [panel.trailingAnchor constraintEqualToAnchor:safe.trailingAnchor constant:-8.0],
+            [panel.widthAnchor constraintEqualToConstant:MIN(420.0, round(size.width * 0.42))]
+        ];
+    } else {
+        self.queueConstraints = @[
+            [panel.leadingAnchor constraintEqualToAnchor:safe.leadingAnchor constant:8.0],
+            [panel.trailingAnchor constraintEqualToAnchor:safe.trailingAnchor constant:-8.0],
+            [panel.bottomAnchor constraintEqualToAnchor:safe.bottomAnchor constant:-8.0],
+            [panel.heightAnchor constraintEqualToConstant:round(size.height * 0.55)]
+        ];
+    }
+    [NSLayoutConstraint activateConstraints:self.queueConstraints];
+    [self.view setNeedsLayout];
+    [self.view layoutIfNeeded];
+    [self moveVideoForQueue:YES size:size];
+}
+
+// The queue covers part of the screen, so the video moves into the space
+// left beside it (wide) or above it (tall).
+- (void)moveVideoForQueue:(BOOL)open size:(CGSize)size {
+    CGAffineTransform transform = CGAffineTransformIdentity;
+    if (open && self.queuePanel != nil && size.width > size.height) {
+        CGFloat panel = MIN(420.0, round(size.width * 0.42)) + 8.0 + self.view.safeAreaInsets.right;
+        transform = CGAffineTransformMakeTranslation(-panel * 0.5, 0.0);
+    } else if (open && self.queuePanel != nil) {
+        CGFloat top = self.view.safeAreaInsets.top + 56.0;
+        CGFloat bottom = size.height - self.view.safeAreaInsets.bottom - 8.0 -
+            round(size.height * 0.55);
+        if (bottom > top) {
+            transform = CGAffineTransformMakeTranslation(0.0, (top + bottom) * 0.5 - size.height * 0.5);
+        }
+    }
+    [UIView animateWithDuration:0.3 animations:^{
+        self.playerSurface.transform = transform;
+        self.subtitleLabel.transform = transform;
+    }];
 }
 
 - (void)refreshControls {
@@ -1913,6 +2571,10 @@ static BOOL YTKACECanForceOrientation(void) {
     }
     self.gesturesDetail.text = self.session.gesturesEnabled ? YTKACELocalized(@"· On") : YTKACELocalized(@"· Off");
     self.autoplayDetail.text = self.session.autoplayEnabled ? YTKACELocalized(@"· On") : YTKACELocalized(@"· Off");
+    [self.autoplaySwitch setOn:self.session.autoplayEnabled animated:YES];
+    self.queueButton.hidden = self.session.playlist.count < 2 && self.queuePanel == nil;
+    self.queueButton.tintColor = self.queuePanel != nil
+        ? YTKACEProgressScrubberTint() : UIColor.whiteColor;
     YTKACESubtitleCue *activeCue = nil;
     for (YTKACESubtitleCue *cue in self.subtitleCues) {
         if (elapsed >= cue.start && elapsed <= cue.end) {
