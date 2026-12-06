@@ -2183,9 +2183,28 @@ static NSArray<NSString *> *YTKACEShortsBytesMarkers(void) {
     static NSArray<NSString *> *v;
     static dispatch_once_t t;
     dispatch_once(&t, ^{ v = @[
-        @"/oar2.jpg", @"reel_shelf", @"reelwatchendpoint",
-        @"shorts_lockup", @"shorts_shelf", @"shorts_video_cell",
-        @"shortslockup", @"shortslockupviewmodel", @"shortsshelfeml"
+        @"/frame0.jpg",
+        @"/oar1.jpg",
+        @"/oar2.jpg",
+        @"/oar3.jpg",
+        @"/oardefault.jpg",
+        @"inline_shorts",
+        @"reel_carousel",
+        @"reel_item",
+        @"reel_shelf",
+        @"reelitem",
+        @"reelwatchendpoint",
+        @"shorts-shelf-item",
+        @"shorts_grid",
+        @"shorts_lockup",
+        @"shorts_lockup_cell",
+        @"shorts_pivot_item",
+        @"shorts_shelf",
+        @"shorts_shelf_carousel",
+        @"shorts_video_cell",
+        @"shortslockup",
+        @"shortslockupviewmodel",
+        @"shortsshelfeml"
     ]; });
     return v;
 }
@@ -2202,14 +2221,17 @@ static NSArray<NSString *> *YTKACECommunityBytesMarkers(void) {
         @"id_ui_backstage_original_post",
         @"image_post_root.eml",
         @"images_post_responsive_root",
+        @"images_post_responsive_root.eml",
         @"images_post_root",
         @"images_post_root.eml",
         @"images_post_root_slim",
         @"images_post_root_slim.eml",
         @"images_post_slim",
         @"options_post_responsive_root",
+        @"options_post_responsive_root.eml",
         @"options_post_root",
         @"poll_post_responsive_root",
+        @"poll_post_responsive_root.eml",
         @"poll_post_root",
         @"post_base_wrapper",
         @"post_base_wrapper.eml",
@@ -2217,14 +2239,24 @@ static NSArray<NSString *> *YTKACECommunityBytesMarkers(void) {
         @"post_base_wrapper_slim.eml",
         @"post_shelf",
         @"post_shelf_slim",
+        @"post_shelf_slim.eml",
         @"shared_post_responsive_root",
+        @"shared_post_responsive_root.eml",
         @"shared_post_root",
+        @"shared_post_root.eml",
         @"text_post_responsive_root",
+        @"text_post_responsive_root.eml",
         @"text_post_root",
         @"text_post_root.eml",
         @"text_post_root_slim",
         @"videos_post_responsive_root",
-        @"videos_post_root"
+        @"videos_post_responsive_root.eml",
+        @"videos_post_root",
+        @"videos_post_root.eml",
+        @"channel_post_bulletin",
+        @"FEpost_home",
+        @"PostItemIndicatorState",
+        @"posts_lockup"
     ]; });
     return v;
 }
@@ -2439,12 +2471,6 @@ static YTKACEFeedSurface YTKACEShortsSurface(id receiver) {
                                  @(surface), OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     }
     return surface;
-}
-
-static BOOL YTKACEViewOnChannel(UIView *view) {
-    UIResponder *responder = view;
-    while (responder != nil && ![responder isKindOfClass:UIViewController.class]) responder = responder.nextResponder;
-    return responder != nil && YTKACEShortsSurface(responder) == YTKACEFeedSurfaceChannel;
 }
 
 static BOOL YTKACEKeepsShortsInFeed(id receiver) {
@@ -2699,7 +2725,6 @@ static BOOL YTKACEContentShouldHide(UIView *view, BOOL *hideSuperview) {
                        identifier ?: @"",
                        view.accessibilityLabel.lowercaseString ?: @"",
                        NSStringFromClass(view.class).lowercaseString];
-
     if (YTKACEFeatureEnabled(@"YTKACE.Preference.Overlay.CommentsHidden")) {
         // The comments box under the video is now a carousel card.
         if ([identifier isEqualToString:@"id_elements_video_metadata_carousel"]) {
@@ -2800,13 +2825,6 @@ static BOOL YTKACEContentShouldHide(UIView *view, BOOL *hideSuperview) {
     }
     if (YTKACEFeatureEnabled(@"YTKACE.Preference.Overlay.ProductsHidden") &&
         YTKACEContentContains(token, YTKACEProductsMarkers())) {
-        return YES;
-    }
-    if (YTKACEFeatureEnabled(
-            @"YTKACE.Preference.Feed.CommunityPostsHidden") &&
-        [identifier isEqualToString:@"id_ui_backstage_original_post"] &&
-        !(YTKACEFeatureEnabled(@"YTKACE.Preference.Feed.ChannelPostsKept") && YTKACEViewOnChannel(view))) {
-        YTKACECollapseHostCell(view);
         return YES;
     }
     if (YTKACEFeatureEnabled(@"YTKACE.Preference.Feed.MixesHidden") &&
