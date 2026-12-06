@@ -254,16 +254,19 @@ static IMP OriginalTabsUpdateModel;
 
 static void YTKACETabsLoadModel(id receiver, SEL selector, id model) {
     YTKACETrimHomeTabsInRenderer(model);
+    YTKACEHomeFeedTrimTabs(receiver, model);
     ((void (*)(id, SEL, id))OriginalTabsLoadModel)(receiver, selector, model);
 }
 
 static void YTKACETabsLoadModelReload(id receiver, SEL selector, id model, BOOL reload) {
     YTKACETrimHomeTabsInRenderer(model);
+    YTKACEHomeFeedTrimTabs(receiver, model);
     ((void (*)(id, SEL, id, BOOL))OriginalTabsLoadModelReload)(receiver, selector, model, reload);
 }
 
 static void YTKACETabsUpdateModel(id receiver, SEL selector, id model, BOOL isDefault, BOOL reload) {
     YTKACETrimHomeTabsInRenderer(model);
+    YTKACEHomeFeedTrimTabs(receiver, model);
     ((void (*)(id, SEL, id, BOOL, BOOL))OriginalTabsUpdateModel)(receiver, selector, model, isDefault, reload);
 }
 

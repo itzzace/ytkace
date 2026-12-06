@@ -3825,12 +3825,17 @@ static BOOL YTKACEShouldHideSubheader(id receiver, SEL selector) {
         ((BOOL (*)(id, SEL))OriginalShouldHideSubheader)(receiver, selector);
 }
 
+static NSInteger YTKACEHomeSurfaceKind(id receiver) {
+    YTKACEFeedSurface surface = YTKACEShortsSurface(receiver);
+    if (surface == YTKACEFeedSurfaceHome) return 1;
+    return surface == YTKACEFeedSurfaceUnknown ? 0 : -1;
+}
+
 static void YTKACEAddSections(id receiver, SEL selector, NSArray *sections) {
     if (OriginalAddSections != NULL) {
         YTKACEEnsureStructuralActionHook();
         NSArray *filtered = YTKACEFilteredFeedSections(receiver, sections);
-        filtered = YTKACEHomeFeedTrimSections(
-            filtered, YTKACEShortsSurface(receiver) == YTKACEFeedSurfaceHome);
+        filtered = YTKACEHomeFeedTrimSections(filtered, YTKACEHomeSurfaceKind(receiver));
         ((void (*)(id, SEL, id))OriginalAddSections)(
             receiver, selector, filtered);
     }
@@ -3888,8 +3893,7 @@ static void YTKACEStripGuidelinesSections(id model) {
 static void YTKACESetupSectionList(id receiver, SEL selector, id model, BOOL loadingMore,
                                    BOOL refreshing, BOOL preserveHeader) {
     YTKACEStripGuidelinesSections(model);
-    YTKACEHomeFeedTrimPage(model, YTKACEShortsSurface(receiver) == YTKACEFeedSurfaceHome,
-                           loadingMore);
+    YTKACEHomeFeedTrimPage(model, YTKACEHomeSurfaceKind(receiver));
     if (OriginalSetupSectionList != NULL) {
         ((void (*)(id, SEL, id, BOOL, BOOL, BOOL))OriginalSetupSectionList)(
             receiver, selector, model, loadingMore, refreshing, preserveHeader);

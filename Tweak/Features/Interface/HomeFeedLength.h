@@ -12,11 +12,19 @@ FOUNDATION_EXPORT void YTKACEHomeFeedNoteRequest(NSString * _Nullable continuati
 // Called with a full browse response shown by a YTBrowseViewController.
 FOUNDATION_EXPORT void YTKACEHomeFeedTrimResponse(id _Nullable controller, id _Nullable response);
 
-// Called with a section list model as it is set up or extended.
-FOUNDATION_EXPORT void YTKACEHomeFeedTrimPage(id _Nullable model, BOOL homeSurface, BOOL loadingMore);
+// Where a feed controller sits: 1 = Home, 0 = not known yet, -1 = another feed.
+// A page from a controller that is not known yet counts as Home only right after
+// a Home request, so other feeds are never cut short.
+
+// Called with a section list model as it is set up, extended or refreshed.
+FOUNDATION_EXPORT void YTKACEHomeFeedTrimPage(id _Nullable model, NSInteger surfaceKind);
 
 // Called with sections appended to a feed. Returns the sections to use.
 FOUNDATION_EXPORT NSArray * _Nullable YTKACEHomeFeedTrimSections(NSArray * _Nullable sections,
-                                                                 BOOL homeSurface);
+                                                                 NSInteger surfaceKind);
+
+// Called with a tabs model shown by a YTTabsViewController, which is how a
+// refreshed Home arrives.
+FOUNDATION_EXPORT void YTKACEHomeFeedTrimTabs(id _Nullable controller, id _Nullable model);
 
 NS_ASSUME_NONNULL_END

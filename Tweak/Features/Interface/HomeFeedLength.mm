@@ -10,7 +10,7 @@ static NSString *const YTKACEHomeBrowseID = @"FEwhat_to_watch";
 // Pages Home has asked for since its last fresh load, and whether the response
 // to the newest request is the last one allowed.
 static NSInteger YTKACEHomePages;
-static BOOL YTKACEHomeEndPending;
+static NSTimeInterval YTKACEHomeRequestTime;
 static NSString *YTKACEHomeLastToken;
 static NSMutableSet<NSString *> *YTKACEHomeReloadTokens;
 
@@ -258,6 +258,7 @@ void YTKACEHomeFeedNoteRequest(NSString *continuation) {
     @synchronized (YTKACEHomeFeedLock()) {
         BOOL fresh = continuation.length == 0 || [YTKACEHomeReloadTokens containsObject:continuation];
         if (fresh) {
+            YTKACEHomeRequestTime = [NSDate timeIntervalSinceReferenceDate];
             if (YTKACEHomePages == 1 && YTKACEHomeLastToken == nil) return;
             YTKACEHomePages = 1;
             YTKACEHomeLastToken = nil;
@@ -271,7 +272,7 @@ void YTKACEHomeFeedNoteRequest(NSString *continuation) {
             YTKACEHomeLastToken = [continuation copy];
             YTKACEHomePages = MAX(YTKACEHomePages, 1) + 1;
         }
-        YTKACEHomeEndPending = YTKACEHomePages >= limit;
+        YTKACEHomeRequestTime = [NSDate timeIntervalSinceReferenceDate];
         YTKACEDebugLog(@"homelimit", @"Home request: page %ld of %ld%@", (long)YTKACEHomePages,
                        (long)limit, fresh ? @" (fresh)" : @"");
     }
@@ -287,14 +288,10 @@ static BOOL YTKACEHomeShouldEnd(void) {
 
 #pragma mark - Trimming
 
+static NSString *YTKACEControllerBrowseID(id controller);
+
 static BOOL YTKACEIsHomeController(id controller) {
-    for (NSString *name in @[@"browseID", @"browseIdentifier"]) {
-        SEL selector = NSSelectorFromString(name);
-        if (![controller respondsToSelector:selector]) continue;
-        id value = ((id (*)(id, SEL))objc_msgSend)(controller, selector);
-        if ([value isKindOfClass:NSString.class] && [value isEqualToString:YTKACEHomeBrowseID]) return YES;
-    }
-    return NO;
+    return [YTKACEControllerBrowseID(controller) isEqualToString:YTKACEHomeBrowseID];
 }
 
 void YTKACEHomeFeedTrimResponse(id controller, id response) {
@@ -306,23 +303,59 @@ void YTKACEHomeFeedTrimResponse(id controller, id response) {
     YTKACEWalk(response, YTKACEHomeShouldEnd(), @"Home response");
 }
 
-void YTKACEHomeFeedTrimPage(id model, BOOL homeSurface, BOOL loadingMore) {
-    if (model == nil || YTKACEHomePageLimit() <= 0) return;
-    BOOL pending;
+// True for a short while after Home asked for a page, while its answer arrives.
+static BOOL YTKACEHomeRequestRecent(void) {
     @synchronized (YTKACEHomeFeedLock()) {
-        pending = YTKACEHomeEndPending;
+        return YTKACEHomeRequestTime > 0 && [NSDate timeIntervalSinceReferenceDate] - YTKACEHomeRequestTime < 10;
     }
-    // A page loaded right after the last allowed Home request belongs to Home
-    // even when the controller cannot tell yet.
-    if (!homeSurface && !(loadingMore && pending)) return;
-    BOOL strip = YTKACEHomeShouldEnd();
-    YTKACEWalk(model, strip, loadingMore ? @"Home next page" : @"Home page");
 }
 
-NSArray *YTKACEHomeFeedTrimSections(NSArray *sections, BOOL homeSurface) {
+static BOOL YTKACEIsHomeSurface(NSInteger surfaceKind) {
+    return surfaceKind > 0 || (surfaceKind == 0 && YTKACEHomeRequestRecent());
+}
+
+static NSString *YTKACEControllerBrowseID(id controller) {
+    for (NSString *name in @[@"browseID", @"browseIdentifier"]) {
+        SEL selector = NSSelectorFromString(name);
+        if (![controller respondsToSelector:selector]) continue;
+        id value = ((id (*)(id, SEL))objc_msgSend)(controller, selector);
+        if ([value isKindOfClass:NSString.class] && [value length] != 0) return value;
+    }
+    return nil;
+}
+
+// 1 when the controller sits under Home, -1 under another page, 0 when unknown.
+static NSInteger YTKACEHomeAncestorKind(id controller) {
+    SEL parentSel = NSSelectorFromString(@"parentViewController");
+    id walk = controller;
+    for (NSUInteger depth = 0; walk != nil && depth < 12; depth++) {
+        NSString *browseID = YTKACEControllerBrowseID(walk);
+        if (browseID != nil) return [browseID isEqualToString:YTKACEHomeBrowseID] ? 1 : -1;
+        id parent = [walk respondsToSelector:parentSel]
+            ? ((id (*)(id, SEL))objc_msgSend)(walk, parentSel) : nil;
+        if (parent == walk) break;
+        walk = parent;
+    }
+    return 0;
+}
+
+void YTKACEHomeFeedTrimPage(id model, NSInteger surfaceKind) {
+    if (model == nil || YTKACEHomePageLimit() <= 0 || !YTKACEIsHomeSurface(surfaceKind)) return;
+    YTKACEWalk(model, YTKACEHomeShouldEnd(), @"Home page");
+}
+
+NSArray *YTKACEHomeFeedTrimSections(NSArray *sections, NSInteger surfaceKind) {
     if (![sections isKindOfClass:NSArray.class] || sections.count == 0) return sections;
-    if (!homeSurface || !YTKACEHomeShouldEnd()) return sections;
+    if (YTKACEHomePageLimit() <= 0 || !YTKACEIsHomeSurface(surfaceKind) || !YTKACEHomeShouldEnd()) {
+        return sections;
+    }
     NSMutableArray *copy = [sections mutableCopy];
     if (YTKACEWalk(copy, YES, @"Home sections") == 0) return sections;
     return copy;
+}
+
+void YTKACEHomeFeedTrimTabs(id controller, id model) {
+    if (model == nil || YTKACEHomePageLimit() <= 0) return;
+    if (!YTKACEIsHomeSurface(YTKACEHomeAncestorKind(controller))) return;
+    YTKACEWalk(model, YTKACEHomeShouldEnd(), @"Home tabs");
 }
