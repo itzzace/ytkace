@@ -108,8 +108,13 @@ static void YTKACECollectRailMetrics(UIView *view,
             [noted addObject:identifier];
             YTKACEDebugLog(@"shorts", @"side button %@ label=%@", identifier, view.accessibilityLabel ?: @"");
         }
+        // Size Save by Like, Comment or Share only. Others (Sound) differ.
+        BOOL reference = [identifier isEqualToString:@"id.reel_like_button"] ||
+            [identifier isEqualToString:@"id.reel_comment_button"] ||
+            [identifier isEqualToString:@"id.reel_share_button"];
         CGRect frame = [view convertRect:view.bounds toView:root];
-        if (CGRectGetWidth(frame) > 32.0 && CGRectGetHeight(frame) > 32.0) {
+        if ((reference || !metrics->valid) &&
+            CGRectGetWidth(frame) > 32.0 && CGRectGetHeight(frame) > 32.0) {
             metrics->minX = CGRectGetMinX(frame);
             metrics->width = CGRectGetWidth(frame);
             metrics->height = CGRectGetHeight(frame);
@@ -121,17 +126,34 @@ static void YTKACECollectRailMetrics(UIView *view,
     }
 }
 
+static const void *YTKACEShortsSaveAssociation = &YTKACEShortsSaveAssociation;
+
 static BOOL YTKACEShortsIsSaveButton(UIView *view,
                                      UIView *root,
                                      const YTKACERailMetrics *metrics) {
-    if (metrics == NULL || !metrics->valid) return NO;
     if (view.accessibilityIdentifier.length != 0) return NO;
-    if (view.accessibilityLabel.length == 0) return NO;
     if (view.tag == YTKACEShortsDownloadTag) return NO;
+    // Once seen as Save it stays Save. Pausing changes its size, which
+    // brought it back on top of Like.
+    BOOL known = objc_getAssociatedObject(view, YTKACEShortsSaveAssociation) != nil;
+    if (metrics == NULL || !metrics->valid) return known;
     CGRect frame = [view convertRect:view.bounds toView:root];
-    return fabs(CGRectGetMinX(frame) - metrics->minX) < 6.0 &&
+    BOOL matches = view.accessibilityLabel.length != 0 &&
+        fabs(CGRectGetMinX(frame) - metrics->minX) < 6.0 &&
         fabs(CGRectGetWidth(frame) - metrics->width) < 8.0 &&
         fabs(CGRectGetHeight(frame) - metrics->height) < 14.0;
+    if (matches && !known) {
+        objc_setAssociatedObject(view, YTKACEShortsSaveAssociation, @YES,
+                                 OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    } else if (known && !matches) {
+        static NSUInteger logged;
+        if (logged++ < 5) {
+            YTKACEDebugLog(@"shorts", @"save no longer matches frame=%@ ref x=%.0f w=%.0f h=%.0f label=%@",
+                           NSStringFromCGRect(frame), metrics->minX, metrics->width,
+                           metrics->height, view.accessibilityLabel ?: @"");
+        }
+    }
+    return matches || known;
 }
 
 // Ask (YouTube's AI questions) is a newer rail button. Its identifier
@@ -338,6 +360,7 @@ static void YTKACECompactShortsRail(UIView *root) {
         }
         action.transform = baselineValue.CGAffineTransformValue;
     }
+    NSMutableString *railLog = [NSMutableString string];
     for (UIView *action in actions) {
         NSValue *baselineValue = objc_getAssociatedObject(
             action, YTKACEShortsRailTransformAssociation);
@@ -356,6 +379,16 @@ static void YTKACECompactShortsRail(UIView *root) {
         }
         action.transform = CGAffineTransformTranslate(
             baselineValue.CGAffineTransformValue, 0.0, offset);
+        [railLog appendFormat:@" %@%@@%.0f+%.0f",
+            action.accessibilityIdentifier.length ? [action.accessibilityIdentifier stringByReplacingOccurrencesOfString:@"id.reel_" withString:@""] : @"save",
+            action.hidden ? @"(h)" : @"",
+            CGRectGetMinY([action convertRect:action.bounds toView:root]) - offset, offset];
+    }
+    static NSString *lastRailLog;
+    static NSUInteger railLogs;
+    if (![railLog isEqualToString:lastRailLog] && railLogs++ < 40) {
+        lastRailLog = [railLog copy];
+        YTKACEDebugLog(@"shorts", @"rail%@", railLog);
     }
 }
 
