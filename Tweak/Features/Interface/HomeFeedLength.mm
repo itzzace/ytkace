@@ -1,0 +1,328 @@
+#import "HomeFeedLength.h"
+#import "../../Runtime/Preferences.h"
+#import "../Downloads/DownloadLog.h"
+#import <objc/message.h>
+#import <objc/runtime.h>
+
+static NSString *const YTKACEHomePageLimitKey = @"YTKACE.Preference.Feed.HomePageLimit";
+static NSString *const YTKACEHomeBrowseID = @"FEwhat_to_watch";
+
+// Pages Home has asked for since its last fresh load, and whether the response
+// to the newest request is the last one allowed.
+static NSInteger YTKACEHomePages;
+static BOOL YTKACEHomeEndPending;
+static NSString *YTKACEHomeLastToken;
+static NSMutableSet<NSString *> *YTKACEHomeReloadTokens;
+
+static NSInteger YTKACEHomePageLimit(void) {
+    if (!YTKACEMasterEnabled()) return 0;
+    id value = YTKACEPreferenceObject(YTKACEHomePageLimitKey);
+    NSInteger limit = [value respondsToSelector:@selector(integerValue)] ? [value integerValue] : 0;
+    return limit > 0 ? limit : 0;
+}
+
+static NSObject *YTKACEHomeFeedLock(void) {
+    static NSObject *lock;
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{
+        lock = [NSObject new];
+        YTKACEHomeReloadTokens = [NSMutableSet set];
+    });
+    return lock;
+}
+
+#pragma mark - Protobuf walking
+
+// One message-typed field of a protobuf class, with the selectors needed to
+// read it without creating empty values on the way.
+@interface YTKACEHomeField : NSObject
+@property (nonatomic, copy) NSString *name;
+@property (nonatomic) SEL getter;
+@property (nonatomic) SEL hasGetter;
+@property (nonatomic) SEL hasSetter;
+@property (nonatomic) SEL valueSetter;
+@property (nonatomic) SEL countGetter;
+@property (nonatomic) BOOL repeated;
+@end
+
+@implementation YTKACEHomeField
+@end
+
+static NSString *YTKACECapitalized(NSString *name) {
+    if (name.length == 0) return name;
+    return [[[name substringToIndex:1] uppercaseString] stringByAppendingString:[name substringFromIndex:1]];
+}
+
+static id YTKACEKVC(id object, NSString *key) {
+    @try {
+        return [object valueForKey:key];
+    } @catch (__unused NSException *exception) {
+        return nil;
+    }
+}
+
+static NSArray<YTKACEHomeField *> *YTKACEMessageFields(Class cls) {
+    static NSMapTable *cache;
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{
+        cache = [NSMapTable strongToStrongObjectsMapTable];
+    });
+    @synchronized (cache) {
+        NSArray *cached = [cache objectForKey:(id)cls];
+        if (cached != nil) return cached;
+    }
+
+    NSMutableArray<YTKACEHomeField *> *result = [NSMutableArray array];
+    SEL descriptorSel = NSSelectorFromString(@"descriptor");
+    id descriptor = [cls respondsToSelector:descriptorSel]
+        ? ((id (*)(id, SEL))objc_msgSend)(cls, descriptorSel) : nil;
+    NSArray *fields = [YTKACEKVC(descriptor, @"fields") isKindOfClass:NSArray.class]
+        ? YTKACEKVC(descriptor, @"fields") : nil;
+    for (id field in fields) {
+        if (YTKACEKVC(field, @"msgClass") == nil) continue;
+        NSString *name = YTKACEKVC(field, @"name");
+        if (![name isKindOfClass:NSString.class] || name.length == 0) continue;
+        // GPBFieldTypeSingle = 0, Repeated = 1, Map = 2.
+        NSInteger fieldType = [YTKACEKVC(field, @"fieldType") integerValue];
+        if (fieldType == 2) continue;
+        YTKACEHomeField *entry = [YTKACEHomeField new];
+        entry.name = name;
+        entry.getter = NSSelectorFromString(name);
+        entry.repeated = fieldType == 1;
+        if (![cls instancesRespondToSelector:entry.getter]) continue;
+        if (entry.repeated) {
+            SEL count = NSSelectorFromString([name stringByAppendingString:@"_Count"]);
+            if ([cls instancesRespondToSelector:count]) entry.countGetter = count;
+        } else {
+            NSString *capital = YTKACECapitalized(name);
+            SEL has = NSSelectorFromString([@"has" stringByAppendingString:capital]);
+            SEL setHas = NSSelectorFromString([NSString stringWithFormat:@"setHas%@:", capital]);
+            SEL setValue = NSSelectorFromString([NSString stringWithFormat:@"set%@:", capital]);
+            if (![cls instancesRespondToSelector:has]) continue;
+            entry.hasGetter = has;
+            if ([cls instancesRespondToSelector:setHas]) entry.hasSetter = setHas;
+            if ([cls instancesRespondToSelector:setValue]) entry.valueSetter = setValue;
+        }
+        [result addObject:entry];
+    }
+    @synchronized (cache) {
+        [cache setObject:result forKey:(id)cls];
+    }
+    return result;
+}
+
+static BOOL YTKACEIsMessage(id object) {
+    static Class messageClass;
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{
+        messageClass = NSClassFromString(@"GPBMessage");
+    });
+    return object != nil && messageClass != Nil && [object isKindOfClass:messageClass];
+}
+
+static NSArray *YTKACESetExtensions(id message) {
+    SEL selector = NSSelectorFromString(@"extensionsCurrentlySet");
+    if (![message respondsToSelector:selector]) return nil;
+    id value = ((id (*)(id, SEL))objc_msgSend)(message, selector);
+    return [value isKindOfClass:NSArray.class] ? value : nil;
+}
+
+static id YTKACEExtensionValue(id message, id extension) {
+    SEL selector = NSSelectorFromString(@"getExtension:");
+    if (![message respondsToSelector:selector]) return nil;
+    return ((id (*)(id, SEL, id))objc_msgSend)(message, selector, extension);
+}
+
+static BOOL YTKACEHasField(id message, NSString *name) {
+    SEL selector = NSSelectorFromString([@"has" stringByAppendingString:YTKACECapitalized(name)]);
+    return [message respondsToSelector:selector] && ((BOOL (*)(id, SEL))objc_msgSend)(message, selector);
+}
+
+static BOOL YTKACEIsContinuationItemName(NSString *name) {
+    return [name rangeOfString:@"ContinuationItemRenderer" options:NSCaseInsensitiveSearch].location != NSNotFound;
+}
+
+// A feed entry whose only job is to load the next page when it scrolls into view.
+static BOOL YTKACEIsContinuationItem(id element) {
+    if (!YTKACEIsMessage(element)) return NO;
+    if (YTKACEIsContinuationItemName(NSStringFromClass([element class]))) return YES;
+    if (YTKACEHasField(element, @"continuationItemRenderer")) return YES;
+    for (id extension in YTKACESetExtensions(element)) {
+        Class msgClass = YTKACEKVC(extension, @"msgClass");
+        if (msgClass != Nil && YTKACEIsContinuationItemName(NSStringFromClass(msgClass))) return YES;
+    }
+    return NO;
+}
+
+// A continuations entry that points at the next page and not at a reload.
+static BOOL YTKACEIsNextOnlyContinuation(id element) {
+    if (!YTKACEIsMessage(element)) return NO;
+    if ([NSStringFromClass([element class]) rangeOfString:@"Continuation"].location == NSNotFound) return NO;
+    return YTKACEHasField(element, @"nextContinuationData") &&
+        !YTKACEHasField(element, @"reloadContinuationData");
+}
+
+typedef struct {
+    BOOL strip;
+    NSUInteger removed;
+    NSUInteger visited;
+} YTKACEHomeWalk;
+
+static void YTKACEWalkMessage(id message, YTKACEHomeWalk *walk, NSUInteger depth);
+
+static void YTKACEWalkArray(NSArray *array, YTKACEHomeWalk *walk, NSUInteger depth) {
+    if (![array isKindOfClass:NSArray.class] || array.count == 0) return;
+    if (walk->strip && [array isKindOfClass:NSMutableArray.class]) {
+        NSIndexSet *drop = [array indexesOfObjectsPassingTest:
+            ^BOOL(id element, __unused NSUInteger index, __unused BOOL *stop) {
+            return YTKACEIsContinuationItem(element) || YTKACEIsNextOnlyContinuation(element);
+        }];
+        if (drop.count != 0) {
+            [(NSMutableArray *)array removeObjectsAtIndexes:drop];
+            walk->removed += drop.count;
+        }
+    }
+    for (id element in [array copy]) YTKACEWalkMessage(element, walk, depth + 1);
+}
+
+static void YTKACENoteReloadToken(id data) {
+    id token = YTKACEKVC(data, @"continuation");
+    if (![token isKindOfClass:NSString.class] || [token length] == 0) return;
+    @synchronized (YTKACEHomeFeedLock()) {
+        if (YTKACEHomeReloadTokens.count > 64) [YTKACEHomeReloadTokens removeAllObjects];
+        [YTKACEHomeReloadTokens addObject:token];
+    }
+}
+
+static void YTKACEWalkMessage(id message, YTKACEHomeWalk *walk, NSUInteger depth) {
+    if (!YTKACEIsMessage(message) || depth > 64 || walk->visited > 50000) return;
+    walk->visited++;
+    for (YTKACEHomeField *field in YTKACEMessageFields([message class])) {
+        if (field.repeated) {
+            if (field.countGetter != NULL &&
+                ((NSUInteger (*)(id, SEL))objc_msgSend)(message, field.countGetter) == 0) {
+                continue;
+            }
+            id value = ((id (*)(id, SEL))objc_msgSend)(message, field.getter);
+            YTKACEWalkArray(value, walk, depth);
+            continue;
+        }
+        if (!((BOOL (*)(id, SEL))objc_msgSend)(message, field.hasGetter)) continue;
+        if ([field.name hasPrefix:@"nextContinuation"]) {
+            if (walk->strip && field.hasSetter != NULL) {
+                ((void (*)(id, SEL, BOOL))objc_msgSend)(message, field.hasSetter, NO);
+                walk->removed++;
+            } else if (walk->strip && field.valueSetter != NULL) {
+                ((void (*)(id, SEL, id))objc_msgSend)(message, field.valueSetter, nil);
+                walk->removed++;
+            }
+            continue;
+        }
+        id value = ((id (*)(id, SEL))objc_msgSend)(message, field.getter);
+        if ([field.name isEqualToString:@"reloadContinuationData"]) {
+            YTKACENoteReloadToken(value);
+            continue;
+        }
+        YTKACEWalkMessage(value, walk, depth + 1);
+    }
+    for (id extension in YTKACESetExtensions(message)) {
+        if (YTKACEKVC(extension, @"msgClass") == nil) continue;
+        id value = YTKACEExtensionValue(message, extension);
+        if ([value isKindOfClass:NSArray.class]) {
+            YTKACEWalkArray(value, walk, depth);
+        } else {
+            YTKACEWalkMessage(value, walk, depth + 1);
+        }
+    }
+}
+
+static NSUInteger YTKACEWalk(id root, BOOL strip, NSString *where) {
+    if (root == nil) return 0;
+    YTKACEHomeWalk walk = {strip, 0, 0};
+    if ([root isKindOfClass:NSArray.class]) {
+        YTKACEWalkArray(root, &walk, 0);
+    } else {
+        YTKACEWalkMessage(root, &walk, 0);
+    }
+    YTKACEDebugLog(@"homelimit", @"%@: %@ %lu continuation(s), visited %lu (%@)",
+                   where, strip ? @"removed" : @"checked", (unsigned long)walk.removed,
+                   (unsigned long)walk.visited, NSStringFromClass([root class]));
+    return walk.removed;
+}
+
+#pragma mark - Counting
+
+void YTKACEHomeFeedNoteRequest(NSString *continuation) {
+    NSInteger limit = YTKACEHomePageLimit();
+    if (limit <= 0) return;
+    @synchronized (YTKACEHomeFeedLock()) {
+        BOOL fresh = continuation.length == 0 || [YTKACEHomeReloadTokens containsObject:continuation];
+        if (fresh) {
+            if (YTKACEHomePages == 1 && YTKACEHomeLastToken == nil) return;
+            YTKACEHomePages = 1;
+            YTKACEHomeLastToken = nil;
+        } else {
+            // The same request is serialized more than once; count it once.
+            if ([continuation isEqualToString:YTKACEHomeLastToken]) return;
+            if (YTKACEHomePages >= limit) {
+                YTKACEDebugLog(@"homelimit", @"Home still asked for page %ld past the limit of %ld",
+                               (long)YTKACEHomePages + 1, (long)limit);
+            }
+            YTKACEHomeLastToken = [continuation copy];
+            YTKACEHomePages = MAX(YTKACEHomePages, 1) + 1;
+        }
+        YTKACEHomeEndPending = YTKACEHomePages >= limit;
+        YTKACEDebugLog(@"homelimit", @"Home request: page %ld of %ld%@", (long)YTKACEHomePages,
+                       (long)limit, fresh ? @" (fresh)" : @"");
+    }
+}
+
+static BOOL YTKACEHomeShouldEnd(void) {
+    NSInteger limit = YTKACEHomePageLimit();
+    if (limit <= 0) return NO;
+    @synchronized (YTKACEHomeFeedLock()) {
+        return YTKACEHomePages >= limit || (YTKACEHomePages == 0 && limit == 1);
+    }
+}
+
+#pragma mark - Trimming
+
+static BOOL YTKACEIsHomeController(id controller) {
+    for (NSString *name in @[@"browseID", @"browseIdentifier"]) {
+        SEL selector = NSSelectorFromString(name);
+        if (![controller respondsToSelector:selector]) continue;
+        id value = ((id (*)(id, SEL))objc_msgSend)(controller, selector);
+        if ([value isKindOfClass:NSString.class] && [value isEqualToString:YTKACEHomeBrowseID]) return YES;
+    }
+    return NO;
+}
+
+void YTKACEHomeFeedTrimResponse(id controller, id response) {
+    if (response == nil || YTKACEHomePageLimit() <= 0 || !YTKACEIsHomeController(controller)) return;
+    @synchronized (YTKACEHomeFeedLock()) {
+        // A full Home response is always a first page, even without a request we saw.
+        if (YTKACEHomePages == 0) YTKACEHomePages = 1;
+    }
+    YTKACEWalk(response, YTKACEHomeShouldEnd(), @"Home response");
+}
+
+void YTKACEHomeFeedTrimPage(id model, BOOL homeSurface, BOOL loadingMore) {
+    if (model == nil || YTKACEHomePageLimit() <= 0) return;
+    BOOL pending;
+    @synchronized (YTKACEHomeFeedLock()) {
+        pending = YTKACEHomeEndPending;
+    }
+    // A page loaded right after the last allowed Home request belongs to Home
+    // even when the controller cannot tell yet.
+    if (!homeSurface && !(loadingMore && pending)) return;
+    BOOL strip = YTKACEHomeShouldEnd();
+    YTKACEWalk(model, strip, loadingMore ? @"Home next page" : @"Home page");
+}
+
+NSArray *YTKACEHomeFeedTrimSections(NSArray *sections, BOOL homeSurface) {
+    if (![sections isKindOfClass:NSArray.class] || sections.count == 0) return sections;
+    if (!homeSurface || !YTKACEHomeShouldEnd()) return sections;
+    NSMutableArray *copy = [sections mutableCopy];
+    if (YTKACEWalk(copy, YES, @"Home sections") == 0) return sections;
+    return copy;
+}
