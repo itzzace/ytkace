@@ -1179,9 +1179,9 @@
 "Drop a button here to put it in ⋯." = "Solte um botão aqui para colocá-lo no ⋯.";
 "Fill Screen" = "Preencher tela";
 "Playback Settings" = "Configurações de reprodução";
-"YouTube Volume" = "Volume do YouTube";
-"YouTube Volume Max" = "Volume máx. do YouTube";
-"YouTube Volume only changes YouTube, not the phone." = "O volume do YouTube só muda o YouTube, não o celular.";
+"YouTube Volume Boost" = "Aumento de volume do YouTube";
+"YouTube Volume Boost Max" = "Aumento máx. de volume do YouTube";
+"YouTube Volume Boost only changes YouTube, not the phone." = "O aumento de volume do YouTube só muda o YouTube, não o celular.";
 "Remove Lens" = "Remover Lens";
 "Hide the Lens button that shows when you pause a Short." = "Oculta o botão Lens que aparece ao pausar um Short.";
 "Shuffle" = "Aleatório";

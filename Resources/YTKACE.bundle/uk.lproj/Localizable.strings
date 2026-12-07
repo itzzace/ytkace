@@ -1179,9 +1179,9 @@
 "Drop a button here to put it in ⋯." = "Перетягніть кнопку сюди, щоб помістити її в ⋯.";
 "Fill Screen" = "Заповнити екран";
 "Playback Settings" = "Налаштування відтворення";
-"YouTube Volume" = "Гучність YouTube";
-"YouTube Volume Max" = "Максимальна гучність YouTube";
-"YouTube Volume only changes YouTube, not the phone." = "Гучність YouTube змінює лише YouTube, а не телефон.";
+"YouTube Volume Boost" = "Підсилення гучності YouTube";
+"YouTube Volume Boost Max" = "Макс. підсилення гучності YouTube";
+"YouTube Volume Boost only changes YouTube, not the phone." = "Підсилення гучності YouTube змінює лише YouTube, а не телефон.";
 "Remove Lens" = "Видалити Lens";
 "Hide the Lens button that shows when you pause a Short." = "Приховує кнопку Lens, що з'являється при паузі Short.";
 "Shuffle" = "Перемішати";
