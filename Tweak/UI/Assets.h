@@ -12,6 +12,8 @@ FOUNDATION_EXPORT UIImage * _Nullable YTKACEYouTubeImage(
     NSArray<NSString *> *names,
     NSString * _Nullable fallbackSymbol
 );
+// A YouTube icon drawn from its icon type (YTIIcon), white, as a template.
+FOUNDATION_EXPORT UIImage * _Nullable YTKACEYouTubeIconImage(NSInteger iconType);
 FOUNDATION_EXPORT UIImage * _Nullable YTKACEGearImage(void);
 FOUNDATION_EXPORT UIImage * _Nullable YTKACEShortsImage(BOOL selected);
 FOUNDATION_EXPORT UIImage * _Nullable YTKACEDownloadTabImage(BOOL selected);

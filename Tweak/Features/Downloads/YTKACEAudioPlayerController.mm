@@ -686,8 +686,11 @@ static void YTKACELoadQueueInfo(NSURL *URL, void (^completion)(NSDictionary *inf
     NSString *play = self.session.player.rate == 0.0f ? @"play.fill" : @"pause.fill";
     [self.playButton setImage:[UIImage systemImageNamed:play] forState:UIControlStateNormal];
     [self.miniPlay setImage:[UIImage systemImageNamed:play] forState:UIControlStateNormal];
-    self.repeatButton.tintColor = self.session.repeatEnabled
-        ? UIColor.systemRedColor : UIColor.labelColor;
+    NSInteger repeatMode = self.session.repeatMode;
+    [self.repeatButton setImage:[UIImage systemImageNamed:repeatMode == 2 ? @"repeat.1" : @"repeat"
+        withConfiguration:[UIImageSymbolConfiguration configurationWithPointSize:19.0]]
+                       forState:UIControlStateNormal];
+    self.repeatButton.tintColor = repeatMode != 0 ? UIColor.systemRedColor : UIColor.labelColor;
     self.speedDetail.text = [NSString stringWithFormat:@"· %.2gx",
         self.session.playbackRate];
     if (self.session.pauseAtEnd) {
@@ -719,7 +722,7 @@ static void YTKACELoadQueueInfo(NSURL *URL, void (^completion)(NSDictionary *inf
 - (void)togglePlayback { [self.session togglePlayback]; [self refresh]; }
 - (void)previous { [self.session playPrevious]; [self refresh]; }
 - (void)next { [self.session playNext]; [self hideOptions]; [self refresh]; }
-- (void)toggleRepeat { self.session.repeatEnabled = !self.session.repeatEnabled; [self refresh]; }
+- (void)toggleRepeat { [self.session cycleRepeatMode]; [self refresh]; }
 
 - (void)sliderStarted { self.scrubbing = YES; }
 - (void)sliderChanged { self.elapsedLabel.text = YTKACEAudioTime(self.slider.value); }

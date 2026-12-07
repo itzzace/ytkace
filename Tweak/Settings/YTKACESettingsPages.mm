@@ -1999,6 +1999,7 @@ static NSDictionary *YTKACEWatchPageDefinition(void) {
                                @"YTKACE.Preference.Overlay.CommentsHidden"),
             YTKACEToggle(@"Remove Comment Preview", @"YTKACE.Preference.Overlay.CommentPreviewsHidden", @"", @""),
             YTKACEToggle(@"Remove Comment Guidelines", @"YTKACE.Preference.Overlay.CommentGuidelinesHidden", @"", @""),
+            YTKACEToggle(@"Remove Comment GIFs", @"YTKACE.Preference.Overlay.CommentGIFsHidden", @"", @""),
             YTKACEToggle(@"Remove Paid Promotion Label", @"YTKACE.Preference.Overlay.PaidPromotionHidden", @"", @""),
             YTKACEToggleDetail(@"Remove Products", @"Hide shopping and product tags in videos, Shorts and feeds.",
                                @"YTKACE.Preference.Overlay.ProductsHidden")
@@ -2219,6 +2220,8 @@ static NSDictionary *YTKACEGeneralDefinition(void) {
                                 0.0, 80.0, 5.0, 0.0),
             YTKACEToggleDetail(@"Skip Launch Animation", @"Starts YouTube faster.",
                                @"YTKACE.Preference.Appearance.LaunchAnimationDisabled"),
+            YTKACEToggleDetail(@"Classic Font", @"Turns off YouTube's new title font.",
+                               @"YTKACE.Preference.Appearance.ClassicFont"),
             YTKACEPickerDetail(@"Device Layout",
                 @"Force the iPhone or iPad layout instead of following the device.",
                 @"YTKACE.Preference.App.LayoutIdiom",

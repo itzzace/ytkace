@@ -45,12 +45,19 @@ static UIImage *DUOSquareTemplate(UIImage *image) {
     CGSize box = CGSizeMake(DUOTabIconSide, DUOTabIconSide);
     CGFloat scale = MIN(box.width / MAX(image.size.width, 1), box.height / MAX(image.size.height, 1));
     CGSize drawn = CGSizeMake(image.size.width * scale, image.size.height * scale);
+    // A photo (the profile picture on the You tab) is neither a template nor
+    // a symbol: keep its colors, clipped to a circle, instead of tinting it
+    // into a solid shape.
+    BOOL photo = image.renderingMode != UIImageRenderingModeAlwaysTemplate && !image.isSymbolImage;
     UIGraphicsImageRenderer *renderer = [[UIGraphicsImageRenderer alloc] initWithSize:box];
     UIImage *result = [renderer imageWithActions:^(__unused UIGraphicsImageRendererContext *context) {
-        [image drawInRect:CGRectMake((box.width - drawn.width) / 2, (box.height - drawn.height) / 2,
-                                     drawn.width, drawn.height)];
+        CGRect frame = CGRectMake((box.width - drawn.width) / 2, (box.height - drawn.height) / 2,
+                                  drawn.width, drawn.height);
+        if (photo) [[UIBezierPath bezierPathWithOvalInRect:frame] addClip];
+        [image drawInRect:frame];
     }];
-    result = [result imageWithRenderingMode:UIImageRenderingModeAlwaysTemplate];
+    result = [result imageWithRenderingMode:photo ? UIImageRenderingModeAlwaysOriginal
+                                                  : UIImageRenderingModeAlwaysTemplate];
     objc_setAssociatedObject(image, cacheKey, result, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     return result;
 }

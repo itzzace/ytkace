@@ -1519,6 +1519,27 @@ BOOL YTKACEShowSheet(id sheet, UIViewController *presenter) {
     return YES;
 }
 
+// YouTube's sheet lays out each icon at its own size, so SF Symbols (all
+// different widths and baselines) push the titles out of line. Draw each one
+// centered in a 24pt square, the size of YouTube's own menu icons.
+UIImage *YTKACESheetIcon(UIImage *icon) {
+    if (![icon isKindOfClass:UIImage.class] || icon.size.width <= 0.0 || icon.size.height <= 0.0) return icon;
+    const CGFloat side = 24.0;
+    if (fabs(icon.size.width - side) < 0.5 && fabs(icon.size.height - side) < 0.5) return icon;
+    CGFloat scale = MIN(1.0, MIN(side / icon.size.width, side / icon.size.height));
+    CGSize size = CGSizeMake(icon.size.width * scale, icon.size.height * scale);
+    UIGraphicsImageRendererFormat *format = [UIGraphicsImageRendererFormat preferredFormat];
+    format.opaque = NO;
+    UIGraphicsImageRenderer *renderer =
+        [[UIGraphicsImageRenderer alloc] initWithSize:CGSizeMake(side, side) format:format];
+    UIImage *drawn = [renderer imageWithActions:^(__unused UIGraphicsImageRendererContext *context) {
+        [icon drawInRect:CGRectMake((side - size.width) / 2.0, (side - size.height) / 2.0,
+                                    size.width, size.height)];
+    }];
+    return icon.renderingMode == UIImageRenderingModeAlwaysOriginal
+        ? drawn : [drawn imageWithRenderingMode:UIImageRenderingModeAlwaysTemplate];
+}
+
 void YTKACEPresentNativeSheet(NSString *title,
                               NSString *subtitle,
                               UIView *sourceView,
@@ -1542,7 +1563,9 @@ void YTKACEPresentNativeSheet(NSString *title,
     id sheet = YTKACEMakeSheet(title.length != 0 ? title : nil, subtitle.length != 0 ? subtitle : nil);
     if (sheet == nil || ![sheet respondsToSelector:addAction]) return;
 
-    for (NSDictionary *item in actions) {
+    for (NSDictionary *original in actions) {
+        NSMutableDictionary *item = [original mutableCopy];
+        if (item[@"icon"] != nil) item[@"icon"] = YTKACESheetIcon(item[@"icon"]);
         dispatch_block_t handler = item[@"handler"];
         UIImage *secondary = item[@"secondary"];
         NSString *value = item[@"value"];
@@ -1558,7 +1581,10 @@ void YTKACEPresentNativeSheet(NSString *title,
             if (mark != nil && [action respondsToSelector:setSecondary]) {
                 ((void (*)(id, SEL, id))objc_msgSend)(action, setSecondary, mark);
             }
-        } else if ([actionClass respondsToSelector:makeSelectable]) {
+        } else if ((subtitle.length != 0 || item[@"selected"] != nil) &&
+                   [actionClass respondsToSelector:makeSelectable]) {
+            // Rows without a subtitle use the simple row below: this one
+            // places the icon for two lines, so a single line sits too high.
             action = ((id (*)(id, SEL, id, id, id, BOOL, id, id, id))objc_msgSend)(
                 actionClass, makeSelectable, item[@"title"], subtitle,
                 item[@"icon"], [item[@"selected"] boolValue], nil, nil, handler);

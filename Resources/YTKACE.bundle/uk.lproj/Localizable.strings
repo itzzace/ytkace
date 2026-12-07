@@ -1208,3 +1208,10 @@
 "Removed from %@" = "Прибрано з %@";
 "Add to playlist" = "Додати до плейлиста";
 "Added" = "Додано";
+"Already downloaded" = "Вже завантажено";
+"Repeat off" = "Повтор вимкнено";
+"Repeating queue" = "Повтор черги";
+"Repeating video" = "Повтор відео";
+"Remove Comment GIFs" = "Прибрати GIF з коментарів";
+"Classic Font" = "Класичний шрифт";
+"Turns off YouTube's new title font." = "Вимикає новий шрифт заголовків YouTube.";

@@ -1767,8 +1767,8 @@ didSelectItemAtIndexPath:(NSIndexPath *)indexPath {
     if (actionClass == Nil || ![actionClass respondsToSelector:selector]) {
         return nil;
     }
-    UIImage *image = [YTKACEAssetImage(asset, symbol)
-        imageWithRenderingMode:UIImageRenderingModeAlwaysTemplate];
+    UIImage *image = YTKACESheetIcon([YTKACEAssetImage(asset, symbol)
+        imageWithRenderingMode:UIImageRenderingModeAlwaysTemplate]);
     return ((id (*)(id, SEL, id, id, NSInteger, id))objc_msgSend)(
         actionClass, selector, title, image, 0, handler
     );

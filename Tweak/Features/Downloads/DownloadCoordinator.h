@@ -28,6 +28,11 @@ FOUNDATION_EXPORT void YTKACEPresentVideoListDownloadMenu(
                       savesToPhotos:(BOOL)savesToPhotos
                         sharesFile:(BOOL)sharesFile;
 - (void)beginBatchSharing;
+// Playlist downloads ask for subtitles once and use that language for every
+// video, instead of one sheet per video (later sheets replaced earlier ones
+// and those downloads were lost).
+- (void)beginBatchCaptions;
+- (void)endBatchCaptions;
 - (void)flushBatchSharingFromView:(nullable UIView *)sourceView;
 - (void)resolvePlaylistDestinationFromView:(nullable UIView *)sourceView
                                  audioOnly:(BOOL)audioOnly
