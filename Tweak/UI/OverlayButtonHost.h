@@ -24,6 +24,9 @@ FOUNDATION_EXPORT void YTKACEFullscreenBarDidLayout(UIView *actions);
 // The buttons placed in the fullscreen ⋯ menu, for the current player.
 FOUNDATION_EXPORT NSArray<UIButton *> *YTKACEOverlayMenuButtons(void);
 
+// Draws a menu icon centered in a 24pt square, so sheet titles line up.
+FOUNDATION_EXPORT UIImage *YTKACESheetIcon(UIImage *icon);
+
 FOUNDATION_EXPORT void YTKACEPresentNativeSheet(
     NSString *_Nullable title,
     NSString *_Nullable subtitle,

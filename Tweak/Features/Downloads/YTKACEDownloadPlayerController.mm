@@ -198,6 +198,23 @@ static YTKACEDownloadPlaybackSession *YTKACESharedPlaybackSession;
     return self;
 }
 
+- (BOOL)repeatEnabled {
+    return self.repeatMode == 2;
+}
+
+- (void)setRepeatEnabled:(BOOL)repeatEnabled {
+    self.repeatMode = repeatEnabled ? 2 : 0;
+}
+
+- (void)setRepeatMode:(NSInteger)repeatMode {
+    _repeatMode = MAX(0, MIN(repeatMode, 2));
+}
+
+- (void)cycleRepeatMode {
+    self.repeatMode = (self.repeatMode + 1) % 3;
+    [self notifyChange];
+}
+
 - (void)setAutoplayEnabled:(BOOL)autoplayEnabled {
     _autoplayEnabled = autoplayEnabled;
     YTKACESetPreferenceObject(@"YTKACE.Preference.Downloads.Autoplay", @(autoplayEnabled));
@@ -718,7 +735,7 @@ static void YTKACEStoreCompleted(NSURL *URL, NSTimeInterval duration,
     }
     NSInteger next = self.currentIndex + 1;
     if (next >= (NSInteger)self.playlist.count) {
-        next = self.autoplayEnabled ? 0 : NSNotFound;
+        next = self.repeatMode == 1 ? 0 : NSNotFound;
     }
     if (next != NSNotFound) {
         [self loadURL:self.playlist[(NSUInteger)next]
@@ -737,7 +754,7 @@ static void YTKACEStoreCompleted(NSURL *URL, NSTimeInterval duration,
     }
     NSInteger previous = self.currentIndex - 1;
     if (previous < 0) {
-        previous = self.autoplayEnabled ? (NSInteger)self.playlist.count - 1 : NSNotFound;
+        previous = self.repeatMode == 1 ? (NSInteger)self.playlist.count - 1 : NSNotFound;
     }
     if (previous != NSNotFound) {
         [self loadURL:self.playlist[(NSUInteger)previous]
@@ -770,11 +787,11 @@ static void YTKACEStoreCompleted(NSURL *URL, NSTimeInterval duration,
     if (self.pauseAtEnd) {
         self.pauseAtEnd = NO;
         [self pause];
-    } else if (self.repeatEnabled) {
+    } else if (self.repeatMode == 2) {
         [self.player seekToTime:kCMTimeZero completionHandler:^(__unused BOOL finished) {
             [self play];
         }];
-    } else if (self.autoplayEnabled) {
+    } else if (self.autoplayEnabled || self.repeatMode == 1) {
         [self playNext];
     } else {
         [self pause];
@@ -1318,15 +1335,7 @@ static UIImage *YTKACEScrubberThumb(CGFloat diameter, UIColor *color) {
 
 // YouTube draws most player icons from an icon type (YTIIcon), not assets.
 static UIImage *YTKACEIconTypeImage(NSInteger type) {
-    if (type <= 0) return nil;
-    Class iconClass = NSClassFromString(@"YTIIcon");
-    SEL setType = NSSelectorFromString(@"setIconType:");
-    SEL render = NSSelectorFromString(@"iconImageWithColor:");
-    id icon = [iconClass new];
-    if (![icon respondsToSelector:setType] || ![icon respondsToSelector:render]) return nil;
-    ((void (*)(id, SEL, int))objc_msgSend)(icon, setType, (int)type);
-    UIImage *image = ((id (*)(id, SEL, id))objc_msgSend)(icon, render, UIColor.whiteColor);
-    return [image isKindOfClass:UIImage.class] && image.size.width > 0.0 ? image : nil;
+    return YTKACEYouTubeIconImage(type);
 }
 
 // YouTube's own icon when the app has it, else an SF Symbol.
@@ -1345,6 +1354,21 @@ static UIImage *YTKACEPlayerIcon(NSArray *names, NSString *symbol, CGFloat size)
     UIImageSymbolConfiguration *configuration =
         [UIImageSymbolConfiguration configurationWithPointSize:size weight:UIImageSymbolWeightMedium];
     return [UIImage systemImageNamed:symbol withConfiguration:configuration];
+}
+
+// YouTube's queue repeat icon for a repeat mode (repeat one has the "1").
+static UIImage *YTKACERepeatIcon(NSInteger mode, CGFloat size) {
+    return mode == 2
+        ? YTKACEPlayerIcon(@[@"youtube_outline_experimental/repeat1_24pt",
+                             @"yt_outline_arrow_repeat_1_24pt"], @"repeat.1", size)
+        : YTKACEPlayerIcon(@[@"youtube_outline_experimental/repeat_24pt",
+                             @"yt_outline_arrow_repeat_24pt"], @"repeat", size);
+}
+
+static NSString *YTKACERepeatModeText(NSInteger mode) {
+    if (mode == 1) return YTKACELocalized(@"Repeating queue");
+    if (mode == 2) return YTKACELocalized(@"Repeating video");
+    return YTKACELocalized(@"Repeat off");
 }
 
 // YouTube's autoplay switch: a short track with a round thumb holding a
@@ -1659,8 +1683,10 @@ static UIImage *YTKACEPlayerIcon(NSArray *names, NSString *symbol, CGFloat size)
     self.subtitleLabel.text = complete && total > 0.0
         ? [NSString stringWithFormat:@"%@ · %@", position, YTKACEMediaDurationText(total)]
         : position;
-    self.repeatButton.tintColor = self.session.repeatEnabled
-        ? YTKACEProgressScrubberTint() : UIColor.whiteColor;
+    NSInteger mode = self.session.repeatMode;
+    [self.repeatButton setImage:YTKACERepeatIcon(mode, 17.0) forState:UIControlStateNormal];
+    self.repeatButton.tintColor = mode != 0 ? YTKACEProgressScrubberTint() : UIColor.whiteColor;
+    self.repeatButton.accessibilityValue = YTKACERepeatModeText(mode);
 }
 
 - (void)setNeedsHeaderRefresh {
@@ -1677,12 +1703,11 @@ static UIImage *YTKACEPlayerIcon(NSArray *names, NSString *symbol, CGFloat size)
 }
 
 - (void)close {
-    YTKACEDownloadLog(@"queue", @"close tapped");
     if (self.closeHandler != nil) self.closeHandler();
 }
 
 - (void)toggleRepeat {
-    self.session.repeatEnabled = !self.session.repeatEnabled;
+    [self.session cycleRepeatMode];
     [self refreshHeader];
 }
 
@@ -1739,9 +1764,10 @@ static UIImage *YTKACEPlayerIcon(NSArray *names, NSString *symbol, CGFloat size)
 
 - (void)styleCell:(YTKACEVideoQueueCell *)cell {
     BOOL current = [cell.URL isEqual:self.session.currentURL];
-    cell.contentView.backgroundColor = current
-        ? [UIColor colorWithWhite:1.0 alpha:0.1] : UIColor.clearColor;
-    cell.backgroundColor = cell.contentView.backgroundColor;
+    // Only the cell is tinted: tinting its content view too doubles the
+    // colour everywhere except the drag handle.
+    cell.contentView.backgroundColor = UIColor.clearColor;
+    cell.backgroundColor = current ? [UIColor colorWithWhite:1.0 alpha:0.1] : UIColor.clearColor;
 }
 
 - (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section {
@@ -2424,7 +2450,6 @@ static BOOL YTKACECanForceOrientation(void) {
 }
 
 - (void)autoplaySwitched {
-    YTKACEDownloadLog(@"queue", @"autoplay %d", self.autoplaySwitch.on);
     self.session.autoplayEnabled = self.autoplaySwitch.on;
     [self showHUD:self.session.autoplayEnabled
         ? YTKACELocalized(@"Autoplay is on") : YTKACELocalized(@"Autoplay is off")];
@@ -2433,8 +2458,6 @@ static BOOL YTKACECanForceOrientation(void) {
 }
 
 - (void)toggleQueue {
-    YTKACEDownloadLog(@"queue", @"toggle open=%d items=%lu", self.queuePanel != nil,
-        (unsigned long)self.session.playlist.count);
     if (self.queuePanel != nil) {
         [self closeQueue];
         return;
@@ -2553,8 +2576,13 @@ static BOOL YTKACECanForceOrientation(void) {
     [self.slider setSegments:self.session.sponsorSegments duration:duration];
     NSString *playSymbol = self.session.player.rate == 0.0f ? @"play.fill" : @"pause.fill";
     [self setSymbol:playSymbol size:40.0 forButton:self.playButton];
-    self.repeatButton.tintColor = self.session.repeatEnabled
-        ? UIColor.systemRedColor : UIColor.whiteColor;
+    NSInteger repeatMode = self.session.repeatMode;
+    if (self.repeatButton.tag != repeatMode + 1) {
+        self.repeatButton.tag = repeatMode + 1;
+        [self.repeatButton setImage:YTKACERepeatIcon(repeatMode, 18.0) forState:UIControlStateNormal];
+    }
+    self.repeatButton.tintColor = repeatMode != 0 ? YTKACEProgressScrubberTint() : UIColor.whiteColor;
+    self.repeatButton.accessibilityValue = YTKACERepeatModeText(repeatMode);
     self.pipButton.tintColor = [YTKACELibraryPiP sharedPiP].automatic
         ? UIColor.systemRedColor : UIColor.whiteColor;
     self.captionButton.hidden = self.captionChoices.count <= 1;
@@ -2696,7 +2724,8 @@ static BOOL YTKACECanForceOrientation(void) {
 }
 
 - (void)toggleRepeat {
-    self.session.repeatEnabled = !self.session.repeatEnabled;
+    [self.session cycleRepeatMode];
+    [self showHUD:YTKACERepeatModeText(self.session.repeatMode)];
     [self refreshControls];
     [self scheduleControlsHide];
 }

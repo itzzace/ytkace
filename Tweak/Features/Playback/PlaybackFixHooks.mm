@@ -231,11 +231,11 @@ static void YTKACEErrorShowMessage(UIView *receiver, SEL selector, id message,
     ((void (*)(id, SEL, id, BOOL, BOOL, BOOL))OriginalErrorShowMessage)(
         receiver, selector, message, allowRetry, showRetry, background);
     YTKACEErrorInfo *info = objc_getAssociatedObject(receiver, YTKACEErrorInfoKey);
+    // The reason is only shown when the player itself just failed; the hint
+    // shows on every error screen, since errors YouTube offers no retry for
+    // (and ones from the server response, with no player error) are often
+    // fixed by HLS too.
     const BOOL fresh = YTKACEErrorTime != 0 && CFAbsoluteTimeGetCurrent() - YTKACEErrorTime < 10.0;
-    if (!allowRetry || !fresh) {
-        info.detail.hidden = YES;
-        return;
-    }
     if (info == nil) {
         info = [YTKACEErrorInfo new];
         UILabel *detail = [UILabel new];
@@ -248,7 +248,7 @@ static void YTKACEErrorShowMessage(UIView *receiver, SEL selector, id message,
         [receiver addSubview:detail];
         objc_setAssociatedObject(receiver, YTKACEErrorInfoKey, info, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     }
-    info.detail.text = YTKACEErrorReason.length != 0
+    info.detail.text = fresh && YTKACEErrorReason.length != 0
         ? [NSString stringWithFormat:@"%@\n%@", YTKACEErrorReason, YTKACEErrorHint()] : YTKACEErrorHint();
     info.detail.hidden = NO;
     [receiver setNeedsLayout];

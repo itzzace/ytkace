@@ -26,6 +26,8 @@ NSString * _Nullable YTKACELastVideoID(void);
 void YTKACEInstallGlobalDownloadMiniPlayer(void);
 void YTKACEInstallOLEDHooks(void);
 void YTKACEInstallStartupHooks(void);
+void YTKACEInstallFontHooks(void);
+void YTKACEInstallCommentGIFHooks(void);
 void YTKACEInstallPremiumLogoHooks(void);
 void YTKACEInstallBackgroundPlaybackHooks(void);
 void YTKACEInstallPiPHooks(void);

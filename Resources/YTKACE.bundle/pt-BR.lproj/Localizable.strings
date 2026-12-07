@@ -1208,3 +1208,10 @@
 "Removed from %@" = "Removido de %@";
 "Add to playlist" = "Adicionar à playlist";
 "Added" = "Adicionado";
+"Already downloaded" = "Já baixado";
+"Repeat off" = "Repetir desativado";
+"Repeating queue" = "Repetindo a fila";
+"Repeating video" = "Repetindo o vídeo";
+"Remove Comment GIFs" = "Remover GIFs dos comentários";
+"Classic Font" = "Fonte clássica";
+"Turns off YouTube's new title font." = "Desativa a nova fonte de títulos do YouTube.";

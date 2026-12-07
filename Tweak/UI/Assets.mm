@@ -1,6 +1,7 @@
 #import "Assets.h"
 
 #import <dlfcn.h>
+#import <objc/message.h>
 
 static NSString *YTKACELoadedImagePath(void) {
     Dl_info image;
@@ -75,6 +76,19 @@ UIImage *YTKACEYouTubeImage(NSArray<NSString *> *names, NSString *fallbackSymbol
         if (image != nil) return image;
     }
     return fallbackSymbol.length == 0 ? nil : [UIImage systemImageNamed:fallbackSymbol];
+}
+
+UIImage *YTKACEYouTubeIconImage(NSInteger iconType) {
+    if (iconType <= 0) return nil;
+    Class iconClass = NSClassFromString(@"YTIIcon");
+    SEL setType = NSSelectorFromString(@"setIconType:");
+    SEL render = NSSelectorFromString(@"iconImageWithColor:");
+    id icon = [iconClass new];
+    if (![icon respondsToSelector:setType] || ![icon respondsToSelector:render]) return nil;
+    ((void (*)(id, SEL, int))objc_msgSend)(icon, setType, (int)iconType);
+    UIImage *image = ((id (*)(id, SEL, id))objc_msgSend)(icon, render, UIColor.whiteColor);
+    if (![image isKindOfClass:UIImage.class] || image.size.width <= 0.0) return nil;
+    return [image imageWithRenderingMode:UIImageRenderingModeAlwaysTemplate];
 }
 
 UIImage *YTKACEGearImage(void) {

@@ -130,6 +130,10 @@ static void YTKACEOpenLinkURL(NSURL *URL, UIView *view) {
     }
 }
 
+void YTKACEOpenYouTubeLink(NSURL *URL, UIView *view) {
+    if (URL != nil) YTKACEOpenLinkURL(URL, view);
+}
+
 static void YTKACEOpenLinkAskForLink(UIView *view) {
     UIViewController *controller = YTKACEOpenLinkController(view);
     while (controller.presentedViewController != nil) controller = controller.presentedViewController;

@@ -29,7 +29,11 @@ extern NSNotificationName const YTKACELibraryFullPlayerWillHideNotification;
 // Name shown over the queue, e.g. the playlist being played.
 @property(nonatomic, copy, nullable) NSString *queueTitle;
 @property(nonatomic, assign) BOOL gesturesEnabled;
+// Repeating one item; kept for older callers, same as repeatMode == 2.
 @property(nonatomic, assign) BOOL repeatEnabled;
+// 0 off, 1 repeat the queue, 2 repeat the current item.
+@property(nonatomic, assign) NSInteger repeatMode;
+- (void)cycleRepeatMode;
 @property(nonatomic, assign) BOOL pauseAtEnd;
 @property(nonatomic, assign) float playbackRate;
 @property(nonatomic, copy, readonly) NSArray<NSDictionary<NSString *, id> *> *sponsorSegments;

@@ -69,6 +69,38 @@ body:
     validations:
       required: true
 
+  - type: dropdown
+    id: install-tool
+    attributes:
+      label: Install / Signing Tool
+      description: The app you used to install or sign the IPA.
+      options:
+        - Sideloadly
+        - AltStore
+        - SideStore
+        - Feather
+        - ESign
+        - KSign
+        - LiveContainer
+        - None (TrollStore or jailbreak)
+        - Other
+    validations:
+      required: true
+
+  - type: dropdown
+    id: certificate
+    attributes:
+      label: Signing Certificate
+      description: The type of certificate the IPA was signed with.
+      options:
+        - Free Apple ID
+        - Paid developer account
+        - Distribution / enterprise certificate
+        - Not signed (TrollStore or jailbreak)
+        - Not sure
+    validations:
+      required: true
+
   - type: input
     id: ytkace-version
     attributes:

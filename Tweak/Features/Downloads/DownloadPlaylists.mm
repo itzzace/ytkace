@@ -170,10 +170,25 @@ void YTKACEDeleteDownloadedFile(NSURL *URL) {
     return playlist;
 }
 
+- (NSString *)keyForVideoID:(NSString *)videoID audioOnly:(BOOL)audioOnly {
+    return audioOnly ? [videoID stringByAppendingString:@"#audio"] : videoID;
+}
+
+- (NSURL *)URLForKey:(NSString *)key library:(NSDictionary<NSString *, NSURL *> *)library {
+    NSURL *URL = library[key];
+    if (URL != nil || [key hasPrefix:@"file:"]) return URL;
+    // Playlists saved before audio copies had their own key.
+    if ([key hasSuffix:@"#audio"]) return library[[key substringToIndex:key.length - 6]];
+    return library[[key stringByAppendingString:@"#audio"]];
+}
+
 - (void)recordDownloadOfPlaylist:(NSString *)groupID
                            title:(NSString *)title
-                        videoIDs:(NSArray<NSString *> *)videoIDs {
+                        videoIDs:(NSArray<NSString *> *)videoIDs
+                       audioOnly:(BOOL)audioOnly {
     if (groupID.length == 0 || videoIDs.count == 0) return;
+    // Audio-only and video downloads of one playlist are separate groups.
+    if (audioOnly) groupID = [groupID stringByAppendingString:@"#audio"];
     YTKACEDownloadPlaylist *playlist = nil;
     for (YTKACEDownloadPlaylist *candidate in self.storage) {
         if (candidate.downloaded && [candidate.youtubeID isEqualToString:groupID]) {
@@ -192,9 +207,9 @@ void YTKACEDeleteDownloadedFile(NSURL *URL) {
     playlist.title = title.length != 0 ? title : playlist.title;
     playlist.created = NSDate.date;
     for (NSString *videoID in videoIDs) {
-        if (videoID.length != 0 && ![playlist.items containsObject:videoID]) {
-            [playlist.items addObject:videoID];
-        }
+        if (videoID.length == 0) continue;
+        NSString *key = [self keyForVideoID:videoID audioOnly:audioOnly];
+        if (![playlist.items containsObject:key]) [playlist.items addObject:key];
     }
     YTKACEDownloadLog(@"playlist", @"group %@ items=%lu", groupID,
         (unsigned long)playlist.items.count);
@@ -256,7 +271,10 @@ void YTKACEDeleteDownloadedFile(NSURL *URL) {
 
 - (NSString *)keyForURL:(NSURL *)URL {
     NSString *videoID = YTKACEStoredVideoID(URL);
-    if (videoID.length != 0) return videoID;
+    if (videoID.length != 0) {
+        return [self keyForVideoID:videoID
+                         audioOnly:[URL.path containsString:@"/Downloads/Audio/"]];
+    }
     return [@"file:" stringByAppendingString:[self relativePathForURL:URL]];
 }
 
@@ -281,11 +299,7 @@ void YTKACEDeleteDownloadedFile(NSURL *URL) {
     NSMutableDictionary<NSString *, NSURL *> *library = [NSMutableDictionary dictionary];
     for (NSURL *URL in YTKACEDownloadedMediaFiles(@[@"Video", @"Audio", @"Shorts"])) {
         NSString *key = [self keyForURL:URL];
-        NSURL *existing = library[key];
-        // A video saved twice (video and audio) keeps the video copy.
-        if (existing == nil || [existing.path containsString:@"/Downloads/Audio/"]) {
-            library[key] = URL;
-        }
+        if (library[key] == nil) library[key] = URL;
     }
     return library;
 }
@@ -294,8 +308,8 @@ void YTKACEDeleteDownloadedFile(NSURL *URL) {
                                       library:(NSDictionary<NSString *, NSURL *> *)library {
     NSMutableArray<NSURL *> *URLs = [NSMutableArray array];
     for (NSString *key in playlist.items) {
-        NSURL *URL = library[key];
-        if (URL != nil) [URLs addObject:URL];
+        NSURL *URL = [self URLForKey:key library:library];
+        if (URL != nil && ![URLs containsObject:URL]) [URLs addObject:URL];
     }
     return URLs;
 }

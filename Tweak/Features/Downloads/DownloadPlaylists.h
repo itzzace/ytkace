@@ -26,7 +26,11 @@ NS_ASSUME_NONNULL_BEGIN
 // new videos to the existing group.
 - (void)recordDownloadOfPlaylist:(NSString *)groupID
                            title:(NSString *)title
-                        videoIDs:(NSArray<NSString *> *)videoIDs;
+                        videoIDs:(NSArray<NSString *> *)videoIDs
+                       audioOnly:(BOOL)audioOnly;
+// The key an item of a playlist download gets (audio copies are kept apart).
+- (NSString *)keyForVideoID:(NSString *)videoID audioOnly:(BOOL)audioOnly;
+- (nullable NSURL *)URLForKey:(NSString *)key library:(NSDictionary<NSString *, NSURL *> *)library;
 - (void)renamePlaylist:(YTKACEDownloadPlaylist *)playlist title:(NSString *)title;
 - (void)deletePlaylist:(YTKACEDownloadPlaylist *)playlist;
 - (void)addKeys:(NSArray<NSString *> *)keys toPlaylist:(YTKACEDownloadPlaylist *)playlist;

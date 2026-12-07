@@ -3,6 +3,7 @@
 #import "../../Runtime/Localization.h"
 #import "../../Runtime/Preferences.h"
 #import "../../UI/Notice.h"
+#import "../../UI/Assets.h"
 #import "DownloadCoordinator.h"
 #import "DownloadPlaylists.h"
 #import "DownloadLog.h"
@@ -333,6 +334,9 @@ static void YTKACERunPlaylistQueue(NSArray<NSDictionary *> *queue,
             [YTKACEDownloadCoordinator.sharedCoordinator
                 flushBatchSharingFromView:nil];
         });
+        dispatch_async(dispatch_get_main_queue(), ^{
+            [YTKACEDownloadCoordinator.sharedCoordinator endBatchCaptions];
+        });
         return;
     }
     NSDictionary *item = queue[index];
@@ -364,14 +368,33 @@ static void YTKACEStartPlaylistDownload(NSArray<NSDictionary *> *items,
                                         BOOL audioOnly,
                                         UIView *source,
                                         NSDictionary *group) {
-    NSMutableArray<NSDictionary *> *queue = [NSMutableArray array];
+    NSMutableArray<NSDictionary *> *picked = [NSMutableArray array];
     for (NSDictionary *item in items) {
         if (selection == nil || [selection containsObject:item[@"videoId"]]) {
-            [queue addObject:item];
+            [picked addObject:item];
         }
     }
-    if (queue.count == 0) {
+    if (picked.count == 0) {
         YTKACEShowNotice(YTKACELocalized(@"No videos selected"));
+        return;
+    }
+    // Downloading a playlist again only fetches what isn't saved yet in
+    // this format.
+    YTKACEDownloadPlaylistStore *store = YTKACEDownloadPlaylistStore.sharedStore;
+    NSDictionary<NSString *, NSURL *> *library = [store libraryFilesByKey];
+    NSMutableArray<NSDictionary *> *queue = [NSMutableArray array];
+    for (NSDictionary *item in picked) {
+        NSString *key = [store keyForVideoID:item[@"videoId"] audioOnly:audioOnly];
+        if (library[key] == nil) [queue addObject:item];
+    }
+    YTKACEDownloadLog(@"playlist", @"picked=%lu already saved=%lu",
+        (unsigned long)picked.count, (unsigned long)(picked.count - queue.count));
+    if (queue.count == 0) {
+        if ([group[@"id"] length] != 0) {
+            [store recordDownloadOfPlaylist:group[@"id"] title:group[@"title"]
+                                   videoIDs:[picked valueForKey:@"videoId"] audioOnly:audioOnly];
+        }
+        YTKACEShowNotice(YTKACELocalized(@"Already downloaded"));
         return;
     }
     if (!YTKACEPlaybackTemplateReady()) {
@@ -393,11 +416,13 @@ static void YTKACEStartPlaylistDownload(NSArray<NSDictionary *> *items,
                 [YTKACEDownloadPlaylistStore.sharedStore
                     recordDownloadOfPlaylist:group[@"id"]
                                        title:group[@"title"]
-                                    videoIDs:[queue valueForKey:@"videoId"]];
+                                    videoIDs:[picked valueForKey:@"videoId"]
+                                   audioOnly:audioOnly];
             }
             if (sharesFile) {
                 [YTKACEDownloadCoordinator.sharedCoordinator beginBatchSharing];
             }
+            [YTKACEDownloadCoordinator.sharedCoordinator beginBatchCaptions];
             YTKACEWaitForIdleDownloads(0, ^{
                 YTKACERunPlaylistQueue(queue, 0, quality, audioOnly,
                                        savesToPhotos, sharesFile, 0, 0);
@@ -1077,6 +1102,36 @@ static void YTKACEBrowseAppear(UIViewController *receiver, SEL selector,
 
 static IMP OriginalSetRightBarButtonItems;
 
+static UIButton *YTKACEPlaylistButton;
+static UIView *YTKACEPlaylistButtonHost;
+
+// With top bar glass on, ours sits flush against YouTube's row and the row's
+// glass pill is stretched over it (GlassChrome), styled like YouTube's icons.
+static BOOL YTKACEPlaylistButtonGlass(void) {
+    return YTKACELiquidGlassAvailable() &&
+        YTKACEFeatureEnabled(@"YTKACE.Preference.Glass.TopBar");
+}
+
+static void YTKACEStylePlaylistButton(void) {
+    UIButton *button = YTKACEPlaylistButton;
+    button.configuration = nil;
+    // The glass may have hidden it behind its copy; it shows until the
+    // glass takes it in again.
+    button.alpha = 1.0;
+    button.userInteractionEnabled = YES;
+    YTKACEPlaylistButtonHost.userInteractionEnabled = YES;
+    if (YTKACEPlaylistButtonGlass()) {
+        UIImage *icon = YTKACEYouTubeIconImage(147) ?: YTKACEDownloadGlyphImage();
+        [button setImage:icon forState:UIControlStateNormal];
+        YTKACEPlaylistButtonHost.frame = CGRectMake(0.0, 0.0, 40.0, 40.0);
+        button.frame = YTKACEPlaylistButtonHost.bounds;
+        return;
+    }
+    [button setImage:YTKACEDownloadGlyphImage() forState:UIControlStateNormal];
+    YTKACEPlaylistButtonHost.frame = CGRectMake(0.0, 0.0, 32.0, 32.0);
+    button.frame = YTKACEPlaylistButtonHost.bounds;
+}
+
 static UIBarButtonItem *YTKACEPlaylistBarItem(void) {
     static UIBarButtonItem *item;
     static dispatch_once_t onceToken;
@@ -1086,13 +1141,16 @@ static UIBarButtonItem *YTKACEPlaylistBarItem(void) {
         button.accessibilityIdentifier = @"YTKACE Playlist Download";
         button.accessibilityLabel = YTKACELocalized(@"Download playlist");
         button.tintColor = UIColor.whiteColor;
-        button.frame = CGRectMake(0.0, 0.0, 32.0, 32.0);
-        [button setImage:YTKACEDownloadGlyphImage() forState:UIControlStateNormal];
         [button addTarget:YTKACEPlaylistButtonTarget.shared
                    action:@selector(tapped:)
          forControlEvents:UIControlEventTouchUpInside];
-        item = [[UIBarButtonItem alloc] initWithCustomView:button];
+        UIView *host = [UIView new];
+        [host addSubview:button];
+        YTKACEPlaylistButton = button;
+        YTKACEPlaylistButtonHost = host;
+        item = [[UIBarButtonItem alloc] initWithCustomView:host];
     });
+    YTKACEStylePlaylistButton();
     return item;
 }
 
@@ -1111,6 +1169,24 @@ static void YTKACESetRightBarButtonItems(UIView *receiver, SEL selector,
     if (OriginalSetRightBarButtonItems != NULL) {
         ((void (*)(id, SEL, id))OriginalSetRightBarButtonItems)(
             receiver, selector, result);
+    }
+    if (result != items && YTKACEPlaylistButtonGlass()) {
+        // The row's glass was sized before ours arrived; size it again.
+        __weak UIView *weakHeader = receiver;
+        dispatch_async(dispatch_get_main_queue(), ^{
+            UIView *header = weakHeader;
+            NSMutableArray<UIView *> *queue = header != nil ? [NSMutableArray arrayWithObject:header] : nil;
+            NSUInteger visited = 0;
+            while (queue.count != 0 && visited++ < 300) {
+                UIView *node = queue.firstObject;
+                [queue removeObjectAtIndex:0];
+                if ([NSStringFromClass(node.class) isEqualToString:@"YTRightNavigationButtons"]) {
+                    YTKACEApplyTopNavigationGlass(node);
+                    return;
+                }
+                [queue addObjectsFromArray:node.subviews];
+            }
+        });
     }
 }
 

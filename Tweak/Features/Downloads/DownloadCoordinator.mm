@@ -205,6 +205,11 @@ void YTKACESetShortsNewFullscreen(UIView *container, BOOL fullscreen) {
 @property(nonatomic, assign) BOOL pendingSavesToPhotos;
 @property(nonatomic, assign) BOOL pendingSharesFile;
 @property(nonatomic, assign) BOOL batchSharing;
+@property(nonatomic, assign) BOOL batchCaptions;
+@property(nonatomic, assign) BOOL batchCaptionDecided;
+@property(nonatomic, copy) NSString *batchCaptionLanguage;
+@property(nonatomic, strong) NSMutableArray<dispatch_block_t> *batchCaptionWaiting;
+@property(nonatomic, assign) BOOL batchCaptionEnding;
 @property(nonatomic, strong) NSMutableArray<NSURL *> *batchShareURLs;
 @property(nonatomic, copy, nullable) NSArray<YTKACEStreamOption *> *directOptions;
 @property(nonatomic, copy, nullable) NSString *directOptionsVideoID;
@@ -1607,6 +1612,37 @@ static YTKACEStreamOption *YTKACEPreferredAudio(NSArray<YTKACEStreamOption *> *o
     [self launchJob:job];
 }
 
+- (void)beginBatchCaptions {
+    self.batchCaptionEnding = NO;
+    self.batchCaptions = YES;
+    self.batchCaptionDecided = NO;
+    self.batchCaptionLanguage = nil;
+    self.batchCaptionWaiting = nil;
+}
+
+- (void)endBatchCaptions {
+    // Still waiting on the sheet: finish once it's answered.
+    if (self.batchCaptionWaiting != nil) {
+        self.batchCaptionEnding = YES;
+        return;
+    }
+    self.batchCaptions = NO;
+    self.batchCaptionDecided = NO;
+    self.batchCaptionLanguage = nil;
+    self.batchCaptionEnding = NO;
+}
+
+- (void)decideBatchCaptionLanguage:(NSString *)language {
+    self.batchCaptionDecided = YES;
+    self.batchCaptionLanguage = language;
+    NSArray<dispatch_block_t> *waiting = self.batchCaptionWaiting;
+    self.batchCaptionWaiting = nil;
+    YTKACEDownloadLog(@"subs", @"playlist captions language=%@ waiting=%lu",
+        language.length != 0 ? language : @"none", (unsigned long)waiting.count);
+    for (dispatch_block_t block in waiting) block();
+    if (self.batchCaptionEnding) [self endBatchCaptions];
+}
+
 - (void)chooseCaptionsForJob:(YTKACEDownloadJob *)job
                         then:(dispatch_block_t)handler {
     if (job.audioOnly ||
@@ -1616,6 +1652,54 @@ static YTKACEStreamOption *YTKACEPreferredAudio(NSArray<YTKACEStreamOption *> *o
     }
     NSArray<NSDictionary *> *choices =
         YTKACECaptionChoicesForResponse(job.playerResponse);
+    if (self.batchCaptions && choices.count > 1) {
+        if (self.batchCaptionDecided) {
+            NSString *language = self.batchCaptionLanguage;
+            for (NSDictionary *choice in choices) {
+                if (language.length != 0 && [choice[@"language"] isEqualToString:language]) {
+                    job.captionURL = choice[@"url"];
+                    job.captionLanguage = choice[@"language"];
+                    break;
+                }
+            }
+            handler();
+            return;
+        }
+        if (self.batchCaptionWaiting != nil) {
+            __weak YTKACEDownloadCoordinator *weakSelf = self;
+            [self.batchCaptionWaiting addObject:[^{
+                [weakSelf chooseCaptionsForJob:job then:handler];
+            } copy]];
+            return;
+        }
+        self.batchCaptionWaiting = [NSMutableArray array];
+        __weak YTKACEDownloadCoordinator *weakSelf = self;
+        NSMutableArray<NSDictionary *> *actions = [NSMutableArray array];
+        for (NSDictionary *choice in choices) {
+            [actions addObject:@{
+                @"title": choice[@"label"],
+                @"handler": ^{
+                    job.captionURL = choice[@"url"];
+                    job.captionLanguage = choice[@"language"];
+                    handler();
+                    [weakSelf decideBatchCaptionLanguage:choice[@"language"]];
+                }
+            }];
+        }
+        [actions addObject:@{
+            @"title": YTKACELocalized(@"No Subtitles"),
+            @"handler": ^{
+                handler();
+                [weakSelf decideBatchCaptionLanguage:nil];
+            }
+        }];
+        UIView *anchor = self.downloadSourceView ?: self.externalSourceView;
+        [self presentNativeSheetWithTitle:YTKACELocalized(@"Subtitles")
+                                 subtitle:YTKACELocalized(@"Choose a caption track")
+                               sourceView:[self sheetAnchorForView:anchor]
+                                  actions:actions];
+        return;
+    }
     if (choices.count == 0) {
         YTKACEDownloadLog(@"subs", @"no caption tracks for %@", job.videoID);
         handler();

@@ -144,6 +144,8 @@ void YTKACERegisterDefaults(void) {
         @"YTKACE.Preference.Posts.SaveImage": @YES,
         @"YTKACE.Preference.Downloads.SaveLocation": @0,
         @"YTKACE.Preference.Appearance.LaunchAnimationDisabled": @NO,
+        @"YTKACE.Preference.Appearance.ClassicFont": @NO,
+        @"YTKACE.Preference.Overlay.CommentGIFsHidden": @NO,
         @"YTKACE.Preference.Player.StartRate": @0,
         @"YTKACE.Preference.Player.CustomRate": @1.5,
         @"YTKACE.Preference.Playback.DoubleTapSeconds": @10.0,

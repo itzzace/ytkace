@@ -1,3 +1,4 @@
+#import "../Features/Interface/OpenLink.h"
 #import "YTKACEDownloadPlaylistController.h"
 #import "../Features/Downloads/DownloadPlaylists.h"
 #import "../Features/Downloads/DownloadLog.h"
@@ -423,8 +424,8 @@ static UIImage *YTKACEPlaylistSymbol(NSString *name, CGFloat size) {
     NSMutableArray<NSURL *> *URLs = [NSMutableArray array];
     long long bytes = 0;
     for (NSString *key in self.playlist.items) {
-        NSURL *URL = library[key];
-        if (URL == nil) continue;
+        NSURL *URL = [store URLForKey:key library:library];
+        if (URL == nil || [URLs containsObject:URL]) continue;
         [keys addObject:key];
         [URLs addObject:URL];
         NSNumber *size = nil;
@@ -522,9 +523,8 @@ static UIImage *YTKACEPlaylistSymbol(NSString *name, CGFloat size) {
                              @"icon": YTKACEPlaylistSymbol(@"play.rectangle", 17.0),
                              @"handler": ^{
             NSString *link = [NSString stringWithFormat:
-                @"youtube://www.youtube.com/playlist?list=%@", youtubeID];
-            [UIApplication.sharedApplication openURL:[NSURL URLWithString:link]
-                                             options:@{} completionHandler:nil];
+                @"https://www.youtube.com/playlist?list=%@", youtubeID];
+            YTKACEOpenYouTubeLink([NSURL URLWithString:link], weakSelf.view);
         }}];
     }
     [actions addObject:@{@"title": YTKACELocalized(@"Delete playlist"),
