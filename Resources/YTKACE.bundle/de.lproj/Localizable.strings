@@ -1104,6 +1104,8 @@ Lizenziert unter CC BY-NC-SA 4.0.";
 "Videos open in fullscreen." = "Videos öffnen im Vollbild.";
 "Auto Fullscreen Only When Open" = "Auto-Vollbild nur aufgeklappt";
 "On the iPhone Duo, keep videos upright while it's closed." = "Auf dem iPhone Duo Videos zugeklappt im Hochformat lassen.";
+"Fullscreen When Unfolded" = "Vollbild beim Aufklappen";
+"On the iPhone Duo, go fullscreen when it's opened." = "Auf dem iPhone Duo beim Aufklappen in den Vollbildmodus wechseln.";
 "Exit Fullscreen at End" = "Vollbild am Ende beenden";
 "Leave fullscreen when a video ends." = "Vollbild verlassen, wenn ein Video endet.";
 "Swipe to Seek" = "Wischen zum Spulen";

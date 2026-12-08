@@ -1104,6 +1104,8 @@ CC BY-NC-SA 4.0 라이선스가 적용됩니다.";
 "Videos open in fullscreen." = "동영상을 전체 화면으로 엽니다.";
 "Auto Fullscreen Only When Open" = "펼쳤을 때만 자동 전체 화면";
 "On the iPhone Duo, keep videos upright while it's closed." = "iPhone Duo를 접었을 때는 동영상을 세로로 유지합니다.";
+"Fullscreen When Unfolded" = "펼치면 전체 화면";
+"On the iPhone Duo, go fullscreen when it's opened." = "iPhone Duo를 펼치면 전체 화면으로 전환합니다.";
 "Exit Fullscreen at End" = "끝나면 전체 화면 종료";
 "Leave fullscreen when a video ends." = "동영상이 끝나면 전체 화면을 종료합니다.";
 "Swipe to Seek" = "스와이프로 탐색";

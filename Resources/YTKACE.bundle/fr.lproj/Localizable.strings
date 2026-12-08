@@ -1104,6 +1104,8 @@ Sous licence CC BY-NC-SA 4.0.";
 "Videos open in fullscreen." = "Les vidéos s'ouvrent en plein écran.";
 "Auto Fullscreen Only When Open" = "Plein écran auto seulement ouvert";
 "On the iPhone Duo, keep videos upright while it's closed." = "Sur l'iPhone Duo, garder les vidéos en portrait quand il est fermé.";
+"Fullscreen When Unfolded" = "Plein écran à l'ouverture";
+"On the iPhone Duo, go fullscreen when it's opened." = "Sur l'iPhone Duo, passe en plein écran à l'ouverture.";
 "Exit Fullscreen at End" = "Quitter le plein écran à la fin";
 "Leave fullscreen when a video ends." = "Quitte le plein écran à la fin d'une vidéo.";
 "Swipe to Seek" = "Balayer pour avancer";

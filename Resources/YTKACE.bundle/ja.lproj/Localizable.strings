@@ -1104,6 +1104,8 @@ CC BY-NC-SA 4.0 でライセンスされています。";
 "Videos open in fullscreen." = "動画を全画面で開きます。";
 "Auto Fullscreen Only When Open" = "開いているときだけ自動全画面";
 "On the iPhone Duo, keep videos upright while it's closed." = "iPhone Duo を閉じているときは動画を縦向きのままにします。";
+"Fullscreen When Unfolded" = "開いたら全画面";
+"On the iPhone Duo, go fullscreen when it's opened." = "iPhone Duo を開いたときに全画面にします。";
 "Exit Fullscreen at End" = "終了時に全画面を解除";
 "Leave fullscreen when a video ends." = "動画が終わったら全画面を解除します。";
 "Swipe to Seek" = "スワイプでシーク";
