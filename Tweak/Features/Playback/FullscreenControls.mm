@@ -10,6 +10,11 @@
 static NSString *const YTKACEAutoFullscreenKey = @"YTKACE.Preference.Player.AutoFullscreen";
 static NSString *const YTKACEExitFullscreenKey = @"YTKACE.Preference.Player.ExitFullscreenAtEnd";
 
+// Time to let the watch page finish opening or resizing before toggling fullscreen.
+static const NSTimeInterval YTKACEFullscreenSettleDelay = 0.6;
+// The Duo's outer screen is 466x678pt, the inner one 951x669pt.
+static const CGFloat YTKACEDuoClosedMaxSide = 800.0;
+
 static NSString *YTKACEFullscreenEnteredVideo;
 static NSString *YTKACEFullscreenExitedVideo;
 
@@ -162,15 +167,19 @@ static void YTKACEToggleFullscreen(id player, NSString *stage) {
     YTKACEDebugLog(@"fullscreen", @"%@ toggled on %@", stage, NSStringFromClass([target class]));
 }
 
-// iPhone Duo closed: the app runs on the small outer screen (466x678pt there,
-// 951x669 on the inner one). The option keeps videos upright on it.
+static BOOL YTKACEDuoWindowIsClosed(CGSize size) {
+    return MAX(size.width, size.height) < YTKACEDuoClosedMaxSide;
+}
+
+// iPhone Duo closed: the app runs on the small outer screen. The option keeps
+// videos upright on it.
 static BOOL YTKACEDuoClosed(id player) {
     if (!DUOIsDuo() || !YTKACEFeatureEnabled(@"YTKACE.Preference.Player.AutoFullscreenDuoOpenOnly")) return NO;
     UIWindow *window = [player isKindOfClass:UIView.class] ? ((UIView *)player).window : nil;
     if (window == nil && [player respondsToSelector:@selector(view)]) window = ((UIViewController *)player).view.window;
     if (window == nil) return NO;
     const CGSize size = window.bounds.size;
-    return MAX(size.width, size.height) < 800.0;
+    return YTKACEDuoWindowIsClosed(size);
 }
 
 void YTKACEFullscreenVideoActivated(id player) {
@@ -180,7 +189,7 @@ void YTKACEFullscreenVideoActivated(id player) {
     YTKACEFullscreenEnteredVideo = [videoID copy];
     __weak id weakPlayer = player;
     // wait for the watch page to finish opening
-    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.6 * NSEC_PER_SEC)),
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(YTKACEFullscreenSettleDelay * NSEC_PER_SEC)),
                    dispatch_get_main_queue(), ^{
         id strong = weakPlayer;
         id overlay = YTKACEMainOverlay(strong);
@@ -201,10 +210,6 @@ void YTKACEFullscreenVideoActivated(id player) {
 // Unfolding the Duo resizes the window from the outer screen to the inner one without
 // starting a video, so the check at activation never runs again. The player either
 // drops out of fullscreen or is left minimized; put it back into fullscreen.
-static BOOL YTKACEDuoWindowIsClosed(CGSize size) {
-    return MAX(size.width, size.height) < 800.0;
-}
-
 static void YTKACEWatchTransitionToSize(UIViewController *receiver, SEL selector, CGSize size,
                                         id<UIViewControllerTransitionCoordinator> coordinator) {
     UIWindow *window = receiver.viewIfLoaded.window;
@@ -222,7 +227,7 @@ static void YTKACEWatchTransitionToSize(UIViewController *receiver, SEL selector
     NSString *videoID = YTKACEFullscreenVideoID(player);
     __weak id weakPlayer = player;
     // wait for the resize to settle, since YouTube rebuilds the player for the new size
-    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.6 * NSEC_PER_SEC)),
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(YTKACEFullscreenSettleDelay * NSEC_PER_SEC)),
                    dispatch_get_main_queue(), ^{
         id strong = weakPlayer;
         id current = YTKACEMainOverlay(strong);
