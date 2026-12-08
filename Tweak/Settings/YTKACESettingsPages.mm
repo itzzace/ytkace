@@ -1477,7 +1477,8 @@ static NSArray *YTKACEFilterDeviceRows(NSArray *sections) {
             @"YTKACE.Preference.Tabs.DuoNativeBar",
             @"YTKACE.Preference.Player.DuoDeskSplit",
             @"YTKACE.Preference.Player.DuoStatusBarHidden",
-            @"YTKACE.Preference.Player.AutoFullscreenDuoOpenOnly"
+            @"YTKACE.Preference.Player.AutoFullscreenDuoOpenOnly",
+            @"YTKACE.Preference.Player.FullscreenOnUnfold"
         ]];
     }
     if (UIDevice.currentDevice.userInterfaceIdiom != UIUserInterfaceIdiomPhone) {
@@ -1809,6 +1810,9 @@ static NSDictionary *YTKACEPlayerDefinition(void) {
             YTKACEToggleDetail(@"Auto Fullscreen Only When Open",
                                @"On the iPhone Duo, keep videos upright while it's closed.",
                                @"YTKACE.Preference.Player.AutoFullscreenDuoOpenOnly"),
+            YTKACEToggleDetail(@"Fullscreen When Unfolded",
+                               @"On the iPhone Duo, go fullscreen when it's opened.",
+                               @"YTKACE.Preference.Player.FullscreenOnUnfold"),
             YTKACEPickerDetail(@"Charging Port in Fullscreen",
                                @"Keep landscape fullscreen on one side.",
                                YTKACEFullscreenOrientationKey,

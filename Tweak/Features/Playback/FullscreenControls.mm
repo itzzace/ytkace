@@ -18,6 +18,7 @@ static IMP OriginalWatchSupportedOrientations;
 static IMP OriginalLegacyUpdateOrientations;
 static IMP OriginalRequestFullscreenGeometry;
 static IMP OriginalCompleteFullscreenPresentation;
+static IMP OriginalWatchTransitionToSize;
 
 static UIInterfaceOrientation YTKACEPreferredFullscreenOrientation(void) {
     if (!YTKACEMasterEnabled()) return UIInterfaceOrientationUnknown;
@@ -197,6 +198,41 @@ void YTKACEFullscreenVideoActivated(id player) {
     });
 }
 
+// Unfolding the Duo resizes the window from the outer screen to the inner one without
+// starting a video, so the check at activation never runs again. The player either
+// drops out of fullscreen or is left minimized; put it back into fullscreen.
+static BOOL YTKACEDuoWindowIsClosed(CGSize size) {
+    return MAX(size.width, size.height) < 800.0;
+}
+
+static void YTKACEWatchTransitionToSize(UIViewController *receiver, SEL selector, CGSize size,
+                                        id<UIViewControllerTransitionCoordinator> coordinator) {
+    UIWindow *window = receiver.viewIfLoaded.window;
+    const BOOL unfolding = DUOIsDuo() && YTKACEFeatureEnabled(@"YTKACE.Preference.Player.FullscreenOnUnfold") &&
+        window != nil && YTKACEDuoWindowIsClosed(window.bounds.size) && !YTKACEDuoWindowIsClosed(size);
+    id player = unfolding ? YTKACESponsorActiveController() : nil;
+    id overlay = YTKACEMainOverlay(player);
+    // Only a video the viewer was watching: fullscreen, or open on the watch page (not the miniplayer).
+    const BOOL wasFullscreen = overlay != nil && YTKACEPlayerIsFullscreen(overlay);
+    const BOOL wasWatching = overlay != nil && (wasFullscreen || YTKACEPlayerOnScreen(player));
+
+    ((void (*)(id, SEL, CGSize, id))OriginalWatchTransitionToSize)(receiver, selector, size, coordinator);
+    if (!wasWatching) return;
+
+    NSString *videoID = YTKACEFullscreenVideoID(player);
+    __weak id weakPlayer = player;
+    // wait for the resize to settle, since YouTube rebuilds the player for the new size
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.6 * NSEC_PER_SEC)),
+                   dispatch_get_main_queue(), ^{
+        id strong = weakPlayer;
+        id current = YTKACEMainOverlay(strong);
+        if (current == nil || ![YTKACEFullscreenVideoID(strong) isEqualToString:videoID]) return;
+        if (YTKACEPlayerIsFullscreen(current)) return;
+        if (UIApplication.sharedApplication.applicationState != UIApplicationStateActive) return;
+        YTKACEToggleFullscreen(strong, @"unfold");
+    });
+}
+
 static BOOL YTKACELoopOn(void) {
     return YTKACEFeatureEnabled(YTKACELoopKey) &&
         [NSUserDefaults.standardUserDefaults boolForKey:@"defaultLoop_enabled"];
@@ -237,6 +273,10 @@ void YTKACEInstallFullscreenHooks(void) {
                                   (IMP)YTKACERequestFullscreenGeometry, &OriginalRequestFullscreenGeometry);
         YTKACEInstallInstanceHook(watchLayer, @"didCompleteFullscreenPresentAnimation",
                                   (IMP)YTKACECompleteFullscreenPresentation, &OriginalCompleteFullscreenPresentation);
+        if (DUOIsDuo()) {
+            YTKACEInstallInstanceHook(watchLayer, @"viewWillTransitionToSize:withTransitionCoordinator:",
+                                      (IMP)YTKACEWatchTransitionToSize, &OriginalWatchTransitionToSize);
+        }
     }
 
     static YTKACEFullscreenObserver *observer;
