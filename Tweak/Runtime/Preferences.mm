@@ -73,6 +73,7 @@ void YTKACERegisterDefaults(void) {
         @"YTKACE.Preference.Playback.BlockHeartbeat": @NO,
         @"YTKACE.Preference.Player.AutoFullscreen": @NO,
         @"YTKACE.Preference.Player.AutoFullscreenDuoOpenOnly": @NO,
+        @"YTKACE.Preference.Player.FullscreenOnUnfold": @NO,
         YTKACEFullscreenOrientationKey: @(YTKACEFullscreenOrientationNeither),
         @"YTKACE.Preference.Player.ExitFullscreenAtEnd": @NO,
         @"YTKACE.Preference.Player.NotchSafeVideo": @NO,
