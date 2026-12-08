@@ -1658,32 +1658,43 @@ static IMP OriginalDialogActionLayout;
 // Our rows are native sheet rows; YouTube's are drawn by its Elements code
 // with semibold white text closer to the icon. Match them.
 static void YTKACEDialogActionLayout(UIButton *receiver, SEL selector) {
+    // Changing the label below can lay the row out again; don't recurse.
+    static BOOL laying;
     ((void (*)(id, SEL))OriginalDialogActionLayout)(receiver, selector);
+    if (laying) return;
     UILabel *label = receiver.titleLabel;
     if (label.text.length == 0 || ![YTKACEMenuRowTitles containsObject:label.text]) return;
+    // The first pass runs before the row has a size; wait for a real one.
+    if (CGRectGetWidth(receiver.bounds) < 1.0) return;
+    laying = YES;
     label.font = [UIFont systemFontOfSize:16.0 weight:UIFontWeightSemibold];
     label.textColor = UIColor.labelColor;
     UIImageView *icon = receiver.imageView;
     if (icon.image != nil) {
         CGRect frame = label.frame;
         CGRect iconFrame = icon.frame;
-        if (receiver.effectiveUserInterfaceLayoutDirection == UIUserInterfaceLayoutDirectionRightToLeft) {
+        // Go by where the icon actually is, not the reported layout direction.
+        const BOOL iconOnRight = CGRectGetMidX(icon.frame) > CGRectGetWidth(receiver.bounds) / 2.0;
+        if (iconOnRight) {
             // Right-to-left: the icon is on the right, the text to its left.
             const CGFloat right = CGRectGetMaxX(icon.frame) - 36.0;
+            frame.origin.x = MIN(CGRectGetMinX(frame), 16.0);
             frame.size.width = MAX(0.0, right - CGRectGetMinX(frame));
             label.frame = frame;
-            label.textAlignment = NSTextAlignmentRight;
+            if (label.textAlignment != NSTextAlignmentRight) label.textAlignment = NSTextAlignmentRight;
             iconFrame.origin.x = CGRectGetMaxX(icon.frame) - 22.0 + (22.0 - CGRectGetWidth(iconFrame)) / 2.0;
         } else {
             const CGFloat x = CGRectGetMinX(icon.frame) + 36.0;
             frame.size.width += CGRectGetMinX(frame) - x;
             frame.origin.x = x;
             label.frame = frame;
+            if (label.textAlignment != NSTextAlignmentLeft) label.textAlignment = NSTextAlignmentLeft;
             iconFrame.origin.x = CGRectGetMinX(icon.frame) + (22.0 - CGRectGetWidth(iconFrame)) / 2.0;
         }
         icon.frame = iconFrame;
         icon.tintColor = UIColor.labelColor;
     }
+    laying = NO;
 }
 
 static void YTKACEAddMenuRows(id sheet, UIView *source) {
