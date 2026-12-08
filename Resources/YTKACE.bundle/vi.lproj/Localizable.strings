@@ -1104,6 +1104,8 @@ Cấp phép theo CC BY-NC-SA 4.0.";
 "Videos open in fullscreen." = "Video mở ở chế độ toàn màn hình.";
 "Auto Fullscreen Only When Open" = "Tự toàn màn hình chỉ khi mở";
 "On the iPhone Duo, keep videos upright while it's closed." = "Trên iPhone Duo, giữ video dọc khi máy đang gập.";
+"Fullscreen When Unfolded" = "Toàn màn hình khi mở";
+"On the iPhone Duo, go fullscreen when it's opened." = "Trên iPhone Duo, chuyển sang toàn màn hình khi mở.";
 "Exit Fullscreen at End" = "Thoát toàn màn hình khi kết thúc";
 "Leave fullscreen when a video ends." = "Thoát toàn màn hình khi video kết thúc.";
 "Swipe to Seek" = "Vuốt để tua";

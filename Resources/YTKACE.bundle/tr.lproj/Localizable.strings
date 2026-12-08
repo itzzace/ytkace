@@ -1104,6 +1104,8 @@ CC BY-NC-SA 4.0 ile lisanslanmıştır.";
 "Videos open in fullscreen." = "Videolar tam ekran açılır.";
 "Auto Fullscreen Only When Open" = "Otomatik tam ekran yalnızca açıkken";
 "On the iPhone Duo, keep videos upright while it's closed." = "iPhone Duo kapalıyken videoları dikey tut.";
+"Fullscreen When Unfolded" = "Açılınca tam ekran";
+"On the iPhone Duo, go fullscreen when it's opened." = "iPhone Duo açıldığında tam ekrana geçer.";
 "Exit Fullscreen at End" = "Sonda tam ekrandan çık";
 "Leave fullscreen when a video ends." = "Video bittiğinde tam ekrandan çıkar.";
 "Swipe to Seek" = "Kaydırarak sar";

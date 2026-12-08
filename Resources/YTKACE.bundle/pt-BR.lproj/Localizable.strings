@@ -1059,6 +1059,8 @@
 "Videos open in fullscreen." = "Os vídeos abrem em tela cheia.";
 "Auto Fullscreen Only When Open" = "Tela cheia só quando aberto";
 "On the iPhone Duo, keep videos upright while it's closed." = "No iPhone Duo, manter os vídeos na vertical quando fechado.";
+"Fullscreen When Unfolded" = "Tela cheia ao abrir";
+"On the iPhone Duo, go fullscreen when it's opened." = "No iPhone Duo, entra em tela cheia ao abrir.";
 "Exit Fullscreen at End" = "Sair da tela cheia no fim";
 "Leave fullscreen when a video ends." = "Sai da tela cheia quando um vídeo termina.";
 "Swipe to Seek" = "Deslizar para avançar";
