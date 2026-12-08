@@ -1122,6 +1122,8 @@ Licensed under CC BY-NC-SA 4.0.";
 "Videos open in fullscreen." = "Videos open in fullscreen.";
 "Auto Fullscreen Only When Open" = "Auto Fullscreen Only When Open";
 "On the iPhone Duo, keep videos upright while it's closed." = "On the iPhone Duo, keep videos upright while it's closed.";
+"Fullscreen When Unfolded" = "Fullscreen When Unfolded";
+"On the iPhone Duo, go fullscreen when it's opened." = "On the iPhone Duo, go fullscreen when it's opened.";
 "Exit Fullscreen at End" = "Exit Fullscreen at End";
 "Leave fullscreen when a video ends." = "Leave fullscreen when a video ends.";
 "Swipe to Seek" = "Swipe to Seek";
