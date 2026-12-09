@@ -61,6 +61,7 @@ void YTKACERegisterDefaults(void) {
         @"YTKACE.Preference.Player.DuoDeskSplit": @NO,
         @"YTKACE.Preference.Player.DuoStatusBarHidden": @NO,
         YTKACEOLEDKey: @NO,
+        @"YTKACE.Preference.App.ProMotion120Hz": @YES,
         YTKACEDownloadKey: @NO,
         YTKACEBackgroundPlaybackKey: @YES,
         YTKACEPiPKey: @NO,
