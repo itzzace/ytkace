@@ -74,12 +74,13 @@ jobs:
             -o "$FRAMEWORKS/YTKACE.dylib"
 
           # Build an app executable that depends on the dylib.
+          # Link using the explicit path because the file is named YTKACE.dylib,
+          # not the conventional libYTKACE.dylib.
           xcrun --sdk iphoneos clang \
             -target arm64-apple-ios17.0 \
             -isysroot "$SDK" \
             "$WORK/main.c" \
-            -L"$FRAMEWORKS" \
-            -lYTKACE \
+            "$FRAMEWORKS/YTKACE.dylib" \
             -Wl,-rpath,@executable_path/Frameworks \
             -o "$APP/Fixture"
 
@@ -155,7 +156,9 @@ jobs:
 
           # Confirm the app's entitlement survived signing.
           codesign -d --entitlements :- "$APP" \
-            > "$WORK/extracted-entitlements.plist" 2>/dev/null
+            > "$WORK/extracted-entitlements.plist"
+
+          test -s "$WORK/extracted-entitlements.plist"
 
           python3 - "$WORK/extracted-entitlements.plist" <<'PY'
           import plistlib
