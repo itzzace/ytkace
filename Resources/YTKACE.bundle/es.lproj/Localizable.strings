@@ -1244,3 +1244,5 @@ Licensed under CC BY-NC-SA 4.0." = "YTKACE usa datos de SponsorBlock.\nCon licen
 "Remove Comment GIFs" = "Quitar GIFs de comentarios";
 "Classic Font" = "Fuente clásica";
 "Turns off YouTube's new title font." = "Desactiva la nueva fuente de títulos de YouTube.";
+"Force 120Hz (ProMotion)" = "Forzar 120 Hz (ProMotion)";
+"Forces 120Hz ProMotion frame rates for animations and display links on supported devices." = "Fuerza la frecuencia ProMotion de 120 Hz para animaciones y pantalla en dispositivos compatibles.";

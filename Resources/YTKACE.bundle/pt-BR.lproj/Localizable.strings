@@ -1217,3 +1217,5 @@
 "Remove Comment GIFs" = "Remover GIFs dos comentários";
 "Classic Font" = "Fonte clássica";
 "Turns off YouTube's new title font." = "Desativa a nova fonte de títulos do YouTube.";
+"Force 120Hz (ProMotion)" = "Forçar 120 Hz (ProMotion)";
+"Forces 120Hz ProMotion frame rates for animations and display links on supported devices." = "Força a taxa de atualização ProMotion de 120 Hz para animações e exibição em dispositivos compatíveis.";

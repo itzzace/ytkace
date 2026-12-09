@@ -1262,3 +1262,5 @@ Sous licence CC BY-NC-SA 4.0.";
 "Remove Comment GIFs" = "Retirer les GIF des commentaires";
 "Classic Font" = "Police classique";
 "Turns off YouTube's new title font." = "Désactive la nouvelle police des titres de YouTube.";
+"Force 120Hz (ProMotion)" = "Forcer 120 Hz (ProMotion)";
+"Forces 120Hz ProMotion frame rates for animations and display links on supported devices." = "Force le rafraîchissement ProMotion à 120 Hz pour les animations et l’affichage sur les appareils compatibles.";

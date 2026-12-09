@@ -1262,3 +1262,5 @@ CC BY-NC-SA 4.0 라이선스가 적용됩니다.";
 "Remove Comment GIFs" = "댓글 GIF 제거";
 "Classic Font" = "클래식 글꼴";
 "Turns off YouTube's new title font." = "YouTube의 새 제목 글꼴을 끕니다.";
+"Force 120Hz (ProMotion)" = "120Hz 강제 적용 (ProMotion)";
+"Forces 120Hz ProMotion frame rates for animations and display links on supported devices." = "지원되는 기기에서 애니메이션 및 화면 주사율을 120Hz ProMotion으로 강제 적용합니다.";

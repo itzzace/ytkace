@@ -1262,3 +1262,5 @@ Licensed under CC BY-NC-SA 4.0." = "يستخدم YTKACE بيانات SponsorBloc
 "Remove Comment GIFs" = "إزالة صور GIF من التعليقات";
 "Classic Font" = "الخط الكلاسيكي";
 "Turns off YouTube's new title font." = "يوقف خط العناوين الجديد في YouTube.";
+"Force 120Hz (ProMotion)" = "فرض 120 هرتز (ProMotion)";
+"Forces 120Hz ProMotion frame rates for animations and display links on supported devices." = "يفرض معدل تحديث 120 هرتز (ProMotion) للرسوم المتحركة والعرض على الأجهزة المدعومة.";

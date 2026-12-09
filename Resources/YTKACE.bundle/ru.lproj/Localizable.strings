@@ -1262,3 +1262,5 @@ Licensed under CC BY-NC-SA 4.0." = "YTKACE использует данные Spo
 "Remove Comment GIFs" = "Убрать GIF из комментариев";
 "Classic Font" = "Классический шрифт";
 "Turns off YouTube's new title font." = "Отключает новый шрифт заголовков YouTube.";
+"Force 120Hz (ProMotion)" = "Принудительно 120 Гц (ProMotion)";
+"Forces 120Hz ProMotion frame rates for animations and display links on supported devices." = "Принудительно включает частоту ProMotion 120 Гц для анимаций и отрисовки на поддерживаемых устройствах.";

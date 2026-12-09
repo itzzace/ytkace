@@ -1262,3 +1262,5 @@ Licensed under CC BY-NC-SA 4.0." = "YTKACE 使用 SponsorBlock 資料。
 "Remove Comment GIFs" = "移除留言中的 GIF";
 "Classic Font" = "經典字體";
 "Turns off YouTube's new title font." = "關閉 YouTube 的新標題字體。";
+"Force 120Hz (ProMotion)" = "強制 120Hz (ProMotion)";
+"Forces 120Hz ProMotion frame rates for animations and display links on supported devices." = "在支援的裝置上為動畫與畫面更新強制啟用 120Hz ProMotion 幀率。";

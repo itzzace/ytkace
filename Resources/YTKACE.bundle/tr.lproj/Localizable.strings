@@ -1262,3 +1262,5 @@ CC BY-NC-SA 4.0 ile lisanslanmıştır.";
 "Remove Comment GIFs" = "Yorumlardaki GIF'leri kaldır";
 "Classic Font" = "Klasik yazı tipi";
 "Turns off YouTube's new title font." = "YouTube'un yeni başlık yazı tipini kapatır.";
+"Force 120Hz (ProMotion)" = "120 Hz Zorla (ProMotion)";
+"Forces 120Hz ProMotion frame rates for animations and display links on supported devices." = "Desteklenen cihazlarda animasyonlar ve ekran yenilemesi için 120 Hz ProMotion hızını zorlar.";

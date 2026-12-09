@@ -1217,3 +1217,5 @@
 "Remove Comment GIFs" = "Прибрати GIF з коментарів";
 "Classic Font" = "Класичний шрифт";
 "Turns off YouTube's new title font." = "Вимикає новий шрифт заголовків YouTube.";
+"Force 120Hz (ProMotion)" = "Примусово 120 Гц (ProMotion)";
+"Forces 120Hz ProMotion frame rates for animations and display links on supported devices." = "Примусово вмикає частоту ProMotion 120 Гц для анімацій і відображення на підтримуваних пристроях.";

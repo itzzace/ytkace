@@ -1279,3 +1279,5 @@ Licensed under CC BY-NC-SA 4.0.";
 "Remove Comment GIFs" = "Remove Comment GIFs";
 "Classic Font" = "Classic Font";
 "Turns off YouTube's new title font." = "Turns off YouTube's new title font.";
+"Force 120Hz (ProMotion)" = "Force 120Hz (ProMotion)";
+"Forces 120Hz ProMotion frame rates for animations and display links on supported devices." = "Forces 120Hz ProMotion frame rates for animations and display links on supported devices.";

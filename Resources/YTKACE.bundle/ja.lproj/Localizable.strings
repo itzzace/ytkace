@@ -1262,3 +1262,5 @@ CC BY-NC-SA 4.0 でライセンスされています。";
 "Remove Comment GIFs" = "コメントのGIFを削除";
 "Classic Font" = "クラシックフォント";
 "Turns off YouTube's new title font." = "YouTubeの新しいタイトルフォントをオフにします。";
+"Force 120Hz (ProMotion)" = "120Hz を強制 (ProMotion)";
+"Forces 120Hz ProMotion frame rates for animations and display links on supported devices." = "対応デバイスでアニメーションと画面更新の ProMotion 120Hz フレームレートを強制します。";
