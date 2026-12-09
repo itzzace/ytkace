@@ -1,0 +1,232 @@
+
+name: Validate pinned YTKACE components
+
+on:
+  push:
+    branches:
+      - copilot/xcode27-component-validation
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  build-components:
+    name: Build on Xcode 27.2
+    runs-on: xcode-27
+    timeout-minutes: 45
+
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+      YTKACE_SHA: a7417efaaea693acae42c12654f873e18c578a2c
+      THEOS_SHA: 958fea4f779943505b15b93c88bb4db8d97b346d
+
+    steps:
+      - name: Isolate build environment
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          mkdir -p "$RUNNER_TEMP/ytkace-home"
+          mkdir -p "$RUNNER_TEMP/ytkace-xdg"
+
+          printf 'HOME=%s\n' "$RUNNER_TEMP/ytkace-home" >> "$GITHUB_ENV"
+          printf 'XDG_CONFIG_HOME=%s\n' "$RUNNER_TEMP/ytkace-xdg" >> "$GITHUB_ENV"
+
+      - name: Assert runner and Xcode toolchain
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          [[ "$(uname -m)" == "arm64" ]]
+          [[ -x "$DEVELOPER_DIR/usr/bin/xcodebuild" ]]
+
+          xcode_version="$(xcodebuild -version)"
+          printf '%s\n' "$xcode_version"
+          [[ "$(printf '%s\n' "$xcode_version" | sed -n '1p')" == "Xcode 27.2" ]]
+          [[ "$(printf '%s\n' "$xcode_version" | sed -n '2p')" == "Build version 27B52" ]]
+
+          sdk_version="$(xcrun --sdk iphoneos --show-sdk-version)"
+          sdk_path="$(xcrun --sdk iphoneos --show-sdk-path)"
+          printf 'iOS SDK version: %s\niOS SDK path: %s\n' "$sdk_version" "$sdk_path"
+
+          [[ "$sdk_version" == "27.2" ]]
+          [[ "$sdk_path" == "$DEVELOPER_DIR/Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS27.2.sdk" ]]
+
+          xcrun --find clang
+          xcrun --find ld
+          xcrun clang --version
+          "$(xcrun --find ld)" -v
+          make --version
+
+      - name: Fetch pinned public sources and verify submodules
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          root="$RUNNER_TEMP/ytkace-component-validation"
+          [[ ! -e "$root" ]]
+          mkdir -p "$root"
+
+          ytkace="$root/YTKACE"
+          git init --quiet "$ytkace"
+          git -C "$ytkace" remote add origin https://github.com/itzzace/YTKACE.git
+          git -C "$ytkace" fetch --quiet --no-tags --depth=1 origin "$YTKACE_SHA"
+          git -C "$ytkace" checkout --quiet --detach FETCH_HEAD
+          [[ "$(git -C "$ytkace" rev-parse HEAD)" == "$YTKACE_SHA" ]]
+          printf 'YTKACE: %s\n' "$(git -C "$ytkace" rev-parse HEAD)"
+
+          theos="$root/theos"
+          git init --quiet "$theos"
+          git -C "$theos" remote add origin https://github.com/theos/theos.git
+          git -C "$theos" fetch --quiet --no-tags --depth=1 origin "$THEOS_SHA"
+          git -C "$theos" checkout --quiet --detach FETCH_HEAD
+          [[ "$(git -C "$theos" rev-parse HEAD)" == "$THEOS_SHA" ]]
+          printf 'Theos: %s\n' "$(git -C "$theos" rev-parse HEAD)"
+
+          [[ -f "$theos/.gitmodules" ]]
+          git -C "$theos" submodule sync --recursive
+          git -C "$theos" submodule update --init --recursive
+
+          submodule_status="$(git -C "$theos" submodule status --recursive)"
+          printf '%s\n' "$submodule_status"
+          [[ -n "$submodule_status" ]]
+
+          if printf '%s\n' "$submodule_status" | grep -Eq '^[-+U]'; then
+            echo 'Theos submodule is uninitialized or not at its pinned gitlink revision' >&2
+            exit 1
+          fi
+
+          if [[ -f "$ytkace/.gitmodules" ]]; then
+            git -C "$ytkace" submodule sync --recursive
+            git -C "$ytkace" submodule update --init --recursive
+
+            ytkace_submodules="$(git -C "$ytkace" submodule status --recursive)"
+            printf '%s\n' "$ytkace_submodules"
+
+            if printf '%s\n' "$ytkace_submodules" | grep -Eq '^[-+U]'; then
+              echo 'YTKACE submodule is uninitialized or not at its pinned gitlink revision' >&2
+              exit 1
+            fi
+          else
+            echo 'Pinned YTKACE revision has no .gitmodules file.'
+          fi
+
+      - name: Compile tweak without ldid
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          root="$RUNNER_TEMP/ytkace-component-validation"
+          export THEOS="$root/theos"
+          export THEOS_PLATFORM_SDK_ROOT="$DEVELOPER_DIR"
+
+          for archive in \
+            Vendor/FFmpeg/lib/libavformat.a \
+            Vendor/FFmpeg/lib/libavcodec.a \
+            Vendor/FFmpeg/lib/libavutil.a \
+            Vendor/FFmpeg/lib/libswscale.a; do
+            [[ -f "$root/YTKACE/$archive" ]]
+          done
+
+          make -C "$root/YTKACE" \
+            -j"$(sysctl -n hw.ncpu)" \
+            all \
+            TARGET=iphone:clang:27.2:15.0 \
+            THEOS_PACKAGE_SCHEME=rootless \
+            TARGET_CODESIGN=: \
+            TARGET_CODESIGN_FLAGS=
+
+      - name: Compile Safari extension
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          root="$RUNNER_TEMP/ytkace-component-validation"
+
+          bash "$root/YTKACE/Scripts/build-safari-extension.sh" \
+            "$root/output" iphoneos
+
+      - name: Inspect outputs and fail closed
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          root="$RUNNER_TEMP/ytkace-component-validation"
+          dylib="$root/YTKACE/dist/YTKACE.dylib"
+          appex="$root/output/OpenInYTKACE.appex"
+          extension="$appex/OpenInYTKACE"
+          plist="$appex/Info.plist"
+
+          [[ -f "$dylib" ]]
+          [[ -f "$extension" ]]
+          [[ -f "$plist" ]]
+          plutil -lint "$plist"
+
+          check_macho() {
+            local binary="$1"
+            local build_info
+            local dependencies
+            local dependency
+
+            file "$binary"
+            [[ "$(lipo -archs "$binary")" == "arm64" ]]
+
+            build_info="$(xcrun vtool -show-build "$binary")"
+            printf '%s\n' "$build_info"
+
+            grep -Eq '^[[:space:]]*platform IOS$' <<<"$build_info"
+            grep -Eq '^[[:space:]]*minos 15\.0$' <<<"$build_info"
+            grep -Eq '^[[:space:]]*sdk 27\.2$' <<<"$build_info"
+
+            dependencies="$(otool -L "$binary")"
+            printf '%s\n' "$dependencies"
+
+            while IFS= read -r dependency; do
+              [[ -n "$dependency" ]] || continue
+
+              case "$dependency" in
+                /System/Library/*|/usr/lib/*|@rpath/YTKACE.dylib) ;;
+                *)
+                  printf 'Unexpected non-system dependency: %s\n' "$dependency" >&2
+                  return 1
+                  ;;
+              esac
+            done < <(sed '1d' <<<"$dependencies" | awk '{print $1}')
+
+            if otool -l "$binary" | grep -q 'cmd LC_CODE_SIGNATURE'; then
+              echo "Unexpected code signature: $binary" >&2
+              return 1
+            fi
+          }
+
+          check_macho "$dylib"
+          check_macho "$extension"
+
+          install_name="$(otool -D "$dylib" | tail -n 1)"
+          [[ "$install_name" == '@rpath/YTKACE.dylib' ]]
+          printf 'Install name: %s\n' "$install_name"
+
+          [[ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$plist")" == 'OpenInYTKACE' ]]
+          [[ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$plist")" == 'com.google.ios.youtube.OpenInYTKACE' ]]
+          [[ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$plist")" == '1.0' ]]
+          [[ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$plist")" == '1' ]]
+          [[ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleSupportedPlatforms:0' "$plist")" == 'iPhoneOS' ]]
+          [[ "$(/usr/libexec/PlistBuddy -c 'Print :MinimumOSVersion' "$plist")" == '15.0' ]]
+          [[ "$(/usr/libexec/PlistBuddy -c 'Print :NSExtension:NSExtensionPointIdentifier' "$plist")" == 'com.apple.Safari.web-extension' ]]
+          [[ "$(/usr/libexec/PlistBuddy -c 'Print :NSExtension:NSExtensionPrincipalClass' "$plist")" == 'SafariWebExtensionHandler' ]]
+
+          printf 'Safari extension metadata verified: %s\n' "$plist"
+
+          echo 'Output SHA-256:'
+          shasum -a 256 "$dylib" "$extension"
+
+          echo 'Output sizes:'
+          stat -f '%N: %z bytes' "$dylib" "$extension"
+
+          unexpected="$(find "$root" -type f \( -name '*.deb' -o -name '*.ipa' \) -print -quit)"
+          if [[ -n "$unexpected" ]]; then
+            printf 'Unexpected package/IPA output: %s\n' "$unexpected" >&2
+            exit 1
+          fi
+
+          echo 'Static inspection passed; no app signing, packaging, IPA handling, or artifact upload was performed.'
