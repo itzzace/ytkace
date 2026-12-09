@@ -19,7 +19,6 @@ static NSDictionary<NSString *, NSString *> *YTKACESABRNativeHeaders;
 static NSData *YTKACESABRNativeBody;
 static NSString *YTKACESABRCurrentVideoID;
 static NSMutableDictionary<NSString *, NSDictionary<NSString *, NSString *> *> *YTKACESABRHeadersByVideo;
-static NSMutableDictionary<NSString *, NSData *> *YTKACESABRBodiesByVideo;
 static NSMutableDictionary<NSData *, NSDictionary<NSString *, NSString *> *> *YTKACESABRHeadersByConfig;
 static NSMutableDictionary<NSData *, NSData *> *YTKACESABRBodiesByConfig;
 static NSString *YTKACEPBFieldSummary(NSData *data);
@@ -141,12 +140,6 @@ void YTKACESABRSetNativeRequest(NSURLRequest *request) {
     YTKACESABRSetNativeHeaders(request.allHTTPHeaderFields);
     @synchronized (YTKACESABRDownloader.class) {
         YTKACESABRNativeBody = [request.HTTPBody copy];
-        if (YTKACESABRCurrentVideoID.length != 0 && request.HTTPBody.length != 0) {
-            if (YTKACESABRBodiesByVideo == nil) {
-                YTKACESABRBodiesByVideo = [NSMutableDictionary dictionary];
-            }
-            YTKACESABRBodiesByVideo[YTKACESABRCurrentVideoID] = [request.HTTPBody copy];
-        }
         NSData *config = YTKACEPBDataField(request.HTTPBody, 5);
         NSData *seedBody = [request.HTTPBody copy];
         NSDictionary *seedHeaders = [YTKACESABRNativeHeaders copy];
@@ -168,24 +161,18 @@ void YTKACESABRSetNativeRequest(NSURLRequest *request) {
     }
 }
 
-static BOOL YTKACESABRHasExactNativeBody(NSString *videoID, NSData *config) {
+static BOOL YTKACESABRHasExactNativeBody(NSData *config) {
     @synchronized (YTKACESABRDownloader.class) {
-        if (config.length != 0 && YTKACESABRBodiesByConfig[config].length != 0) {
-            return YES;
-        }
-        if (videoID.length != 0 && YTKACESABRBodiesByVideo[videoID].length != 0) {
-            return YES;
-        }
-        return NO;
+        // Only the stream config ties a body to a video. Bodies filed by video ID
+        // can belong to whatever was playing when another video was resolved.
+        return config.length != 0 && YTKACESABRBodiesByConfig[config].length != 0;
     }
 }
 
-static NSData *YTKACESABRCurrentNativeBody(NSString *videoID, NSData *config) {
+static NSData *YTKACESABRCurrentNativeBody(NSData *config) {
     @synchronized (YTKACESABRDownloader.class) {
         NSData *matched = config.length != 0 ? YTKACESABRBodiesByConfig[config] : nil;
         if (matched.length != 0) return [matched copy];
-        NSData *byVideo = videoID.length != 0 ? YTKACESABRBodiesByVideo[videoID] : nil;
-        if (byVideo.length != 0) return [byVideo copy];
         return [YTKACESABRNativeBody copy];
     }
 }
@@ -814,9 +801,8 @@ NSUInteger YTKACEPurgeDownloadScratch(BOOL includeActive) {
     NSInteger resolution = MAX(self.video.option.height, 360);
     NSDictionary *standalone = YTKACESABRStandaloneFor(self.identifier);
     NSData *nativeBody = standalone ? nil
-        : YTKACESABRCurrentNativeBody(self.videoID, self.ustreamerConfig);
-    NSData *nativeState = !standalone && YTKACESABRHasExactNativeBody(self.videoID,
-                                                       self.ustreamerConfig)
+        : YTKACESABRCurrentNativeBody(self.ustreamerConfig);
+    NSData *nativeState = !standalone && YTKACESABRHasExactNativeBody(self.ustreamerConfig)
         ? YTKACEPBDataField(nativeBody, 1) : nil;
     NSMutableData *state = [NSMutableData data];
     if (nativeState.length != 0) {
@@ -924,7 +910,7 @@ NSUInteger YTKACEPurgeDownloadScratch(BOOL includeActive) {
         }
     }
     if (!self.usingTVClient &&
-        YTKACESABRCurrentNativeBody(self.videoID, self.ustreamerConfig).length == 0) {
+        YTKACESABRCurrentNativeBody(self.ustreamerConfig).length == 0) {
         if (self.preparationAttempts == 0) {
             YTKACEDownloadLog(self.identifier, @"waiting native video=%@", self.videoID);
         }
@@ -1684,6 +1670,25 @@ NSUInteger YTKACEPurgeDownloadScratch(BOOL includeActive) {
         BOOL trackStalled = self.audioStalledRequests >= 3 ||
             self.videoStalledRequests >= 3;
         BOOL endedEarly = terminalMarker && afterAudio + afterVideo <= before;
+        // When one track stops coming, restarts with the same request don't help;
+        // the TV client does, and it keeps what's already downloaded.
+        if (trackStalled && !self.usingTVClient && !self.triedTVClient) {
+            YTKACEDownloadLog(self.identifier,
+                @"track stalled audio=%lld video=%lld, trying tv client",
+                afterAudio, afterVideo);
+            self.audioStalledRequests = 0;
+            self.videoStalledRequests = 0;
+            __weak YTKACESABRSession *weakSelf = self;
+            [self switchToTVClient:@"one track stopped advancing" then:^(BOOL switched) {
+                YTKACESABRSession *strongSelf = weakSelf;
+                if (strongSelf == nil || strongSelf.finished) return;
+                if (switched) [strongSelf sendRequest];
+                else if (![strongSelf switchToSequentialFallback:@"one track stopped advancing"]) {
+                    [strongSelf sendRequest];
+                }
+            }];
+            return;
+        }
         if ((trackStalled || endedEarly) &&
             [self switchToSequentialFallback:trackStalled
                 ? @"one track stopped advancing" : @"combined stream ended early"]) {
