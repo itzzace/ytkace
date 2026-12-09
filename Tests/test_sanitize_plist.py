@@ -42,6 +42,8 @@ class SanitizePlistTests(unittest.TestCase):
         self.assertEqual(set(tablet), {"ExampleTablet", "YouTubeRed"})
         self.assertTrue(result["UIFileSharingEnabled"])
         self.assertTrue(result["LSSupportsOpeningDocumentsInPlace"])
+        self.assertTrue(result["CADisableMinimumFrameDurationOnPhone"])
+        self.assertTrue(result["CADisableMinimumFrameDuration"])
         self.assertIn("audio", result["UIBackgroundModes"])
 
     def test_preserves_background_modes(self):
