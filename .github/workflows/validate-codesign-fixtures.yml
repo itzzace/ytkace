@@ -1,0 +1,196 @@
+
+name: Synthetic Code Signing Validation
+
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  validate:
+    name: Validate Apple ad-hoc signing
+    runs-on: xcode-27
+    timeout-minutes: 15
+
+    env:
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+
+    steps:
+      - name: Verify Xcode toolchain
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          xcodebuild -version
+          SDK_VERSION="$(xcrun --sdk iphoneos --show-sdk-version)"
+          echo "iOS SDK: $SDK_VERSION"
+
+          [[ "$(xcodebuild -version | head -1)" == "Xcode 27.2" ]]
+          [[ "$SDK_VERSION" == "27.2" ]]
+
+      - name: Build and sign synthetic iOS fixture
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          WORK="$(mktemp -d "$RUNNER_TEMP/codesign-fixture.XXXXXX")"
+          trap 'rm -rf "$WORK"' EXIT
+
+          PAYLOAD="$WORK/Payload"
+          APP="$PAYLOAD/Fixture.app"
+          APPEX="$APP/PlugIns/FixtureExtension.appex"
+          FRAMEWORKS="$APP/Frameworks"
+          SDK="$(xcrun --sdk iphoneos --show-sdk-path)"
+
+          mkdir -p "$APPEX" "$FRAMEWORKS"
+
+          cat > "$WORK/ytkace.c" <<'EOF'
+          int ytkace_fixture(void) {
+              return 42;
+          }
+          EOF
+
+          cat > "$WORK/main.c" <<'EOF'
+          extern int ytkace_fixture(void);
+
+          int main(void) {
+              return ytkace_fixture() == 42 ? 0 : 1;
+          }
+          EOF
+
+          cat > "$WORK/extension.c" <<'EOF'
+          int main(void) {
+              return 0;
+          }
+          EOF
+
+          # Build a synthetic injected dylib.
+          xcrun --sdk iphoneos clang \
+            -target arm64-apple-ios17.0 \
+            -isysroot "$SDK" \
+            -dynamiclib \
+            -Wl,-install_name,@rpath/YTKACE.dylib \
+            "$WORK/ytkace.c" \
+            -o "$FRAMEWORKS/YTKACE.dylib"
+
+          # Build an app executable that depends on the dylib.
+          xcrun --sdk iphoneos clang \
+            -target arm64-apple-ios17.0 \
+            -isysroot "$SDK" \
+            "$WORK/main.c" \
+            -L"$FRAMEWORKS" \
+            -lYTKACE \
+            -Wl,-rpath,@executable_path/Frameworks \
+            -o "$APP/Fixture"
+
+          # Build a separate extension executable.
+          xcrun --sdk iphoneos clang \
+            -target arm64-apple-ios17.0 \
+            -isysroot "$SDK" \
+            -fapplication-extension \
+            "$WORK/extension.c" \
+            -o "$APPEX/FixtureExtension"
+
+          # Create minimal, synthetic bundle metadata and entitlements.
+          python3 - "$APP" "$APPEX" "$WORK" <<'PY'
+          import plistlib
+          import pathlib
+          import sys
+
+          app = pathlib.Path(sys.argv[1])
+          appex = pathlib.Path(sys.argv[2])
+          work = pathlib.Path(sys.argv[3])
+
+          def write_plist(path, data):
+              with path.open("wb") as handle:
+                  plistlib.dump(data, handle)
+
+          write_plist(app / "Info.plist", {
+              "CFBundleExecutable": "Fixture",
+              "CFBundleIdentifier": "com.example.fixture",
+              "CFBundleName": "Fixture",
+              "CFBundlePackageType": "APPL",
+              "CFBundleShortVersionString": "1.0",
+              "CFBundleVersion": "1",
+              "MinimumOSVersion": "17.0",
+          })
+
+          write_plist(appex / "Info.plist", {
+              "CFBundleExecutable": "FixtureExtension",
+              "CFBundleIdentifier": "com.example.fixture.extension",
+              "CFBundleName": "FixtureExtension",
+              "CFBundlePackageType": "XPC!",
+              "CFBundleVersion": "1",
+              "NSExtension": {
+                  "NSExtensionPointIdentifier": "com.apple.share-services",
+              },
+          })
+
+          write_plist(work / "app.entitlements.plist", {
+              "get-task-allow": True,
+          })
+          PY
+
+          # Sign nested code first, then the extension bundle, then the app.
+          # These are ad-hoc signatures, not installation signatures.
+          codesign --force --sign - --timestamp=none \
+            "$FRAMEWORKS/YTKACE.dylib"
+
+          codesign --force --sign - --timestamp=none \
+            "$APPEX"
+
+          codesign --force --sign - --timestamp=none \
+            --entitlements "$WORK/app.entitlements.plist" \
+            "$APP"
+
+          # Verify each nested code item independently.
+          codesign --verify --strict --verbose=2 \
+            "$FRAMEWORKS/YTKACE.dylib"
+
+          codesign --verify --strict --verbose=2 "$APPEX"
+          codesign --verify --strict --verbose=2 "$APP"
+
+          # Supplemental recursive verification; not used for signing.
+          codesign --verify --deep --strict --verbose=2 "$APP"
+
+          # Confirm the app's entitlement survived signing.
+          codesign -d --entitlements :- "$APP" \
+            > "$WORK/extracted-entitlements.plist" 2>/dev/null
+
+          python3 - "$WORK/extracted-entitlements.plist" <<'PY'
+          import plistlib
+          import sys
+
+          with open(sys.argv[1], "rb") as handle:
+              entitlements = plistlib.load(handle)
+
+          assert entitlements.get("get-task-allow") is True, entitlements
+          print("Entitlement preservation: PASS")
+          PY
+
+          # Confirm architecture and the injected dylib load path.
+          for binary in \
+            "$APP/Fixture" \
+            "$APPEX/FixtureExtension" \
+            "$FRAMEWORKS/YTKACE.dylib"
+          do
+            lipo -verify_arch arm64 "$binary"
+          done
+
+          otool -L "$APP/Fixture" | grep -Fq '@rpath/YTKACE.dylib'
+          otool -l "$APP/Fixture" | grep -Fq '@executable_path/Frameworks'
+
+          # Exercise ZIP packaging and extraction, then verify the signatures again.
+          ditto -c -k --sequesterRsrc --keepParent \
+            "$PAYLOAD" "$WORK/fixture.ipa"
+
+          mkdir -p "$WORK/roundtrip"
+          ditto -x -k "$WORK/fixture.ipa" "$WORK/roundtrip"
+
+          ROUNDTRIP_APP="$WORK/roundtrip/Payload/Fixture.app"
+          test -d "$ROUNDTRIP_APP"
+
+          codesign --verify --strict --verbose=2 "$ROUNDTRIP_APP"
+          codesign --verify --deep --strict --verbose=2 "$ROUNDTRIP_APP"
+
+          echo "Synthetic signing, entitlement, architecture, rpath, and ZIP round-trip checks: PASS"
