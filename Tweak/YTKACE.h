@@ -27,6 +27,7 @@ void YTKACEInstallGlobalDownloadMiniPlayer(void);
 void YTKACEInstallOLEDHooks(void);
 void YTKACEInstallStartupHooks(void);
 void YTKACEInstallFontHooks(void);
+void YTKACEInstallProMotionHooks(void);
 void YTKACEInstallCommentGIFHooks(void);
 void YTKACEInstallPremiumLogoHooks(void);
 void YTKACEInstallBackgroundPlaybackHooks(void);
