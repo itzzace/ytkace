@@ -8,6 +8,8 @@ import sys
 def enable_file_access(root: dict) -> None:
     root["UIFileSharingEnabled"] = True
     root["LSSupportsOpeningDocumentsInPlace"] = True
+    root["CADisableMinimumFrameDurationOnPhone"] = True
+    root["CADisableMinimumFrameDuration"] = True
     modes = root.get("UIBackgroundModes")
     if not isinstance(modes, list):
         modes = []
