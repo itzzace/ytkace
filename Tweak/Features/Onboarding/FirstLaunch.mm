@@ -2,6 +2,7 @@
 #import "../../UI/Notice.h"
 #import "../../Runtime/Localization.h"
 #import "../../Settings/YTKACERootOptionsController.h"
+#import "../../UI/Assets.h"
 
 #import <UIKit/UIKit.h>
 #import <UIKit/UIGestureRecognizerSubclass.h>
@@ -188,11 +189,13 @@ static UIViewController *YTKACEFirstLaunchPresenter(void) {
         [self showNotices];
         return;
     }
-    setup.viewControllers.firstObject.navigationItem.rightBarButtonItem =
-        [[UIBarButtonItem alloc] initWithTitle:YTKACELocalized(@"Done")
-                                         style:UIBarButtonItemStyleDone
-                                        target:self
-                                        action:@selector(closeSetup)];
+    UIBarButtonItem *done = [[UIBarButtonItem alloc] initWithTitle:YTKACELocalized(@"Done")
+                                                             style:UIBarButtonItemStyleDone
+                                                            target:self
+                                                            action:@selector(closeSetup)];
+    // Same red as the switches.
+    done.tintColor = YTKACEAccentColor();
+    setup.viewControllers.firstObject.navigationItem.rightBarButtonItem = done;
     setup.presentationController.delegate = self;
     self.setup = setup;
     [presenter presentViewController:setup animated:YES completion:nil];
