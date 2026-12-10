@@ -3,6 +3,8 @@
 NS_ASSUME_NONNULL_BEGIN
 
 FOUNDATION_EXPORT UIViewController *YTKACEMakeSettingsPage(NSString *pageID);
+// Clear table and rows, so whatever is behind the page shows through.
+FOUNDATION_EXPORT void YTKACESetSettingsPageClear(UIViewController *controller);
 FOUNDATION_EXPORT NSArray<NSDictionary *> *YTKACESettingsMenu(void);
 FOUNDATION_EXPORT UIViewController *YTKACEMakePlayerControlsController(void);
 FOUNDATION_EXPORT UIViewController *YTKACEMakeSponsorBlockController(void);

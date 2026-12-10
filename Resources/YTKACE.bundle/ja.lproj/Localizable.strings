@@ -492,7 +492,6 @@
 "OVERLAY" = "オーバーレイ";
 "OVERLAY CONTROLLER" = "オーバーレイのコントロール";
 "OVERLAY PLAYER" = "オーバーレイのプレーヤー";
-"Settings live in the YTKACE tab, behind the gear icon." = "設定は YTKACE タブの歯車アイコンから開けます。";
 "Original audio" = "元の音声";
 "PREVIOUS & NEXT BUTTONS" = "前へ/次へボタン";
 "PiP failed to start." = "PiP を開始できませんでした。";
@@ -576,7 +575,6 @@
 "The transfer ended early. Try once more, or drop to a lower quality." = "転送が途中で終了しました。もう一度試すか、画質を下げてください。";
 "This is not a YTKACE backup" = "YTKACE のバックアップではありません";
 "Title copied" = "タイトルをコピーしました";
-"To change these, open the YTKACE tab and use the gear icon above." = "変更するには、YTKACE タブを開いて上の歯車アイコンをタップしてください。";
 "Unknown" = "不明";
 "Unknown error" = "不明なエラー";
 "Unknown size" = "サイズ不明";
@@ -600,7 +598,6 @@
 "YTKACE Speed" = "YTKACE 速度";
 "YTKACE features" = "YTKACE の機能";
 "YTKACE follows your YouTube language." = "YTKACE は YouTube の言語設定に従います。";
-"YTKACE uses SponsorBlock data.\nLicensed under CC BY-NC-SA 4.0." = "YTKACE は SponsorBlock のデータを使用しています。\nCC BY-NC-SA 4.0 でライセンスされています。";
 "YTKACE\nClean-room implementation\nMIT licensed code\nBuilt by Epic" = "YTKACE\nクリーンルーム実装\nMIT ライセンスのコード\n開発：Epic";
 "YouTube Download" = "YouTube ダウンロード";
 "YouTube Video" = "YouTube 動画";
@@ -691,9 +688,6 @@ This requires a YouTube restart to take effect." = "✅ 再生の復帰機能は
 
 💡 注意：
 反映するには YouTube の再起動が必要です。";
-"YTKACE uses SponsorBlock data.
-Licensed under CC BY-NC-SA 4.0." = "YTKACE は SponsorBlock のデータを使用しています。
-CC BY-NC-SA 4.0 でライセンスされています。";
 "%@ downloaded, but its video and audio could not be merged. Try another %@ format.\n%@" = "%@ はダウンロードできましたが、動画と音声を結合できませんでした。別の %@ 形式をお試しください。\n%@";
 "VLC" = "VLC";
 "Shrink Tab Bar When Scrolling" = "スクロール時にタブバーを縮小";
@@ -1262,3 +1256,15 @@ CC BY-NC-SA 4.0 でライセンスされています。";
 "Remove Comment GIFs" = "コメントのGIFを削除";
 "Classic Font" = "クラシックフォント";
 "Turns off YouTube's new title font." = "YouTubeの新しいタイトルフォントをオフにします。";
+"Quick Setup" = "クイック設定";
+"Most features start off. Turn on what you want." = "ほとんどの機能はオフになっています。使いたいものをオンにしてください。";
+"Skip sponsored segments in videos." = "動画のスポンサー部分をスキップします。";
+"More Options" = "その他のオプション";
+"Show more settings that are often changed." = "よく変更される設定をさらに表示します。";
+"YouTube, your way." = "あなた好みの YouTube。";
+"Videos, audio, Shorts and playlists." = "動画、音声、ショート、再生リスト。";
+"Skip sponsors and other segments." = "スポンサーなどの区間をスキップ。";
+"Background play, PiP, speed and gestures." = "バックグラウンド再生、PiP、速度、ジェスチャー。";
+"Interface" = "インターフェース";
+"OLED mode, tabs and Liquid Glass." = "OLED モード、タブ、Liquid Glass。";
+"Find settings behind the gear in the YTKACE tab, or in YouTube Settings." = "設定は YTKACE タブの歯車、または YouTube の設定にあります。";
