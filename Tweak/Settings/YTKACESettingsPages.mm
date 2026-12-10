@@ -601,6 +601,8 @@ NSString *YTKACEPickerSummary(NSString *key,
                 sectionTitles:(NSArray<NSString *> *)sectionTitles;
 - (void)replaceSections:(NSArray<NSArray<NSDictionary *> *> *)sections
           sectionTitles:(NSArray<NSString *> *)sectionTitles;
+// A paragraph shown above the first row.
+@property(nonatomic, copy) NSString *intro;
 @end
 
 @implementation YTKACEOptionsController {
@@ -617,6 +619,8 @@ NSString *YTKACEPickerSummary(NSString *key,
     BOOL _restoreRunning;
     YTKACEButtonLayoutView *_layoutView;
     YTKACEActionBarLayoutView *_actionLayoutView;
+    UIView *_introView;
+    UILabel *_introLabel;
 }
 
 - (instancetype)initWithTitle:(NSString *)title
@@ -649,6 +653,38 @@ NSString *YTKACEPickerSummary(NSString *key,
     YTKACEApplyAppearance(self);
     self.tableView.backgroundColor = YTKACESettingsBackground();
     [self.tableView reloadData];
+}
+
+- (void)viewDidLayoutSubviews {
+    [super viewDidLayoutSubviews];
+    [self layoutIntro];
+}
+
+// A table header keeps the height it was given, so it's measured again
+// whenever the width changes.
+- (void)layoutIntro {
+    if (self.intro.length == 0) return;
+    const CGFloat width = CGRectGetWidth(self.tableView.bounds);
+    if (width <= 0.0) return;
+    if (_introView == nil) {
+        _introLabel = [UILabel new];
+        _introLabel.text = self.intro;
+        _introLabel.font = [UIFont systemFontOfSize:15.0];
+        _introLabel.textColor = UIColor.secondaryLabelColor;
+        _introLabel.numberOfLines = 0;
+        _introView = [UIView new];
+        [_introView addSubview:_introLabel];
+    }
+    const UIEdgeInsets margins = self.tableView.layoutMargins;
+    const CGFloat textWidth = MAX(0.0, width - margins.left - margins.right);
+    const CGFloat textHeight = ceil([_introLabel sizeThatFits:
+        CGSizeMake(textWidth, CGFLOAT_MAX)].height);
+    _introLabel.frame = CGRectMake(margins.left, 12.0, textWidth, textHeight);
+    const CGRect frame = CGRectMake(0.0, 0.0, width, textHeight + 16.0);
+    if (self.tableView.tableHeaderView == _introView &&
+        CGRectEqualToRect(_introView.frame, frame)) return;
+    _introView.frame = frame;
+    self.tableView.tableHeaderView = _introView;
 }
 
 - (NSInteger)numberOfSectionsInTableView:(UITableView *)tableView {
@@ -2474,6 +2510,34 @@ static NSDictionary *YTKACEGestureOptionsDefinition(void) {
          YTKACELocalized(@"DOUBLE TAP"), YTKACELocalized(@"SEEK")]);
 }
 
+// Rows of a page, picked by key, so Quick Setup shows each setting exactly as
+// its own page does. A row the device doesn't get is left out.
+static NSArray<NSDictionary *> *YTKACESetupRows(NSDictionary *page, NSArray<NSString *> *keys) {
+    NSMutableArray<NSDictionary *> *rows = [NSMutableArray array];
+    for (NSString *key in keys) {
+        for (NSArray<NSDictionary *> *section in page[@"sections"]) {
+            for (NSDictionary *row in section) {
+                if ([row[@"key"] isEqual:key]) [rows addObject:row];
+            }
+        }
+    }
+    return rows;
+}
+
+// The features people most often look for, on one page: switches only, so it
+// reads at a glance.
+static NSDictionary *YTKACESetupDefinition(void) {
+    NSMutableArray *rows = [NSMutableArray arrayWithObject:
+        // SponsorBlock's own row points at the categories below it.
+        YTKACEToggleDetail(@"SponsorBlock", @"Skip sponsored segments in videos.",
+                           YTKACESponsorBlockKey)];
+    [rows addObjectsFromArray:YTKACESetupRows(YTKACEWatchPageDefinition(),
+        @[@"YTKACE.Preference.ActionBar.ReturnDislike"])];
+    [rows addObjectsFromArray:YTKACESetupRows(YTKACEPlayerDefinition(),
+        @[@"YTKACE.Preference.Playback.YouThereDisabled"])];
+    return YTKACEPageDefinition(@"setup", @"Quick Setup", @[rows], @[@""]);
+}
+
 UIViewController *YTKACEMakeTabBarOptionsController(void) {
     return [YTKACETabEditorController new];
 }
@@ -2501,7 +2565,8 @@ NSArray<NSDictionary *> *YTKACESettingsMenu(void) {
         @{@"header": @"APP", @"rows": @[
             @{@"id": @"downloads", @"title": @"Downloads", @"detail": @"Download button, where to save, and storage", @"symbol": @"arrow.down.circle"},
             @{@"id": @"backup", @"title": @"Backup", @"detail": @"Back up and restore settings and downloads", @"symbol": @"arrow.clockwise.icloud"},
-            @{@"id": @"general", @"title": @"General", @"detail": @"Language, appearance, privacy, and prompts", @"symbol": @"gearshape"}
+            @{@"id": @"general", @"title": @"General", @"detail": @"Language, appearance, privacy, and prompts", @"symbol": @"gearshape"},
+            @{@"id": @"setup", @"title": @"Quick Setup", @"detail": @"The features most people turn on first", @"symbol": @"wand.and.stars"}
         ]}
     ];
 }
@@ -2525,6 +2590,13 @@ static NSDictionary *YTKACEDefinitionForPage(NSString *pageID) {
 
 UIViewController *YTKACEMakeSettingsPage(NSString *pageID) {
     if ([pageID isEqualToString:@"tabs"]) return YTKACEMakeTabBarOptionsController();
+    // Built here and not in YTKACEDefinitionForPage, so search doesn't list
+    // these rows a second time.
+    if ([pageID isEqualToString:@"setup"]) {
+        YTKACEOptionsController *setup = YTKACEPageFromDefinition(YTKACESetupDefinition());
+        setup.intro = YTKACELocalized(@"Most YTKACE features stay off until you turn them on. These are the ones people look for first.");
+        return setup;
+    }
     NSDictionary *definition = YTKACEDefinitionForPage(pageID);
     return definition != nil ? YTKACEPageFromDefinition(definition) : nil;
 }

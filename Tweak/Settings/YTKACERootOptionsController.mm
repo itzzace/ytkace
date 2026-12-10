@@ -717,3 +717,19 @@ UINavigationController *YTKACEMakeSettingsNavigationController(void) {
                              OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     return navigation;
 }
+
+UINavigationController *YTKACEMakeSetupNavigationController(void) {
+    UIViewController *setup = YTKACEMakeSettingsPage(@"setup");
+    if (setup == nil) return nil;
+    UINavigationController *navigation = [[UINavigationController alloc]
+        initWithRootViewController:setup];
+    objc_setAssociatedObject(navigation, YTKACEOwnedNavigationKey, @YES,
+                             OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    // A sheet over the app; half height is enough for the list on most phones.
+    navigation.modalPresentationStyle = UIModalPresentationPageSheet;
+    UISheetPresentationController *sheet = navigation.sheetPresentationController;
+    sheet.detents = @[UISheetPresentationControllerDetent.mediumDetent,
+                      UISheetPresentationControllerDetent.largeDetent];
+    sheet.prefersGrabberVisible = YES;
+    return navigation;
+}
