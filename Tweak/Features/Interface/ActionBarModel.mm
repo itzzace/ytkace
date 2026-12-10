@@ -189,6 +189,8 @@ NSString *YTKACERendererName(const std::string &renderer) {
     if (PBContains(renderer, "/remix")) return @"Remix";
     if (thanks) return @"Thanks";
     if (PBContains(renderer, "/hype")) return @"Hype";
+    // Live chat replay has a chat bubble too; keep it apart from Comments.
+    if (PBContains(renderer, "live_chat") || PBContains(renderer, "live-chat") || PBContains(renderer, "chat_replay")) return @"LiveChat";
     if (PBContains(renderer, "/text_bubble") || PBContains(renderer, "comment-item-section")) return @"Comments";
     if (PBContains(renderer, "/bookmark")) return @"Save";
     if (PBContains(renderer, "/download")) return @"Download";
@@ -650,12 +652,17 @@ bool YTKACERewriteBar(std::string &bar, NSArray<NSString *> *order, NSSet<NSStri
         if (item.name != nil && [hidden containsObject:item.name]) continue;
         shown.push_back(item);
     }
-    std::stable_sort(shown.begin(), shown.end(), [order](const YTKACEBarItem &left, const YTKACEBarItem &right) {
-        NSUInteger leftRank = left.name != nil ? [order indexOfObject:left.name] : NSNotFound;
-        NSUInteger rightRank = right.name != nil ? [order indexOfObject:right.name] : NSNotFound;
-        if (leftRank == NSNotFound) leftRank = order.count + left.position;
-        if (rightRank == NSNotFound) rightRank = order.count + right.position;
-        return leftRank < rightRank;
+    // Buttons the order doesn't name (e.g. live chat replay) keep YouTube's order among
+    // themselves and go just before ⋯, which YouTube keeps last.
+    const NSUInteger overflowRank = [order indexOfObject:@"Overflow"];
+    std::stable_sort(shown.begin(), shown.end(), [order, overflowRank](const YTKACEBarItem &left, const YTKACEBarItem &right) {
+        auto rank = [&](const YTKACEBarItem &item) -> double {
+            NSUInteger found = item.name != nil ? [order indexOfObject:item.name] : NSNotFound;
+            if (found != NSNotFound) return (double)found;
+            if (overflowRank != NSNotFound) return (double)overflowRank - 0.5 + (double)item.position / 100000.0;
+            return (double)order.count + (double)item.position;
+        };
+        return rank(left) < rank(right);
     });
 
     // Buttons the user put in ⋯ go into its menu, as ⋯'s own items: the
@@ -667,7 +674,7 @@ bool YTKACERewriteBar(std::string &bar, NSArray<NSString *> *order, NSSet<NSStri
         NSMutableSet<NSString *> *moved = [NSMutableSet set];
         for (const YTKACEBarItem &item : shown) {
             if (item.name != nil && [shape.menuNames containsObject:item.name] &&
-                [@[@"Like", @"Dislike", @"Comments", @"Save", @"Share", @"Ask"] containsObject:item.name]) {
+                [@[@"Like", @"Dislike", @"Comments", @"Save", @"Share", @"Ask", @"LiveChat"] containsObject:item.name]) {
                 if ([moved containsObject:item.name]) continue;
                 [moved addObject:item.name];
                 // YouTube's menu Like is a "N other people" pill, so Like gets a
@@ -814,12 +821,16 @@ bool YTKACERewriteChipBar(std::string &model, NSArray<NSString *> *order, NSSet<
         }
         YTKACENoteActionBarButtons(names);
         if (first == SIZE_MAX || (order.count == 0 && hidden.count == 0)) continue;
-        std::stable_sort(items.begin(), items.end(), [order](const YTKACEBarItem &left, const YTKACEBarItem &right) {
-            NSUInteger leftRank = left.name != nil ? [order indexOfObject:left.name] : NSNotFound;
-            NSUInteger rightRank = right.name != nil ? [order indexOfObject:right.name] : NSNotFound;
-            if (leftRank == NSNotFound) leftRank = order.count + left.position;
-            if (rightRank == NSNotFound) rightRank = order.count + right.position;
-            return leftRank < rightRank;
+        // As above: unnamed buttons go just before ⋯, not after it.
+        const NSUInteger overflowRank = [order indexOfObject:@"Overflow"];
+        std::stable_sort(items.begin(), items.end(), [order, overflowRank](const YTKACEBarItem &left, const YTKACEBarItem &right) {
+            auto rank = [&](const YTKACEBarItem &item) -> double {
+                NSUInteger found = item.name != nil ? [order indexOfObject:item.name] : NSNotFound;
+                if (found != NSNotFound) return (double)found;
+                if (overflowRank != NSNotFound) return (double)overflowRank - 0.5 + (double)item.position / 100000.0;
+                return (double)order.count + (double)item.position;
+            };
+            return rank(left) < rank(right);
         });
         std::vector<PBField> rebuilt;
         for (size_t index = 0; index < list.size(); index++) {
@@ -865,7 +876,7 @@ bool YTKACERewriteMessage(std::string &message, int depth, NSArray *order, NSSet
         } else if (field.number == YTKACEFullscreenBarModelField) {
             std::string bar = field.bytes;
             YTKACEBarShape shape = YTKACEFullscreenBarShape;
-            shape.menuItems = [NSSet setWithArray:@[@"Like", @"Dislike", @"Comments", @"Save", @"Share", @"Ask"]];
+            shape.menuItems = [NSSet setWithArray:@[@"Like", @"Dislike", @"Comments", @"Save", @"Share", @"Ask", @"LiveChat"]];
             shape.menuNames = YTKACECurrentBarPrefs.fullscreenMenu;
             if (YTKACERewriteBar(bar, YTKACECurrentBarPrefs.fullscreenOrder, YTKACECurrentBarPrefs.fullscreenHidden,
                                  shape)) {
@@ -1038,7 +1049,7 @@ static NSData *YTKACERewrittenResponse(NSData *data) {
     }
     NSArray *fullscreenOrder = YTKACEPreferenceObject(@"YTKACE.Preference.Fullscreen.Order");
     NSMutableSet *fullscreenHidden = [NSMutableSet set];
-    for (NSString *name in @[@"Like", @"Dislike", @"Save", @"Share", @"Ask", @"Report", @"Remix", @"Thanks"]) {
+    for (NSString *name in @[@"Like", @"Dislike", @"Save", @"Share", @"Ask", @"LiveChat", @"Report", @"Remix", @"Thanks"]) {
         if (YTKACEFeatureEnabled([NSString stringWithFormat:@"YTKACE.Preference.Fullscreen.%@Hidden", name])) {
             [fullscreenHidden addObject:name];
         }

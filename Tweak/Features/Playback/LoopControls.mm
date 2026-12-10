@@ -3,6 +3,8 @@
 #import "../../Runtime/Preferences.h"
 #import "../../UI/Assets.h"
 #import "../../UI/OverlayButtonHost.h"
+#import "../../Runtime/Localization.h"
+#import "../Downloads/DownloadLog.h"
 
 #import <AVFoundation/AVFoundation.h>
 #import <objc/message.h>
@@ -20,6 +22,7 @@ static BOOL YTKACELoopActive(void) {
 @property(nonatomic, weak) UIView *overlay;
 @property(nonatomic, weak) UIButton *button;
 @property(nonatomic, weak) AVPlayer *player;
+@property(nonatomic, copy) NSString *loopedVideo;
 - (void)toggleLoop;
 - (void)updateButton;
 @end
@@ -36,6 +39,13 @@ static BOOL YTKACELoopActive(void) {
                selector:@selector(playerFinished:)
                    name:AVPlayerItemDidPlayToEndTimeNotification
                  object:nil];
+        // YouTube's player isn't an AVPlayer, so the end notification above never comes for it:
+        // watch its playback time and replay just before the end instead.
+        [NSNotificationCenter.defaultCenter
+            addObserver:coordinator
+               selector:@selector(playbackTimeChanged:)
+                   name:@"YTKACEPlaybackTimeDidChange"
+                 object:nil];
     });
     return coordinator;
 }
@@ -44,6 +54,42 @@ static BOOL YTKACELoopActive(void) {
     self.button.tintColor = YTKACELoopActive()
         ? UIColor.systemRedColor
         : UIColor.whiteColor;
+    // The ⋯ menu row reads this to show whether loop is on.
+    self.button.accessibilityValue = YTKACELoopActive() ? YTKACELocalized(@"On") : nil;
+}
+
+static double YTKACELoopDouble(id object, NSString *name) {
+    SEL selector = NSSelectorFromString(name);
+    if (object == nil || ![object respondsToSelector:selector]) return 0.0;
+    return ((double (*)(id, SEL))objc_msgSend)(object, selector);
+}
+
+- (void)playbackTimeChanged:(NSNotification *)notification {
+    if (!YTKACELoopActive()) return;
+    id player = notification.object;
+    const double time = [notification.userInfo[@"time"] doubleValue];
+    const double total = YTKACELoopDouble(player, @"currentVideoTotalMediaTime");
+    if (total <= 1.0) return;  // live streams have no end
+    SEL videoIDSelector = NSSelectorFromString(@"currentVideoID");
+    NSString *videoID = [player respondsToSelector:videoIDSelector]
+        ? ((id (*)(id, SEL))objc_msgSend)(player, videoIDSelector) : nil;
+    // Once per pass: re-arm when playback is back away from the end.
+    if (time < total - 2.0) {
+        if ([self.loopedVideo isEqualToString:videoID]) self.loopedVideo = nil;
+        return;
+    }
+    if (time < total - 0.5 || (videoID != nil && [self.loopedVideo isEqualToString:videoID])) return;
+    self.loopedVideo = videoID ?: @"";
+    YTKACEDebugLog(@"loop", @"replay %@ at %.2f of %.2f", videoID, time, total);
+    @try {
+        if ([player respondsToSelector:NSSelectorFromString(@"replayWithSeekSource:")]) {
+            ((void (*)(id, SEL, int))objc_msgSend)(player, NSSelectorFromString(@"replayWithSeekSource:"), 0);
+        } else if ([player respondsToSelector:@selector(seekToTime:)]) {
+            ((void (*)(id, SEL, double))objc_msgSend)(player, @selector(seekToTime:), 0.0);
+            if ([player respondsToSelector:@selector(play)]) ((void (*)(id, SEL))objc_msgSend)(player, @selector(play));
+        }
+    } @catch (__unused NSException *exception) {
+    }
 }
 
 - (AVPlayer *)playerInLayer:(CALayer *)layer {

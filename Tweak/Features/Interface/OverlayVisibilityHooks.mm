@@ -1407,8 +1407,15 @@ static BOOL YTKACEOrderFullscreenPill(id pill, NSArray *slots, NSArray<NSString 
         }
         if (item != nil && ![sequence containsObject:item]) [sequence addObject:item];
     }
+    // YouTube buttons the saved order doesn't name (e.g. live chat replay) go just before ⋯,
+    // which YouTube always keeps last, instead of after it.
+    NSUInteger overflowIndex = slots.count == keys.count ? [keys indexOfObject:@"Overflow"] : NSNotFound;
+    id overflowSlot = overflowIndex != NSNotFound ? slots[overflowIndex] : nil;
     for (id slot in slots) {
-        if (![sequence containsObject:slot]) [sequence addObject:slot];
+        if ([sequence containsObject:slot]) continue;
+        NSUInteger at = overflowSlot != nil ? [sequence indexOfObject:overflowSlot] : NSNotFound;
+        if (at != NSNotFound) [sequence insertObject:slot atIndex:at];
+        else [sequence addObject:slot];
     }
     for (NSDictionary *group in YTKACEFullscreenGroups) {
         NSString *identifier = group[@"id"];
@@ -1519,7 +1526,7 @@ static void YTKACEApplyFullscreenBar(UIView *bar) {
     // the order it listed them; that also works when Dislike isn't there.
     NSMutableArray<NSString *> *elementNames = [NSMutableArray array];
     for (NSString *name in YTKACEFullscreenBarNames() ?: @[]) {
-        if (![@[@"Like", @"Dislike", @"Save", @"Share"] containsObject:name]) {
+        if (![@[@"Like", @"Dislike", @"Save", @"Share", @"LiveChat"] containsObject:name]) {
             [elementNames addObject:[name isEqualToString:@"?"] ? @"" : name];
         }
     }
@@ -1541,6 +1548,7 @@ static void YTKACEApplyFullscreenBar(UIView *bar) {
             else if ([identifier isEqualToString:@"id.video.dislike.button"]) key = @"Dislike";
             else if ([identifier isEqualToString:@"id.video.add_to.button"]) key = @"Save";
             else if ([identifier isEqualToString:@"id.video.share.button"]) key = @"Share";
+            else if ([identifier isEqualToString:@"id.player.chat.toggle.button"]) key = @"LiveChat";
             else if ([identifier isEqualToString:@"id.elements.button"]) {
                 key = elementIndex < elementNames.count ? elementNames[elementIndex]
                     : (afterDislike ? @"Comments" : (index == last ? @"Overflow" : @"Ask"));

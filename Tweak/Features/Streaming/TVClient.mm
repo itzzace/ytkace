@@ -152,15 +152,22 @@ static BOOL YTKACETVPlayer(NSString **playerID, NSString **playerJS, NSInteger *
     NSURL *caches = [NSFileManager.defaultManager URLsForDirectory:NSCachesDirectory
                                                          inDomains:NSUserDomainMask].firstObject;
     NSString *prepared = [caches URLByAppendingPathComponent:
-        [NSString stringWithFormat:@"YTKACE-player-%@.js", identifier]].path;
+        [NSString stringWithFormat:@"YTKACE-player-ejs9tv-%@.js", identifier]].path;
     if (stored != nil && [NSFileManager.defaultManager fileExistsAtPath:prepared]) {
         *timestamp = stored.integerValue;
         return YES;
     }
-    NSString *address = [NSString stringWithFormat:
-        @"https://www.youtube.com/s/player/%@/player_ias.vflset/en_US/base.js", identifier];
-    NSData *js = YTKACETVFetch([NSURLRequest requestWithURL:[NSURL URLWithString:address]], NULL);
-    NSString *source = js ? [[NSString alloc] initWithData:js encoding:NSUTF8StringEncoding] : nil;
+    // The TV build of the player script: the main one breaks the challenge solver for some
+    // accounts ("addOnDisposeCallback is not a function"), as yt-dlp found.
+    NSString *source = nil;
+    for (NSString *variant in @[@"tv-player-ias.vflset/tv-player-ias.js", @"player_ias.vflset/en_US/base.js"]) {
+        NSString *address = [NSString stringWithFormat:@"https://www.youtube.com/s/player/%@/%@", identifier, variant];
+        NSData *js = YTKACETVFetch([NSURLRequest requestWithURL:[NSURL URLWithString:address]], NULL);
+        source = js ? [[NSString alloc] initWithData:js encoding:NSUTF8StringEncoding] : nil;
+        YTKACEDownloadLog(@"tv", @"player %@ %@ bytes=%lu", identifier, variant, (unsigned long)source.length);
+        if (source.length > 100000) break;
+        source = nil;
+    }
     NSString *value = YTKACETVFirstMatch(source, @"(?:signatureTimestamp|sts)\\s*:\\s*(\\d{5})");
     if (source.length == 0) return NO;
     *playerJS = source;

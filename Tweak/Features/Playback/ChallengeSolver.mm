@@ -14,7 +14,7 @@ static NSURL *YTKACEChallengeCacheURL(NSString *playerID) {
     NSURL *caches = [NSFileManager.defaultManager URLsForDirectory:NSCachesDirectory
                                                          inDomains:NSUserDomainMask].firstObject;
     return [caches URLByAppendingPathComponent:
-        [NSString stringWithFormat:@"YTKACE-player-ejs9-%@.js", playerID]];
+        [NSString stringWithFormat:@"YTKACE-player-ejs9tv-%@.js", playerID]];
 }
 
 NSDictionary<NSString *, NSString *> *YTKACESolveChallenges(NSString *playerID, NSString *playerJS,

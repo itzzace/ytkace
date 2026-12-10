@@ -111,6 +111,7 @@ extern NSString * const YTKACEDuoDeskFillKey;
 void YTKACEInstallDuoStatusBarHooks(void);
 void YTKACERefreshPivotBarBackground(void);
 BOOL YTKACELiquidGlassAvailable(void);
+void YTKACEPrepareNativeMenu(UIView * _Nullable source);
 NSInteger YTKACETabBarGlassMode(void);
 BOOL YTKACETabBarOwnGlass(void);
 NSInteger YTKACEFrostedTabBarMode(void);

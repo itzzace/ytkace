@@ -582,8 +582,8 @@ void YTKACESaveVideoToPhotosFile(NSURL *url,
         }
         for (NSDictionary *item in actions) {
             dispatch_block_t handler = item[@"handler"];
-            UIImage *icon = item[@"icon"];
-            UIImage *secondary = item[@"secondary"];
+            UIImage *icon = YTKACESheetIcon(item[@"icon"]);
+            UIImage *secondary = YTKACESheetIcon(item[@"secondary"]);
             id action = nil;
             if (secondary != nil && [actionClass respondsToSelector:makeDetailed]) {
                 action = ((id (*)(id, SEL, id, id, id, id, id))objc_msgSend)(
