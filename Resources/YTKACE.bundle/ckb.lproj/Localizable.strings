@@ -492,7 +492,6 @@
 "OVERLAY" = "ڕووپۆش";
 "OVERLAY CONTROLLER" = "کۆنترۆڵکەری ڕووپۆش";
 "OVERLAY PLAYER" = "ڕووپۆشی لێدەر";
-"Settings live in the YTKACE tab, behind the gear icon." = "ڕێکخستنەکان لە تابی YTKACE دان، لە پشت ئایکۆنی چەرخەکە.";
 "Original audio" = "دەنگی ڕەسەن";
 "PREVIOUS & NEXT BUTTONS" = "دوگمەکانی پێشوو و دواتر";
 "PiP failed to start." = "PiP دەستی پێنەکرد.";
@@ -576,7 +575,6 @@
 "The transfer ended early. Try once more, or drop to a lower quality." = "گواستنەوەکە زوو کۆتایی هات. جارێکی تر هەوڵ بدە، یان کوالیتییەکی نزمتر هەڵبژێرە.";
 "This is not a YTKACE backup" = "ئەمە پاڵپشتی YTKACE نییە";
 "Title copied" = "ناونیشان کۆپی کرا";
-"To change these, open the YTKACE tab and use the gear icon above." = "بۆ گۆڕینیان، تابی YTKACE بکەرەوە و ئایکۆنی چەرخەکەی سەرەوە بەکاربهێنە.";
 "Unknown" = "نەزانراو";
 "Unknown error" = "هەڵەی نەزانراو";
 "Unknown size" = "قەبارەی نەزانراو";
@@ -600,7 +598,6 @@
 "YTKACE Speed" = "خێرایی YTKACE";
 "YTKACE features" = "تایبەتمەندییەکانی YTKACE";
 "YTKACE follows your YouTube language." = "YTKACE هەمان زمانی YouTube بەکاردەهێنێت.";
-"YTKACE uses SponsorBlock data.\nLicensed under CC BY-NC-SA 4.0." = "YTKACE داتای SponsorBlock بەکاردەهێنێت.\nبە مۆڵەتی CC BY-NC-SA 4.0.";
 "YTKACE\nClean-room implementation\nMIT licensed code\nBuilt by Epic" = "YTKACE\nجێبەجێکردنی Clean-room\nکۆد بە مۆڵەتی MIT\nدروستکراوە لەلایەن Epic";
 "YouTube Download" = "داگرتنی YouTube";
 "YouTube Video" = "ڤیدیۆی YouTube";
@@ -691,9 +688,6 @@ This requires a YouTube restart to take effect." = "✅ چاککەرەکانی �
 
 💡 تێبینی:
 بۆ کارکردن پێویستە YouTube دووبارە بکرێتەوە.";
-"YTKACE uses SponsorBlock data.
-Licensed under CC BY-NC-SA 4.0." = "YTKACE داتای SponsorBlock بەکاردەهێنێت.
-بە مۆڵەتی CC BY-NC-SA 4.0.";
 "%@ downloaded, but its video and audio could not be merged. Try another %@ format.\n%@" = "%@ داگیرا، بەڵام ڤیدیۆ و دەنگەکەی تێکەڵ نەکران. فۆرماتێکی تری %@ تاقی بکەرەوە.\n%@";
 "VLC" = "VLC";
 "Shrink Tab Bar When Scrolling" = "بچووککردنەوەی شریتی تاب لە کاتی سکڕۆڵ";
@@ -1262,3 +1256,15 @@ Licensed under CC BY-NC-SA 4.0." = "YTKACE داتای SponsorBlock بەکارد�
 "Remove Comment GIFs" = "لابردنی GIF لە کۆمێنتەکان";
 "Classic Font" = "فۆنتی کلاسیک";
 "Turns off YouTube's new title font." = "فۆنتی نوێی سەردێڕەکانی YouTube دەکوژێنێتەوە.";
+"Quick Setup" = "ڕێکخستنی خێرا";
+"Most features start off. Turn on what you want." = "زۆربەی تایبەتمەندییەکان کوژاوەن. ئەوەی دەتەوێت هەڵیبکە.";
+"Skip sponsored segments in videos." = "بەشە سپۆنسەرکراوەکانی ڤیدیۆ تێپەڕێنە.";
+"More Options" = "هەڵبژاردەی زیاتر";
+"Show more settings that are often changed." = "ڕێکخستنی زیاتر پیشان بدە کە زۆر دەگۆڕدرێن.";
+"YouTube, your way." = "یوتیوب، بە شێوازی خۆت.";
+"Videos, audio, Shorts and playlists." = "ڤیدیۆ، دەنگ، Shorts و لیستی لێدان.";
+"Skip sponsors and other segments." = "سپۆنسەر و بەشەکانی تر تێپەڕێنە.";
+"Background play, PiP, speed and gestures." = "لێدانی پاشبنەما، PiP، خێرایی و جوڵەکان.";
+"Interface" = "ڕووکار";
+"OLED mode, tabs and Liquid Glass." = "دۆخی OLED، تابەکان و Liquid Glass.";
+"Find settings behind the gear in the YTKACE tab, or in YouTube Settings." = "ڕێکخستنەکان لە پشت ئایکۆنی گێڕ لە تابی YTKACE یان لە ڕێکخستنەکانی یوتیوب بدۆزەرەوە.";
