@@ -594,6 +594,10 @@ NSString *YTKACEPickerSummary(NSString *key,
 
 @end
 
+// Quick Setup's More Options switch, which adds its second set of rows.
+static NSString * const YTKACESetupMoreKey = @"YTKACE.Preference.Setup.MoreOptions";
+static NSDictionary *YTKACESetupDefinition(void);
+
 @interface YTKACEOptionsController : UITableViewController
     <UIDocumentPickerDelegate, UIColorPickerViewControllerDelegate>
 - (instancetype)initWithTitle:(NSString *)title
@@ -1126,8 +1130,36 @@ willDisplayHeaderView:(UIView *)view
         self.tableView.backgroundColor = YTKACESettingsBackground();
         [self.tableView reloadData];
     }
+    if ([key isEqualToString:YTKACESetupMoreKey]) {
+        [self reloadSetupSections];
+    }
     if (YTKACEPreferenceNeedsRestart(key)) {
         YTKACEShowRestartNotice(self);
+    }
+}
+
+// More Options only adds or removes sections at the end, so the rows above
+// stay put and the switch finishes its animation.
+- (void)reloadSetupSections {
+    NSDictionary *definition = YTKACESetupDefinition();
+    const NSUInteger before = _sections.count;
+    _sections = [definition[@"sections"] copy];
+    _sectionTitles = [YTKACELocalizedList(definition[@"headers"]) copy];
+    const NSUInteger after = _sections.count;
+    if (after > before) {
+        [self.tableView insertSections:[NSIndexSet indexSetWithIndexesInRange:
+                                           NSMakeRange(before, after - before)]
+                      withRowAnimation:UITableViewRowAnimationFade];
+        // On first launch the page is a half-height sheet.
+        UISheetPresentationController *sheet =
+            self.navigationController.sheetPresentationController;
+        [sheet animateChanges:^{
+            sheet.selectedDetentIdentifier = UISheetPresentationControllerDetentIdentifierLarge;
+        }];
+    } else if (after < before) {
+        [self.tableView deleteSections:[NSIndexSet indexSetWithIndexesInRange:
+                                           NSMakeRange(after, before - after)]
+                      withRowAnimation:UITableViewRowAnimationFade];
     }
 }
 
@@ -2524,18 +2556,63 @@ static NSArray<NSDictionary *> *YTKACESetupRows(NSDictionary *page, NSArray<NSSt
     return rows;
 }
 
+static NSString *YTKACESetupHeader(NSDictionary *page) {
+    return YTKACELocalized(page[@"title"]).localizedUppercaseString;
+}
+
 // The features people most often look for, on one page: switches only, so it
-// reads at a glance.
+// reads at a glance. More Options adds a second set, which may have choices,
+// grouped under the page each one lives on.
 static NSDictionary *YTKACESetupDefinition(void) {
-    NSMutableArray *rows = [NSMutableArray arrayWithObject:
+    NSDictionary *player = YTKACEPlayerDefinition();
+    NSMutableArray *first = [NSMutableArray arrayWithObject:
         // SponsorBlock's own row points at the categories below it.
         YTKACEToggleDetail(@"SponsorBlock", @"Skip sponsored segments in videos.",
                            YTKACESponsorBlockKey)];
-    [rows addObjectsFromArray:YTKACESetupRows(YTKACEWatchPageDefinition(),
+    [first addObjectsFromArray:YTKACESetupRows(YTKACEWatchPageDefinition(),
         @[@"YTKACE.Preference.ActionBar.ReturnDislike"])];
-    [rows addObjectsFromArray:YTKACESetupRows(YTKACEPlayerDefinition(),
+    [first addObjectsFromArray:YTKACESetupRows(player,
         @[@"YTKACE.Preference.Playback.YouThereDisabled"])];
-    return YTKACEPageDefinition(@"setup", @"Quick Setup", @[rows], @[@""]);
+    NSMutableArray *sections = [NSMutableArray arrayWithArray:@[
+        first,
+        @[YTKACEToggleDetail(@"More Options", @"Show more settings that are often changed.",
+                             YTKACESetupMoreKey)]
+    ]];
+    NSMutableArray<NSString *> *headers = [NSMutableArray arrayWithArray:@[@"", @""]];
+    id more = YTKACEPreferenceObject(YTKACESetupMoreKey);
+    if ([more respondsToSelector:@selector(boolValue)] && [more boolValue]) {
+        NSDictionary *downloads = YTKACEDownloadsDefinition();
+        NSDictionary *quality = YTKACEQualityDefinition();
+        NSDictionary *gestures = YTKACEGestureOptionsDefinition();
+        NSDictionary *feed = YTKACEFeedDefinition();
+        NSDictionary *general = YTKACEGeneralDefinition();
+        NSArray<NSArray *> *groups = @[
+            @[YTKACESetupHeader(downloads), YTKACESetupRows(downloads, @[
+                @"YTKACE.Preference.Downloads.Placement"])],
+            @[YTKACESetupHeader(player), YTKACESetupRows(player, @[
+                YTKACEPiPKey, YTKACESpeedKey,
+                @"YTKACE.Preference.Playback.AutoplayDisabled",
+                @"YTKACE.Preference.Playback.LocalQueue"])],
+            @[YTKACESetupHeader(quality), YTKACESetupRows(quality, @[
+                @"YTKACE.Preference.Playback.WiFiQuality",
+                @"YTKACE.Preference.Playback.CellularQuality",
+                @"YTKACE.Preference.Playback.HDOnCellular"])],
+            // Left Side and Right Side need the section's name, not the page's.
+            @[YTKACELocalized(@"SWIPE ON EDGES"), YTKACESetupRows(gestures, @[
+                @"YTKACE.Preference.Gestures.LeftAction",
+                @"YTKACE.Preference.Gestures.RightAction"])],
+            @[YTKACESetupHeader(feed), YTKACESetupRows(feed, @[
+                @"YTKACE.Preference.Shorts.FeedHidden",
+                @"YTKACE.Preference.Feed.InlinePlaybackDisabled"])],
+            @[YTKACESetupHeader(general), YTKACESetupRows(general, @[YTKACEOLEDKey])]
+        ];
+        for (NSArray *group in groups) {
+            if ([group[1] count] == 0) continue;
+            [headers addObject:group[0]];
+            [sections addObject:group[1]];
+        }
+    }
+    return YTKACEPageDefinition(@"setup", @"Quick Setup", sections, headers);
 }
 
 UIViewController *YTKACEMakeTabBarOptionsController(void) {
