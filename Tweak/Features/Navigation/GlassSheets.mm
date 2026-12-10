@@ -321,7 +321,9 @@ static BOOL YTKACEMakeNativeSheet(UIViewController *sheet) {
             ((void (*)(id, SEL, BOOL))objc_msgSend)(native, noShrink, YES);
         }
         // On iPad keep the narrower sheet width instead of the page's (too wide in landscape).
-        if (@available(iOS 17.0, *)) native.prefersPageSizing = NO;
+        // Runtime calls: the CI SDK predates these APIs.
+        SEL pageSizing = NSSelectorFromString(@"setPrefersPageSizing:");
+        if ([native respondsToSelector:pageSizing]) ((void (*)(id, SEL, BOOL))objc_msgSend)(native, pageSizing, NO);
         // Let the sheet's own glass show through YouTube's panel.
         sheet.view.backgroundColor = UIColor.clearColor;
         objc_setAssociatedObject(sheet, YTKACENativeSheetAssociation, @YES, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
@@ -1440,16 +1442,24 @@ static BOOL YTKACEPresentNativeMenuForSheet(UIViewController *sheet, UIView *sou
         menuTitle = [above componentsJoinedByString:@"  "];
     }
     UIMenu *menu = [UIMenu menuWithTitle:menuTitle children:grouped];
-    if (@available(iOS 17.4, *)) {
-        UIMenuDisplayPreferences *preferences = [UIMenuDisplayPreferences new];
-        preferences.maximumNumberOfTitleLines = 1;
-        menu.displayPreferences = preferences;
+    Class preferencesClass = NSClassFromString(@"UIMenuDisplayPreferences");
+    SEL setPreferences = NSSelectorFromString(@"setDisplayPreferences:");
+    if (preferencesClass != Nil && [menu respondsToSelector:setPreferences]) {
+        id preferences = [preferencesClass new];
+        SEL setLines = NSSelectorFromString(@"setMaximumNumberOfTitleLines:");
+        if ([preferences respondsToSelector:setLines]) ((void (*)(id, SEL, NSInteger))objc_msgSend)(preferences, setLines, 1);
+        ((void (*)(id, SEL, id))objc_msgSend)(menu, setPreferences, preferences);
     }
     button.menu = menu;
     button.showsMenuAsPrimaryAction = YES;
     // Larger text makes iOS draw taller rows, like YouTube's.
-    if (@available(iOS 17.0, *)) {
-        button.traitOverrides.preferredContentSizeCategory = UIContentSizeCategoryExtraExtraLarge;
+    SEL traitOverrides = NSSelectorFromString(@"traitOverrides");
+    if ([button respondsToSelector:traitOverrides]) {
+        id overrides = ((id (*)(id, SEL))objc_msgSend)(button, traitOverrides);
+        SEL setCategory = NSSelectorFromString(@"setPreferredContentSizeCategory:");
+        if ([overrides respondsToSelector:setCategory]) {
+            ((void (*)(id, SEL, id))objc_msgSend)(overrides, setCategory, UIContentSizeCategoryExtraExtraLarge);
+        }
     }
     button.card = sheet;
     button.source = source;
