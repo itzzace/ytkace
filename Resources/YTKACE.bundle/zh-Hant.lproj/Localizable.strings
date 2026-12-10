@@ -492,7 +492,6 @@
 "OVERLAY" = "控制層";
 "OVERLAY CONTROLLER" = "控制層按鈕";
 "OVERLAY PLAYER" = "播放器控制層";
-"Settings live in the YTKACE tab, behind the gear icon." = "設定位於 YTKACE 分頁的齒輪圖像中。";
 "Original audio" = "原始音訊";
 "PREVIOUS & NEXT BUTTONS" = "上一部與下一部按鈕";
 "PiP failed to start." = "無法啟動子母畫面。";
@@ -576,7 +575,6 @@
 "The transfer ended early. Try once more, or drop to a lower quality." = "傳輸提早中斷。請再試一次，或改用較低畫質。";
 "This is not a YTKACE backup" = "這不是 YTKACE 備份";
 "Title copied" = "已拷貝標題";
-"To change these, open the YTKACE tab and use the gear icon above." = "若要更改，請前往 YTKACE 分頁，點一下上方的齒輪圖像。";
 "Unknown" = "未知";
 "Unknown error" = "未知的錯誤";
 "Unknown size" = "大小未知";
@@ -600,7 +598,6 @@
 "YTKACE Speed" = "YTKACE 速度";
 "YTKACE features" = "YTKACE 功能";
 "YTKACE follows your YouTube language." = "YTKACE 會使用與 YouTube 相同的語言。";
-"YTKACE uses SponsorBlock data.\nLicensed under CC BY-NC-SA 4.0." = "YTKACE 使用 SponsorBlock 資料。\n依 CC BY-NC-SA 4.0 授權。";
 "YTKACE\nClean-room implementation\nMIT licensed code\nBuilt by Epic" = "YTKACE\n無塵室實作\n程式碼採 MIT 授權\n由 Epic 打造";
 "YouTube Download" = "YouTube 下載";
 "YouTube Video" = "YouTube 影片";
@@ -691,9 +688,6 @@ This requires a YouTube restart to take effect." = "✅ 播放復原功能將於
 
 💡 注意：
 需重新啟動 YouTube 才會生效。";
-"YTKACE uses SponsorBlock data.
-Licensed under CC BY-NC-SA 4.0." = "YTKACE 使用 SponsorBlock 資料。
-依 CC BY-NC-SA 4.0 授權。";
 "%@ downloaded, but its video and audio could not be merged. Try another %@ format.\n%@" = "%@ 已下載，但無法合併影片與音訊。請嘗試其他 %@ 格式。\n%@";
 "VLC" = "VLC";
 "Shrink Tab Bar When Scrolling" = "捲動時縮小標籤列";
@@ -1264,3 +1258,15 @@ Licensed under CC BY-NC-SA 4.0." = "YTKACE 使用 SponsorBlock 資料。
 "Turns off YouTube's new title font." = "關閉 YouTube 的新標題字體。";
 "Avoid Camera Hole" = "避開相機開孔";
 "Move fullscreen video out from under the camera." = "將全螢幕影片移出相機下方。";
+"Quick Setup" = "快速設定";
+"Most features start off. Turn on what you want." = "大多數功能預設關閉。打開你想要的。";
+"Skip sponsored segments in videos." = "略過影片中的贊助片段。";
+"More Options" = "更多選項";
+"Show more settings that are often changed." = "顯示更多常改的設定。";
+"YouTube, your way." = "隨心所欲的 YouTube。";
+"Videos, audio, Shorts and playlists." = "影片、音訊、Shorts 和播放清單。";
+"Skip sponsors and other segments." = "跳過贊助和其他片段。";
+"Background play, PiP, speed and gestures." = "背景播放、子母畫面、速度和手勢。";
+"Interface" = "介面";
+"OLED mode, tabs and Liquid Glass." = "OLED 模式、分頁和 Liquid Glass。";
+"Find settings behind the gear in the YTKACE tab, or in YouTube Settings." = "設定位於 YTKACE 分頁的齒輪中，或在 YouTube 設定中。";

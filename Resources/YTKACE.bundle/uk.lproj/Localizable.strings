@@ -506,7 +506,6 @@
 "OVERLAY" = "НАКЛАДАННЯ";
 "OVERLAY CONTROLLER" = "КОНТРОЛЕР НАКЛАДАННЯ";
 "OVERLAY PLAYER" = "ПРОГРАВАЧ НАКЛАДАННЯ";
-"Settings live in the YTKACE tab, behind the gear icon." = "Налаштування знаходяться у вкладці YTKACE, за значком шестерні.";
 "Original audio" = "Оригінальне аудіо";
 "PREVIOUS & NEXT BUTTONS" = "КНОПКИ ПОПЕРЕДНЬОГО І НАСТУПНОГО";
 "PiP failed to start." = "Не вдалося запустити PiP.";
@@ -590,7 +589,6 @@
 "The transfer ended early. Try once more, or drop to a lower quality." = "Передача завершилась достроково. Спробуйте ще раз або знизьте якість.";
 "This is not a YTKACE backup" = "Це не резервна копія YTKACE";
 "Title copied" = "Назву скопійовано";
-"To change these, open the YTKACE tab and use the gear icon above." = "Щоб змінити це, відкрийте вкладку YTKACE та скористайтесь значком шестерні вгорі.";
 "Unknown" = "Невідомо";
 "Unknown error" = "Невідома помилка";
 "Unknown size" = "Невідомий розмір";
@@ -615,7 +613,6 @@
 "YTKACE Speed" = "YTKACE Швидкість";
 "YTKACE features" = "Функції YTKACE";
 "YTKACE follows your YouTube language." = "YTKACE використовує мову вашого YouTube.";
-"YTKACE uses SponsorBlock data.\nLicensed under CC BY-NC-SA 4.0." = "YTKACE використовує дані SponsorBlock.\nЛіцензовано за CC BY-NC-SA 4.0.";
 "YTKACE\nClean-room implementation\nMIT licensed code\nBuilt by Epic" = "YTKACE\nЧиста реалізація\nКод ліцензовано за MIT\nСтворено командою Epic";
 "YouTube Download" = "Завантаження YouTube";
 "YouTube Video" = "Відео YouTube";
@@ -669,7 +666,6 @@
 "Frame Rate: %.2f fps\n" = "Частота кадрів: %.2f кадрів/с\n";
 "Created: %@" = "Створено: %@";
 "✅ Playback recovery hooks will install on next launch.\n\n📍 What this does:\nIntercepts playback failures and restores your session automatically.\n\n💡 Note:\nThis requires a YouTube restart to take effect." = "✅ Хуки відновлення відтворення буде встановлено при наступному запуску.\n\n📍 Що це робить:\nПерехоплює збої відтворення та автоматично відновлює сесію.\n\n💡 Примітка:\nДля набуття чинності потрібен перезапуск YouTube.";
-"YTKACE uses SponsorBlock data.\nLicensed under CC BY-NC-SA 4.0." = "YTKACE використовує дані SponsorBlock.\nЛіцензовано за CC BY-NC-SA 4.0.";
 "%@ downloaded, but its video and audio could not be merged. Try another %@ format.\n%@" = "%@ завантажено, але відео та аудіо неможливо об'єднати. Спробуйте інший формат %@.\n%@";
 "VLC" = "VLC";
 "Shrink Tab Bar When Scrolling" = "Зменшувати рядок вкладок під час прокручування";
@@ -1219,3 +1215,15 @@
 "Turns off YouTube's new title font." = "Вимикає новий шрифт заголовків YouTube.";
 "Avoid Camera Hole" = "Уникати отвору камери";
 "Move fullscreen video out from under the camera." = "Зсувати повноекранне відео з-під камери.";
+"Quick Setup" = "Швидке налаштування";
+"Most features start off. Turn on what you want." = "Більшість функцій вимкнено. Увімкніть те, що потрібно.";
+"Skip sponsored segments in videos." = "Пропускати спонсорські фрагменти у відео.";
+"More Options" = "Більше налаштувань";
+"Show more settings that are often changed." = "Показати інші налаштування, які часто змінюють.";
+"YouTube, your way." = "YouTube по-вашому.";
+"Videos, audio, Shorts and playlists." = "Відео, аудіо, Shorts і плейлисти.";
+"Skip sponsors and other segments." = "Пропуск спонсорів та інших сегментів.";
+"Background play, PiP, speed and gestures." = "Фонове відтворення, PiP, швидкість і жести.";
+"Interface" = "Інтерфейс";
+"OLED mode, tabs and Liquid Glass." = "Режим OLED, вкладки та Liquid Glass.";
+"Find settings behind the gear in the YTKACE tab, or in YouTube Settings." = "Налаштування — за шестернею на вкладці YTKACE або в налаштуваннях YouTube.";

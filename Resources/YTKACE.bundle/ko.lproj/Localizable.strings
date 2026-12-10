@@ -492,7 +492,6 @@
 "OVERLAY" = "오버레이";
 "OVERLAY CONTROLLER" = "오버레이 컨트롤러";
 "OVERLAY PLAYER" = "오버레이 플레이어";
-"Settings live in the YTKACE tab, behind the gear icon." = "설정은 YTKACE 탭의 톱니바퀴 아이콘에 있습니다.";
 "Original audio" = "원본 오디오";
 "PREVIOUS & NEXT BUTTONS" = "이전/다음 버튼";
 "PiP failed to start." = "PIP 모드를 시작하지 못했습니다.";
@@ -576,7 +575,6 @@
 "The transfer ended early. Try once more, or drop to a lower quality." = "전송이 중간에 끊겼습니다. 다시 시도하거나 더 낮은 화질을 선택하세요.";
 "This is not a YTKACE backup" = "YTKACE 백업 파일이 아닙니다";
 "Title copied" = "제목을 복사했습니다";
-"To change these, open the YTKACE tab and use the gear icon above." = "변경하려면 YTKACE 탭을 열고 위쪽 톱니바퀴 아이콘을 누르세요.";
 "Unknown" = "알 수 없음";
 "Unknown error" = "알 수 없는 오류";
 "Unknown size" = "크기 알 수 없음";
@@ -600,7 +598,6 @@
 "YTKACE Speed" = "YTKACE 속도";
 "YTKACE features" = "YTKACE 기능";
 "YTKACE follows your YouTube language." = "YTKACE는 YouTube 언어 설정을 따릅니다.";
-"YTKACE uses SponsorBlock data.\nLicensed under CC BY-NC-SA 4.0." = "YTKACE는 SponsorBlock 데이터를 사용합니다.\nCC BY-NC-SA 4.0 라이선스가 적용됩니다.";
 "YTKACE\nClean-room implementation\nMIT licensed code\nBuilt by Epic" = "YTKACE\n클린룸 구현\nMIT 라이선스 코드\n제작: Epic";
 "YouTube Download" = "YouTube 다운로드";
 "YouTube Video" = "YouTube 동영상";
@@ -691,9 +688,6 @@ This requires a YouTube restart to take effect." = "✅ 재생 복구 기능이 
 
 💡 참고:
 적용하려면 YouTube를 다시 시작해야 합니다.";
-"YTKACE uses SponsorBlock data.
-Licensed under CC BY-NC-SA 4.0." = "YTKACE는 SponsorBlock 데이터를 사용합니다.
-CC BY-NC-SA 4.0 라이선스가 적용됩니다.";
 "%@ downloaded, but its video and audio could not be merged. Try another %@ format.\n%@" = "%@ 다운로드는 완료되었지만 동영상과 오디오를 병합하지 못했습니다. 다른 %@ 형식을 시도해 보세요.\n%@";
 "VLC" = "VLC";
 "Shrink Tab Bar When Scrolling" = "스크롤 시 탭 막대 축소";
@@ -1264,3 +1258,15 @@ CC BY-NC-SA 4.0 라이선스가 적용됩니다.";
 "Turns off YouTube's new title font." = "YouTube의 새 제목 글꼴을 끕니다.";
 "Avoid Camera Hole" = "카메라 구멍 피하기";
 "Move fullscreen video out from under the camera." = "전체 화면 동영상을 카메라 아래에서 옮깁니다.";
+"Quick Setup" = "빠른 설정";
+"Most features start off. Turn on what you want." = "대부분의 기능은 꺼져 있습니다. 원하는 기능을 켜세요.";
+"Skip sponsored segments in videos." = "동영상의 스폰서 구간을 건너뜁니다.";
+"More Options" = "더 많은 옵션";
+"Show more settings that are often changed." = "자주 바꾸는 설정을 더 표시합니다.";
+"YouTube, your way." = "나만의 YouTube.";
+"Videos, audio, Shorts and playlists." = "동영상, 오디오, Shorts, 재생목록.";
+"Skip sponsors and other segments." = "스폰서 등 구간 건너뛰기.";
+"Background play, PiP, speed and gestures." = "백그라운드 재생, PiP, 속도, 제스처.";
+"Interface" = "인터페이스";
+"OLED mode, tabs and Liquid Glass." = "OLED 모드, 탭, Liquid Glass.";
+"Find settings behind the gear in the YTKACE tab, or in YouTube Settings." = "설정은 YTKACE 탭의 톱니바퀴나 YouTube 설정에 있습니다.";

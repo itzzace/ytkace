@@ -492,7 +492,6 @@
 "OVERLAY" = "SUPERPOSICIÓN";
 "OVERLAY CONTROLLER" = "CONTROLES SUPERPUESTOS";
 "OVERLAY PLAYER" = "REPRODUCTOR SUPERPUESTO";
-"Settings live in the YTKACE tab, behind the gear icon." = "Los ajustes están en la pestaña YTKACE, en el icono del engranaje.";
 "Original audio" = "Audio original";
 "PREVIOUS & NEXT BUTTONS" = "BOTONES ANTERIOR Y SIGUIENTE";
 "PiP failed to start." = "No se ha podido iniciar PiP.";
@@ -576,7 +575,6 @@
 "The transfer ended early. Try once more, or drop to a lower quality." = "La transferencia se ha interrumpido. Inténtalo otra vez o elige una calidad inferior.";
 "This is not a YTKACE backup" = "No es una copia de seguridad de YTKACE";
 "Title copied" = "Título copiado";
-"To change these, open the YTKACE tab and use the gear icon above." = "Para cambiarlos, abre la pestaña YTKACE y toca el engranaje de arriba.";
 "Unknown" = "Desconocido";
 "Unknown error" = "Error desconocido";
 "Unknown size" = "Tamaño desconocido";
@@ -600,7 +598,6 @@
 "YTKACE Speed" = "YTKACE: velocidad";
 "YTKACE features" = "Funciones de YTKACE";
 "YTKACE follows your YouTube language." = "YTKACE usa el mismo idioma que YouTube.";
-"YTKACE uses SponsorBlock data.\nLicensed under CC BY-NC-SA 4.0." = "YTKACE usa datos de SponsorBlock.\nCon licencia CC BY-NC-SA 4.0.";
 "YTKACE\nClean-room implementation\nMIT licensed code\nBuilt by Epic" = "YTKACE\nImplementación clean-room\nCódigo con licencia MIT\nCreado por Epic";
 "YouTube Download" = "Descarga de YouTube";
 "YouTube Video" = "Vídeo de YouTube";
@@ -674,8 +671,6 @@ Intercepts playback failures and restores your session automatically.
 
 💡 Note:
 This requires a YouTube restart to take effect." = "✅ Los hooks de recuperación de la reproducción se instalarán la próxima vez que abras la app.\n\n📍 Qué hace:\nDetecta los fallos de reproducción y restaura tu sesión automáticamente.\n\n💡 Nota:\nTienes que reiniciar YouTube para que se aplique.";
-"YTKACE uses SponsorBlock data.
-Licensed under CC BY-NC-SA 4.0." = "YTKACE usa datos de SponsorBlock.\nCon licencia CC BY-NC-SA 4.0.";
 "%@ downloaded, but its video and audio could not be merged. Try another %@ format.\n%@" = "Se ha descargado %@, pero no se han podido combinar el vídeo y el audio. Prueba otro formato %@.\n%@";
 "VLC" = "VLC";
 "Shrink Tab Bar When Scrolling" = "Reducir barra de pestañas al desplazarse";
@@ -1246,3 +1241,15 @@ Licensed under CC BY-NC-SA 4.0." = "YTKACE usa datos de SponsorBlock.\nCon licen
 "Turns off YouTube's new title font." = "Desactiva la nueva fuente de títulos de YouTube.";
 "Avoid Camera Hole" = "Evitar orificio de la cámara";
 "Move fullscreen video out from under the camera." = "Aparta el video a pantalla completa de la cámara.";
+"Quick Setup" = "Configuración rápida";
+"Most features start off. Turn on what you want." = "La mayoría de las funciones empiezan desactivadas. Activa lo que quieras.";
+"Skip sponsored segments in videos." = "Omite los segmentos patrocinados en los videos.";
+"More Options" = "Más opciones";
+"Show more settings that are often changed." = "Muestra más ajustes que se cambian a menudo.";
+"YouTube, your way." = "YouTube, a tu manera.";
+"Videos, audio, Shorts and playlists." = "Videos, audio, Shorts y listas.";
+"Skip sponsors and other segments." = "Salta patrocinios y otros segmentos.";
+"Background play, PiP, speed and gestures." = "Reproducción en segundo plano, PiP, velocidad y gestos.";
+"Interface" = "Interfaz";
+"OLED mode, tabs and Liquid Glass." = "Modo OLED, pestañas y Liquid Glass.";
+"Find settings behind the gear in the YTKACE tab, or in YouTube Settings." = "Los ajustes están en el engranaje de la pestaña YTKACE o en los ajustes de YouTube.";

@@ -505,7 +505,6 @@
 "OVERLAY" = "OVERLAY";
 "OVERLAY CONTROLLER" = "OVERLAY CONTROLLER";
 "OVERLAY PLAYER" = "OVERLAY PLAYER";
-"Settings live in the YTKACE tab, behind the gear icon." = "Settings live in the YTKACE tab, behind the gear icon.";
 "Original audio" = "Original audio";
 "PREVIOUS & NEXT BUTTONS" = "PREVIOUS & NEXT BUTTONS";
 "PiP failed to start." = "PiP failed to start.";
@@ -589,7 +588,6 @@
 "The transfer ended early. Try once more, or drop to a lower quality." = "The transfer ended early. Try once more, or drop to a lower quality.";
 "This is not a YTKACE backup" = "This is not a YTKACE backup";
 "Title copied" = "Title copied";
-"To change these, open the YTKACE tab and use the gear icon above." = "To change these, open the YTKACE tab and use the gear icon above.";
 "Unknown" = "Unknown";
 "Unknown error" = "Unknown error";
 "Unknown size" = "Unknown size";
@@ -613,7 +611,6 @@
 "YTKACE Speed" = "YTKACE Speed";
 "YTKACE features" = "YTKACE features";
 "YTKACE follows your YouTube language." = "YTKACE follows your YouTube language.";
-"YTKACE uses SponsorBlock data.\nLicensed under CC BY-NC-SA 4.0." = "YTKACE uses SponsorBlock data.\nLicensed under CC BY-NC-SA 4.0.";
 "YTKACE\nClean-room implementation\nMIT licensed code\nBuilt by Epic" = "YTKACE\nClean-room implementation\nMIT licensed code\nBuilt by Epic";
 "YouTube Download" = "YouTube Download";
 "YouTube Video" = "YouTube Video";
@@ -706,9 +703,6 @@ Intercepts playback failures and restores your session automatically.
 💡 Note:
 This requires a YouTube restart to take effect.";
 
-"YTKACE uses SponsorBlock data.
-Licensed under CC BY-NC-SA 4.0." = "YTKACE uses SponsorBlock data.
-Licensed under CC BY-NC-SA 4.0.";
 
 /* SponsorBlock/Overlay/Shorts section titles and missing strings */
 "%@ downloaded, but its video and audio could not be merged. Try another %@ format.\n%@" = "%@ downloaded, but its video and audio could not be merged. Try another %@ format.\n%@";
@@ -1281,3 +1275,15 @@ Licensed under CC BY-NC-SA 4.0.";
 "Remove Comment GIFs" = "Remove Comment GIFs";
 "Classic Font" = "Classic Font";
 "Turns off YouTube's new title font." = "Turns off YouTube's new title font.";
+"Quick Setup" = "Quick Setup";
+"Most features start off. Turn on what you want." = "Most features start off. Turn on what you want.";
+"Skip sponsored segments in videos." = "Skip sponsored segments in videos.";
+"More Options" = "More Options";
+"Show more settings that are often changed." = "Show more settings that are often changed.";
+"YouTube, your way." = "YouTube, your way.";
+"Videos, audio, Shorts and playlists." = "Videos, audio, Shorts and playlists.";
+"Skip sponsors and other segments." = "Skip sponsors and other segments.";
+"Background play, PiP, speed and gestures." = "Background play, PiP, speed and gestures.";
+"Interface" = "Interface";
+"OLED mode, tabs and Liquid Glass." = "OLED mode, tabs and Liquid Glass.";
+"Find settings behind the gear in the YTKACE tab, or in YouTube Settings." = "Find settings behind the gear in the YTKACE tab, or in YouTube Settings.";
