@@ -492,7 +492,6 @@
 "OVERLAY" = "SUPERPOSITION";
 "OVERLAY CONTROLLER" = "COMMANDES SUPERPOSÉES";
 "OVERLAY PLAYER" = "LECTEUR SUPERPOSÉ";
-"Settings live in the YTKACE tab, behind the gear icon." = "Les réglages se trouvent dans l’onglet YTKACE, sous l’icône en forme d’engrenage.";
 "Original audio" = "Audio d’origine";
 "PREVIOUS & NEXT BUTTONS" = "BOUTONS PRÉCÉDENT ET SUIVANT";
 "PiP failed to start." = "Impossible de lancer le PiP.";
@@ -576,7 +575,6 @@
 "The transfer ended early. Try once more, or drop to a lower quality." = "Le transfert s’est interrompu. Réessayez ou choisissez une qualité inférieure.";
 "This is not a YTKACE backup" = "Ce n’est pas une sauvegarde YTKACE";
 "Title copied" = "Titre copié";
-"To change these, open the YTKACE tab and use the gear icon above." = "Pour les modifier, ouvrez l’onglet YTKACE et touchez l’icône en forme d’engrenage ci-dessus.";
 "Unknown" = "Inconnu";
 "Unknown error" = "Erreur inconnue";
 "Unknown size" = "Taille inconnue";
@@ -600,7 +598,6 @@
 "YTKACE Speed" = "Vitesse YTKACE";
 "YTKACE features" = "Fonctionnalités YTKACE";
 "YTKACE follows your YouTube language." = "YTKACE utilise la langue de votre app YouTube.";
-"YTKACE uses SponsorBlock data.\nLicensed under CC BY-NC-SA 4.0." = "YTKACE utilise les données de SponsorBlock.\nSous licence CC BY-NC-SA 4.0.";
 "YTKACE\nClean-room implementation\nMIT licensed code\nBuilt by Epic" = "YTKACE\nImplémentation clean-room\nCode sous licence MIT\nCréé par Epic";
 "YouTube Download" = "Téléchargement YouTube";
 "YouTube Video" = "Vidéo YouTube";
@@ -691,9 +688,6 @@ Intercepte les échecs de lecture et rétablit automatiquement votre session.
 
 💡 Remarque :
 YouTube doit être redémarré pour que cela prenne effet.";
-"YTKACE uses SponsorBlock data.
-Licensed under CC BY-NC-SA 4.0." = "YTKACE utilise les données de SponsorBlock.
-Sous licence CC BY-NC-SA 4.0.";
 "%@ downloaded, but its video and audio could not be merged. Try another %@ format.\n%@" = "%@ téléchargé, mais impossible de fusionner la vidéo et l’audio. Essayez un autre format %@.\n%@";
 "VLC" = "VLC";
 "Shrink Tab Bar When Scrolling" = "Réduire la barre d’onglets au défilement";
@@ -1267,3 +1261,10 @@ Sous licence CC BY-NC-SA 4.0.";
 "Skip sponsored segments in videos." = "Ignore les segments sponsorisés des vidéos.";
 "More Options" = "Plus d’options";
 "Show more settings that are often changed." = "Affiche d’autres réglages souvent modifiés.";
+"YouTube, your way." = "YouTube, à votre façon.";
+"Videos, audio, Shorts and playlists." = "Vidéos, audio, Shorts et playlists.";
+"Skip sponsors and other segments." = "Passez les sponsors et autres segments.";
+"Background play, PiP, speed and gestures." = "Lecture en arrière-plan, PiP, vitesse et gestes.";
+"Interface" = "Interface";
+"OLED mode, tabs and Liquid Glass." = "Mode OLED, onglets et Liquid Glass.";
+"Find settings behind the gear in the YTKACE tab, or in YouTube Settings." = "Les réglages sont derrière l’engrenage dans l’onglet YTKACE, ou dans les paramètres YouTube.";

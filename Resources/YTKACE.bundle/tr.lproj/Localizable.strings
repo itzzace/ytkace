@@ -492,7 +492,6 @@
 "OVERLAY" = "KATMAN";
 "OVERLAY CONTROLLER" = "KATMAN DENETİMLERİ";
 "OVERLAY PLAYER" = "KATMAN OYNATICISI";
-"Settings live in the YTKACE tab, behind the gear icon." = "Ayarlar, YTKACE sekmesindeki dişli simgesinde bulunur.";
 "Original audio" = "Orijinal ses";
 "PREVIOUS & NEXT BUTTONS" = "ÖNCEKİ VE SONRAKİ DÜĞMELERİ";
 "PiP failed to start." = "PiP başlatılamadı.";
@@ -576,7 +575,6 @@
 "The transfer ended early. Try once more, or drop to a lower quality." = "Aktarım erken sona erdi. Bir kez daha deneyin veya daha düşük bir kalite seçin.";
 "This is not a YTKACE backup" = "Bu bir YTKACE yedeği değil";
 "Title copied" = "Başlık kopyalandı";
-"To change these, open the YTKACE tab and use the gear icon above." = "Bunları değiştirmek için YTKACE sekmesini açıp yukarıdaki dişli simgesine dokunun.";
 "Unknown" = "Bilinmiyor";
 "Unknown error" = "Bilinmeyen hata";
 "Unknown size" = "Bilinmeyen boyut";
@@ -600,7 +598,6 @@
 "YTKACE Speed" = "YTKACE Hız";
 "YTKACE features" = "YTKACE özellikleri";
 "YTKACE follows your YouTube language." = "YTKACE, YouTube dilinizi kullanır.";
-"YTKACE uses SponsorBlock data.\nLicensed under CC BY-NC-SA 4.0." = "YTKACE, SponsorBlock verilerini kullanır.\nCC BY-NC-SA 4.0 ile lisanslanmıştır.";
 "YTKACE\nClean-room implementation\nMIT licensed code\nBuilt by Epic" = "YTKACE\nClean-room geliştirme\nMIT lisanslı kod\nEpic tarafından geliştirildi";
 "YouTube Download" = "YouTube İndirme";
 "YouTube Video" = "YouTube Videosu";
@@ -691,9 +688,6 @@ Oynatma hatalarını yakalar ve oturumunuzu otomatik olarak geri yükler.
 
 💡 Not:
 Geçerli olması için YouTube'un yeniden başlatılması gerekir.";
-"YTKACE uses SponsorBlock data.
-Licensed under CC BY-NC-SA 4.0." = "YTKACE, SponsorBlock verilerini kullanır.
-CC BY-NC-SA 4.0 ile lisanslanmıştır.";
 "%@ downloaded, but its video and audio could not be merged. Try another %@ format.\n%@" = "%@ indirildi ancak video ve ses birleştirilemedi. Başka bir %@ biçimi deneyin.\n%@";
 "VLC" = "VLC";
 "Shrink Tab Bar When Scrolling" = "Kaydırırken Sekme Çubuğunu Küçült";
@@ -1267,3 +1261,10 @@ CC BY-NC-SA 4.0 ile lisanslanmıştır.";
 "Skip sponsored segments in videos." = "Videolardaki sponsorlu bölümleri atla.";
 "More Options" = "Daha Fazla Seçenek";
 "Show more settings that are often changed." = "Sık değiştirilen diğer ayarları göster.";
+"YouTube, your way." = "YouTube, senin tarzında.";
+"Videos, audio, Shorts and playlists." = "Videolar, ses, Shorts ve oynatma listeleri.";
+"Skip sponsors and other segments." = "Sponsorları ve diğer bölümleri atla.";
+"Background play, PiP, speed and gestures." = "Arka planda oynatma, PiP, hız ve hareketler.";
+"Interface" = "Arayüz";
+"OLED mode, tabs and Liquid Glass." = "OLED modu, sekmeler ve Liquid Glass.";
+"Find settings behind the gear in the YTKACE tab, or in YouTube Settings." = "Ayarlar YTKACE sekmesindeki dişlide veya YouTube Ayarları'nda.";

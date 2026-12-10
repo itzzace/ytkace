@@ -492,7 +492,6 @@
 "OVERLAY" = "OVERLAY";
 "OVERLAY CONTROLLER" = "CONTROLLI OVERLAY";
 "OVERLAY PLAYER" = "PLAYER OVERLAY";
-"Settings live in the YTKACE tab, behind the gear icon." = "Le impostazioni si trovano nella scheda YTKACE, sotto l'icona a forma di ingranaggio.";
 "Original audio" = "Audio originale";
 "PREVIOUS & NEXT BUTTONS" = "PULSANTI PRECEDENTE E SUCCESSIVO";
 "PiP failed to start." = "Impossibile avviare PiP.";
@@ -576,7 +575,6 @@
 "The transfer ended early. Try once more, or drop to a lower quality." = "Il trasferimento si è interrotto in anticipo. Riprova oppure passa a una qualità inferiore.";
 "This is not a YTKACE backup" = "Questo non è un backup di YTKACE";
 "Title copied" = "Titolo copiato";
-"To change these, open the YTKACE tab and use the gear icon above." = "Per modificarle apri la scheda YTKACE e usa l'ingranaggio qui sopra.";
 "Unknown" = "Sconosciuto";
 "Unknown error" = "Errore sconosciuto";
 "Unknown size" = "Dimensione sconosciuta";
@@ -600,7 +598,6 @@
 "YTKACE Speed" = "YTKACE Velocità";
 "YTKACE features" = "Funzioni YTKACE";
 "YTKACE follows your YouTube language." = "YTKACE usa la lingua di YouTube.";
-"YTKACE uses SponsorBlock data.\nLicensed under CC BY-NC-SA 4.0." = "YTKACE usa i dati di SponsorBlock.\nLicenza CC BY-NC-SA 4.0.";
 "YTKACE\nClean-room implementation\nMIT licensed code\nBuilt by Epic" = "YTKACE\nImplementazione clean-room\nCodice con licenza MIT\nRealizzato da Epic";
 "YouTube Download" = "Download YouTube";
 "YouTube Video" = "Video YouTube";
@@ -691,9 +688,6 @@ Intercetta gli errori di riproduzione e ripristina automaticamente la sessione.
 
 💡 Nota:
 Richiede il riavvio di YouTube.";
-"YTKACE uses SponsorBlock data.
-Licensed under CC BY-NC-SA 4.0." = "YTKACE utilizza i dati SponsorBlock.
-Concesso in licenza CC BY-NC-SA 4.0.";
 "%@ downloaded, but its video and audio could not be merged. Try another %@ format.\n%@" = "%@ scaricato, ma non è stato possibile unire video e audio. Prova un altro formato %@.\n%@";
 "VLC" = "VLC";
 "Shrink Tab Bar When Scrolling" = "Riduci barra schede durante lo scorrimento";
@@ -1267,3 +1261,10 @@ Concesso in licenza CC BY-NC-SA 4.0.";
 "Skip sponsored segments in videos." = "Salta i segmenti sponsorizzati nei video.";
 "More Options" = "Altre opzioni";
 "Show more settings that are often changed." = "Mostra altre impostazioni modificate spesso.";
+"YouTube, your way." = "YouTube, a modo tuo.";
+"Videos, audio, Shorts and playlists." = "Video, audio, Shorts e playlist.";
+"Skip sponsors and other segments." = "Salta sponsor e altri segmenti.";
+"Background play, PiP, speed and gestures." = "Riproduzione in background, PiP, velocità e gesti.";
+"Interface" = "Interfaccia";
+"OLED mode, tabs and Liquid Glass." = "Modalità OLED, schede e Liquid Glass.";
+"Find settings behind the gear in the YTKACE tab, or in YouTube Settings." = "Le impostazioni sono dietro l’ingranaggio nella scheda YTKACE o nelle impostazioni di YouTube.";

@@ -598,6 +598,16 @@ NSString *YTKACEPickerSummary(NSString *key,
 static NSString * const YTKACESetupMoreKey = @"YTKACE.Preference.Setup.MoreOptions";
 static NSDictionary *YTKACESetupDefinition(void);
 
+static const void *YTKACEClearPageKey = &YTKACEClearPageKey;
+
+void YTKACESetSettingsPageClear(UIViewController *controller) {
+    objc_setAssociatedObject(controller, YTKACEClearPageKey, @YES, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+}
+
+static BOOL YTKACESettingsPageIsClear(UIViewController *controller) {
+    return [objc_getAssociatedObject(controller, YTKACEClearPageKey) boolValue];
+}
+
 @interface YTKACEOptionsController : UITableViewController
     <UIDocumentPickerDelegate, UIColorPickerViewControllerDelegate>
 - (instancetype)initWithTitle:(NSString *)title
@@ -655,8 +665,17 @@ static NSDictionary *YTKACESetupDefinition(void);
         [self.navigationController setNavigationBarHidden:NO animated:NO];
     }
     YTKACEApplyAppearance(self);
-    self.tableView.backgroundColor = YTKACESettingsBackground();
+    self.tableView.backgroundColor = YTKACESettingsPageIsClear(self) ?
+        UIColor.clearColor : YTKACESettingsBackground();
     [self.tableView reloadData];
+}
+
+// Quick Setup on first launch sits over the welcome glow.
+- (void)tableView:(UITableView *)tableView willDisplayCell:(UITableViewCell *)cell
+    forRowAtIndexPath:(NSIndexPath *)indexPath {
+    (void)tableView;
+    (void)indexPath;
+    if (YTKACESettingsPageIsClear(self)) cell.backgroundColor = UIColor.clearColor;
 }
 
 - (void)viewDidLayoutSubviews {
@@ -1150,17 +1169,25 @@ willDisplayHeaderView:(UIView *)view
         [self.tableView insertSections:[NSIndexSet indexSetWithIndexesInRange:
                                            NSMakeRange(before, after - before)]
                       withRowAnimation:UITableViewRowAnimationFade];
-        // On first launch the page is a half-height sheet.
-        UISheetPresentationController *sheet =
-            self.navigationController.sheetPresentationController;
-        [sheet animateChanges:^{
-            sheet.selectedDetentIdentifier = UISheetPresentationControllerDetentIdentifierLarge;
-        }];
     } else if (after < before) {
         [self.tableView deleteSections:[NSIndexSet indexSetWithIndexesInRange:
                                            NSMakeRange(after, before - after)]
                       withRowAnimation:UITableViewRowAnimationFade];
     }
+    // On first launch the page is a sheet sized to its rows: measure them again.
+    UISheetPresentationController *sheet = self.navigationController.sheetPresentationController;
+    if (sheet == nil) return;
+    [self.tableView layoutIfNeeded];
+    [sheet animateChanges:^{
+        if (@available(iOS 16.0, *)) {
+            [sheet invalidateDetents];
+            sheet.selectedDetentIdentifier = @"ytkace.setup";
+        } else {
+            sheet.selectedDetentIdentifier = after > before ?
+                UISheetPresentationControllerDetentIdentifierLarge :
+                UISheetPresentationControllerDetentIdentifierMedium;
+        }
+    }];
 }
 
 - (void)stepperChanged:(UIStepper *)sender {
