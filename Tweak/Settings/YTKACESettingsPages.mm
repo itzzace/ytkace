@@ -1478,7 +1478,8 @@ static NSArray *YTKACEFilterDeviceRows(NSArray *sections) {
             @"YTKACE.Preference.Player.DuoDeskSplit",
             @"YTKACE.Preference.Player.DuoStatusBarHidden",
             @"YTKACE.Preference.Player.AutoFullscreenDuoOpenOnly",
-            @"YTKACE.Preference.Player.FullscreenOnUnfold"
+            @"YTKACE.Preference.Player.FullscreenOnUnfold",
+            @"YTKACE.Preference.Player.DuoAvoidCameraHole"
         ]];
     }
     if (UIDevice.currentDevice.userInterfaceIdiom != UIUserInterfaceIdiomPhone) {
@@ -1822,6 +1823,9 @@ static NSDictionary *YTKACEPlayerDefinition(void) {
             YTKACEToggleDetail(@"Avoid Notch Cutoff",
                                @"Don't let the notch or Dynamic Island cover wide videos in fullscreen.",
                                @"YTKACE.Preference.Player.NotchSafeVideo"),
+            YTKACEToggleDetail(@"Avoid Camera Hole",
+                               @"On the iPhone Duo, move fullscreen videos clear of the camera, shrinking them only if needed.",
+                               @"YTKACE.Preference.Player.DuoAvoidCameraHole"),
             YTKACEToggleDetail(@"Disable Ambient Mode",
                                @"Remove the colored glow around videos.",
                                @"YTKACE.Preference.Player.AmbientDisabled"),
