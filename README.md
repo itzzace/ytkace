@@ -7,7 +7,6 @@ A fork of [itzzace/ytkace](https://github.com/itzzace/ytkace) — an open-source
 > - Injects `CADisableMinimumFrameDurationOnPhone` and `CADisableMinimumFrameDuration` into `Info.plist` during IPA packaging (and at runtime for jailbroken installs).
 > - Forces `CAFrameRateRange(120, 120, 120)` on `CADisplayLink`, `UIScreen` display links, `CALayer` / `CAAnimation` / `CAAnimationGroup`, and `MTKView`, plus an event-driven ProMotion booster on touch/scroll (automatically paused when idle, in background, or in Low Power Mode).
 
-News, test builds and giveaways: [Telegram](https://t.me/ytkace)
 
 ## Features
 
