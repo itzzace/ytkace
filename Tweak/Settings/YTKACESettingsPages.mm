@@ -2571,8 +2571,9 @@ static NSDictionary *YTKACESetupDefinition(void) {
                            YTKACESponsorBlockKey)];
     [first addObjectsFromArray:YTKACESetupRows(YTKACEWatchPageDefinition(),
         @[@"YTKACE.Preference.ActionBar.ReturnDislike"])];
-    [first addObjectsFromArray:YTKACESetupRows(player,
-        @[@"YTKACE.Preference.Playback.YouThereDisabled"])];
+    NSDictionary *downloads = YTKACEDownloadsDefinition();
+    [first addObjectsFromArray:YTKACESetupRows(downloads,
+        @[@"YTKACE.Preference.Downloads.Placement"])];
     NSMutableArray *sections = [NSMutableArray arrayWithArray:@[
         first,
         @[YTKACEToggleDetail(@"More Options", @"Show more settings that are often changed.",
@@ -2581,17 +2582,15 @@ static NSDictionary *YTKACESetupDefinition(void) {
     NSMutableArray<NSString *> *headers = [NSMutableArray arrayWithArray:@[@"", @""]];
     id more = YTKACEPreferenceObject(YTKACESetupMoreKey);
     if ([more respondsToSelector:@selector(boolValue)] && [more boolValue]) {
-        NSDictionary *downloads = YTKACEDownloadsDefinition();
         NSDictionary *quality = YTKACEQualityDefinition();
         NSDictionary *gestures = YTKACEGestureOptionsDefinition();
         NSDictionary *feed = YTKACEFeedDefinition();
         NSDictionary *general = YTKACEGeneralDefinition();
         NSArray<NSArray *> *groups = @[
-            @[YTKACESetupHeader(downloads), YTKACESetupRows(downloads, @[
-                @"YTKACE.Preference.Downloads.Placement"])],
             @[YTKACESetupHeader(player), YTKACESetupRows(player, @[
                 YTKACEPiPKey, YTKACESpeedKey,
                 @"YTKACE.Preference.Playback.AutoplayDisabled",
+                @"YTKACE.Preference.Playback.YouThereDisabled",
                 @"YTKACE.Preference.Playback.LocalQueue"])],
             @[YTKACESetupHeader(quality), YTKACESetupRows(quality, @[
                 @"YTKACE.Preference.Playback.WiFiQuality",
@@ -2642,8 +2641,7 @@ NSArray<NSDictionary *> *YTKACESettingsMenu(void) {
         @{@"header": @"APP", @"rows": @[
             @{@"id": @"downloads", @"title": @"Downloads", @"detail": @"Download button, where to save, and storage", @"symbol": @"arrow.down.circle"},
             @{@"id": @"backup", @"title": @"Backup", @"detail": @"Back up and restore settings and downloads", @"symbol": @"arrow.clockwise.icloud"},
-            @{@"id": @"general", @"title": @"General", @"detail": @"Language, appearance, privacy, and prompts", @"symbol": @"gearshape"},
-            @{@"id": @"setup", @"title": @"Quick Setup", @"detail": @"The features most people turn on first", @"symbol": @"wand.and.stars"}
+            @{@"id": @"general", @"title": @"General", @"detail": @"Language, appearance, privacy, and prompts", @"symbol": @"gearshape"}
         ]}
     ];
 }
@@ -2667,11 +2665,10 @@ static NSDictionary *YTKACEDefinitionForPage(NSString *pageID) {
 
 UIViewController *YTKACEMakeSettingsPage(NSString *pageID) {
     if ([pageID isEqualToString:@"tabs"]) return YTKACEMakeTabBarOptionsController();
-    // Built here and not in YTKACEDefinitionForPage, so search doesn't list
-    // these rows a second time.
+    // Only shown on first launch (not listed in settings or search).
     if ([pageID isEqualToString:@"setup"]) {
         YTKACEOptionsController *setup = YTKACEPageFromDefinition(YTKACESetupDefinition());
-        setup.intro = YTKACELocalized(@"Most YTKACE features stay off until you turn them on. These are the ones people look for first.");
+        setup.intro = YTKACELocalized(@"Most features start off. Turn on what you want.");
         return setup;
     }
     NSDictionary *definition = YTKACEDefinitionForPage(pageID);

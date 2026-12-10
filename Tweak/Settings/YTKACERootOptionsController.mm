@@ -725,11 +725,26 @@ UINavigationController *YTKACEMakeSetupNavigationController(void) {
         initWithRootViewController:setup];
     objc_setAssociatedObject(navigation, YTKACEOwnedNavigationKey, @YES,
                              OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-    // A sheet over the app; half height is enough for the list on most phones.
+    // A sheet as tall as its rows (More Options grows it to full height).
     navigation.modalPresentationStyle = UIModalPresentationPageSheet;
     UISheetPresentationController *sheet = navigation.sheetPresentationController;
     sheet.detents = @[UISheetPresentationControllerDetent.mediumDetent,
                       UISheetPresentationControllerDetent.largeDetent];
+    if (@available(iOS 16.0, *)) {
+        __weak UIViewController *weakSetup = setup;
+        __weak UINavigationController *weakNavigation = navigation;
+        UISheetPresentationControllerDetent *fit = [UISheetPresentationControllerDetent
+            customDetentWithIdentifier:@"ytkace.setup"
+            resolver:^CGFloat(id<UISheetPresentationControllerDetentResolutionContext> context) {
+                UITableView *table = [weakSetup isKindOfClass:UITableViewController.class] ?
+                    ((UITableViewController *)weakSetup).tableView : nil;
+                [table layoutIfNeeded];
+                CGFloat height = table.contentSize.height + CGRectGetHeight(weakNavigation.navigationBar.frame) + 24.0;
+                return table == nil || height < 200.0 ? context.maximumDetentValue * 0.5 :
+                    MIN(height, context.maximumDetentValue);
+            }];
+        sheet.detents = @[fit, UISheetPresentationControllerDetent.largeDetent];
+    }
     sheet.prefersGrabberVisible = YES;
     return navigation;
 }
