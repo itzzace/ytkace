@@ -148,3 +148,4 @@ If YTKACE is useful to you, you can support it on [Ko-fi](https://ko-fi.com/itzz
 ## License
 
 YTKACE source is available under the [MIT License](LICENSE). See [Third-Party Notices](THIRD_PARTY_NOTICES.md) for components and services with separate terms.
+Co-authored-by: Antigravity <noreply@antigravity.dev>
