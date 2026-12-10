@@ -14,7 +14,6 @@ static NSString * const YTKACEMinFramePhoneKey = @"CADisableMinimumFrameDuration
 static NSString * const YTKACEMinFrameKey = @"CADisableMinimumFrameDuration";
 
 static std::atomic<bool> YTKACEProMotionCached{false};
-static std::atomic<bool> YTKACELowPowerCached{false};
 
 static IMP YTKACEOrigDisplayLinkCreate = NULL;
 static IMP YTKACEOrigScreenDisplayLinkCreate = NULL;
@@ -24,31 +23,28 @@ static IMP YTKACEOrigDisplayLinkSetFPS = NULL;
 static IMP YTKACEOrigLayerAddAnimation = NULL;
 static IMP YTKACEOrigAnimationSetRange = NULL;
 static IMP YTKACEOrigMTKViewSetFPS = NULL;
-static IMP YTKACEOrigWindowSendEvent = NULL;
 
 static inline BOOL YTKACEProMotionEnabled(void) {
     return YTKACEProMotionCached.load(std::memory_order_relaxed) ? YES : NO;
 }
 
-static inline BOOL YTKACELowPowerEnabled(void) {
-    return YTKACELowPowerCached.load(std::memory_order_relaxed) ? YES : NO;
-}
-
 static inline CAFrameRateRange YTKACEProMotionRange(void) {
-    return CAFrameRateRangeMake(120.0f, 120.0f, 120.0f);
+    // Official Apple dynamic ProMotion range: targets 120Hz while letting iOS
+    // dynamically arbitrate refresh rates (120Hz down to 1Hz when idle).
+    return CAFrameRateRangeMake(80.0f, 120.0f, 120.0f);
 }
 
 static inline BOOL YTKACEShouldUpgradeRange(CAFrameRateRange range) {
-    // Already requesting >= 120Hz: skip redundant writes.
-    if (range.minimum >= 120.0f && range.maximum >= 120.0f && range.preferred >= 120.0f) {
+    // Already unlocked up to 120Hz: skip redundant writes/copies.
+    if (range.maximum >= 120.0f && range.preferred >= 120.0f) {
         return NO;
     }
-    // Unspecified / default range {0, 0, 0}: upgrade to 120Hz.
+    // Unspecified / default range {0, 0, 0}: unlock ProMotion up to 120Hz.
     if (range.minimum == 0.0f && range.maximum == 0.0f && range.preferred == 0.0f) {
         return YES;
     }
-    // Upgrade standard 60Hz+ / adaptive ranges while preserving intentional slow
-    // background tickers (e.g. 1-24fps timers or ambient effects).
+    // Upgrade 60Hz-capped ranges while preserving intentional slow background
+    // tickers (e.g. 1-24fps timers or ambient effects).
     return range.maximum >= 60.0f || range.preferred >= 60.0f;
 }
 
@@ -105,10 +101,9 @@ static CAAnimation *YTKACEUpgradedAnimationCopy(CAAnimation *anim, NSUInteger de
     if (anim == nil || depth >= 4 || ![anim isKindOfClass:CAAnimation.class]) return anim;
     if (!YTKACEAnimationNeedsUpgrade(anim, depth)) return anim;
     @try {
-        // CoreAnimation frequently passes immutable/read-only animations (e.g. from
-        // implicit CALayer setters like CAShapeLayer setFillColor:). Mutating them in
-        // place raises an uncaught NSInternalInconsistencyException in CAAnimation_setter.
-        // Always mutate a fresh mutable copy instead.
+        // CoreAnimation passes read-only/immutable CAAnimation instances for implicit
+        // layer property animations (e.g. CAShapeLayer setFillColor:). Never mutate in
+        // place — always mutate a fresh mutable copy.
         CAAnimation *copy = [anim copy];
         if (copy == nil || ![copy isKindOfClass:CAAnimation.class]) return anim;
 
@@ -141,96 +136,11 @@ static CAAnimation *YTKACEUpgradedAnimationCopy(CAAnimation *anim, NSUInteger de
     }
 }
 
-@interface YTKACEProMotionBooster : NSObject
-@property(nonatomic, strong) CADisplayLink *displayLink;
-@property(nonatomic, assign) CFTimeInterval boostUntil;
-+ (instancetype)shared;
-- (void)pokeWithScreen:(UIScreen *)screen;
-- (void)pause;
-@end
-
-@implementation YTKACEProMotionBooster
-
-+ (instancetype)shared {
-    static YTKACEProMotionBooster *instance = nil;
-    static dispatch_once_t onceToken;
-    dispatch_once(&onceToken, ^{
-        instance = [YTKACEProMotionBooster new];
-    });
-    return instance;
-}
-
-- (void)ensureDisplayLinkOnMainThread {
-    if (self.displayLink != nil) return;
-    CADisplayLink *link = [CADisplayLink displayLinkWithTarget:self selector:@selector(tick:)];
-    if (link == nil) return;
-    YTKACEApplyDisplayLinkRange(link, YES);
-    link.paused = YES;
-    [link addToRunLoop:NSRunLoop.mainRunLoop forMode:NSRunLoopCommonModes];
-    self.displayLink = link;
-}
-
-- (void)pokeWithScreen:(UIScreen *)screen {
-    if (!NSThread.isMainThread) return;
-    if (!YTKACEProMotionEnabled() || YTKACELowPowerEnabled()) {
-        if (self.displayLink != nil && !self.displayLink.isPaused) {
-            self.displayLink.paused = YES;
-        }
-        return;
-    }
-    NSInteger maxFPS = screen != nil ? screen.maximumFramesPerSecond : 120;
-    if (maxFPS <= 60) {
-        if (self.displayLink != nil && !self.displayLink.isPaused) {
-            self.displayLink.paused = YES;
-        }
-        return;
-    }
-    [self ensureDisplayLinkOnMainThread];
-    if (self.displayLink == nil) return;
-    self.boostUntil = CACurrentMediaTime() + 2.5;
-    if (self.displayLink.isPaused) {
-        self.displayLink.paused = NO;
-    }
-}
-
-- (void)tick:(CADisplayLink *)link {
-    if (!YTKACEProMotionEnabled() ||
-        YTKACELowPowerEnabled() ||
-        CACurrentMediaTime() >= self.boostUntil) {
-        link.paused = YES;
-    }
-}
-
-- (void)pause {
-    void (^stop)(void) = ^{
-        if (self.displayLink != nil && !self.displayLink.isPaused) {
-            self.displayLink.paused = YES;
-        }
-    };
-    if (NSThread.isMainThread) {
-        stop();
-    } else {
-        dispatch_async(dispatch_get_main_queue(), stop);
-    }
-}
-
-@end
-
-static void YTKACERefreshLowPowerState(void) {
-    BOOL lowPower = NSProcessInfo.processInfo.isLowPowerModeEnabled;
-    YTKACELowPowerCached.store(lowPower ? true : false, std::memory_order_relaxed);
-    if (lowPower) {
-        [[YTKACEProMotionBooster shared] pause];
-    }
-}
-
 static void YTKACERefreshProMotionState(void) {
     BOOL enabled = YTKACEFeatureEnabled(YTKACEProMotionKey);
     YTKACEProMotionCached.store(enabled ? true : false, std::memory_order_relaxed);
     if (enabled) {
         YTKACEApplyInfoPlistProMotionKeys();
-    } else {
-        [[YTKACEProMotionBooster shared] pause];
     }
 }
 
@@ -328,51 +238,18 @@ static void YTKACEMTKViewSetFPS(id self, SEL _cmd, NSInteger fps) {
     }
 }
 
-static void YTKACEWindowSendEvent(UIWindow *self, SEL _cmd, UIEvent *event) {
-    if (YTKACEProMotionEnabled() && !YTKACELowPowerEnabled() && event != nil &&
-        (event.type == UIEventTypeTouches || event.type == UIEventTypeScroll)) {
-        UIScreen *screen = self.windowScene.screen ?: self.screen;
-        [[YTKACEProMotionBooster shared] pokeWithScreen:screen];
-    }
-    if (YTKACEOrigWindowSendEvent != NULL) {
-        ((void (*)(id, SEL, UIEvent *))YTKACEOrigWindowSendEvent)(self, _cmd, event);
-    }
-}
-
 void YTKACEInstallProMotionHooks(void) {
-    YTKACERefreshLowPowerState();
     YTKACERefreshProMotionState();
 
-    NSNotificationCenter *center = NSNotificationCenter.defaultCenter;
-    [center addObserverForName:YTKACEPreferencesDidChangeNotification
-                        object:nil
-                         queue:nil
-                    usingBlock:^(NSNotification *note) {
+    [NSNotificationCenter.defaultCenter
+        addObserverForName:YTKACEPreferencesDidChangeNotification
+                    object:nil
+                     queue:nil
+                usingBlock:^(NSNotification *note) {
         NSString *changedKey = note.userInfo[@"key"];
         if (changedKey == nil || [changedKey isEqualToString:YTKACEProMotionKey]) {
             YTKACERefreshProMotionState();
         }
-    }];
-    [center addObserverForName:NSProcessInfoPowerStateDidChangeNotification
-                        object:nil
-                         queue:nil
-                    usingBlock:^(NSNotification *note) {
-        (void)note;
-        YTKACERefreshLowPowerState();
-    }];
-    [center addObserverForName:UIApplicationDidEnterBackgroundNotification
-                        object:nil
-                         queue:NSOperationQueue.mainQueue
-                    usingBlock:^(NSNotification *note) {
-        (void)note;
-        [[YTKACEProMotionBooster shared] pause];
-    }];
-    [center addObserverForName:UIApplicationWillResignActiveNotification
-                        object:nil
-                         queue:NSOperationQueue.mainQueue
-                    usingBlock:^(NSNotification *note) {
-        (void)note;
-        [[YTKACEProMotionBooster shared] pause];
     }];
 
     BOOL dlCreate = YTKACEInstallClassHook(
@@ -399,13 +276,10 @@ void YTKACEInstallProMotionHooks(void) {
     BOOL mtkFPS = YTKACEInstallInstanceHook(
         @"MTKView", @"setPreferredFramesPerSecond:",
         (IMP)YTKACEMTKViewSetFPS, &YTKACEOrigMTKViewSetFPS);
-    BOOL winEvent = YTKACEInstallInstanceHook(
-        @"UIWindow", @"sendEvent:",
-        (IMP)YTKACEWindowSendEvent, &YTKACEOrigWindowSendEvent);
 
     YTKACEDownloadLog(@"promotion",
-                      @"hooks enabled=%d lpm=%d dl=%d/%d/%d/%d/%d ca=%d/%d mtk=%d win=%d",
-                      YTKACEProMotionEnabled(), YTKACELowPowerEnabled(),
+                      @"hooks enabled=%d dl=%d/%d/%d/%d/%d ca=%d/%d mtk=%d",
+                      YTKACEProMotionEnabled(),
                       dlCreate, screenDLCreate, dlRunLoop, dlRange, dlFPS,
-                      layerAnim, animRange, mtkFPS, winEvent);
+                      layerAnim, animRange, mtkFPS);
 }
