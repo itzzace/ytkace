@@ -492,7 +492,6 @@
 "OVERLAY" = "НАЛОЖЕНИЕ";
 "OVERLAY CONTROLLER" = "УПРАВЛЕНИЕ НАЛОЖЕНИЕМ";
 "OVERLAY PLAYER" = "ПЛЕЕР С НАЛОЖЕНИЕМ";
-"Settings live in the YTKACE tab, behind the gear icon." = "Настройки находятся во вкладке YTKACE под значком шестерёнки.";
 "Original audio" = "Исходная дорожка";
 "PREVIOUS & NEXT BUTTONS" = "КНОПКИ «НАЗАД» И «ВПЕРЁД»";
 "PiP failed to start." = "Не удалось запустить PiP.";
@@ -576,7 +575,6 @@
 "The transfer ended early. Try once more, or drop to a lower quality." = "Передача прервалась. Повторите попытку или выберите качество ниже.";
 "This is not a YTKACE backup" = "Это не резервная копия YTKACE";
 "Title copied" = "Название скопировано";
-"To change these, open the YTKACE tab and use the gear icon above." = "Чтобы изменить их, откройте вкладку YTKACE и нажмите шестерёнку вверху.";
 "Unknown" = "Неизвестно";
 "Unknown error" = "Неизвестная ошибка";
 "Unknown size" = "Размер неизвестен";
@@ -600,7 +598,6 @@
 "YTKACE Speed" = "YTKACE: скорость";
 "YTKACE features" = "Функции YTKACE";
 "YTKACE follows your YouTube language." = "YTKACE использует язык YouTube.";
-"YTKACE uses SponsorBlock data.\nLicensed under CC BY-NC-SA 4.0." = "YTKACE использует данные SponsorBlock.\nЛицензия CC BY-NC-SA 4.0.";
 "YTKACE\nClean-room implementation\nMIT licensed code\nBuilt by Epic" = "YTKACE\nНезависимая реализация\nКод под лицензией MIT\nАвтор: Epic";
 "YouTube Download" = "Загрузка YouTube";
 "YouTube Video" = "Видео YouTube";
@@ -691,9 +688,6 @@ This requires a YouTube restart to take effect." = "✅ Восстановлен
 
 💡 Примечание:
 Чтобы изменения вступили в силу, перезапустите YouTube.";
-"YTKACE uses SponsorBlock data.
-Licensed under CC BY-NC-SA 4.0." = "YTKACE использует данные SponsorBlock.
-Лицензия CC BY-NC-SA 4.0.";
 "%@ downloaded, but its video and audio could not be merged. Try another %@ format.\n%@" = "%@ загружено, но не удалось объединить видео и аудио. Попробуйте другой формат %@.\n%@";
 "VLC" = "VLC";
 "Shrink Tab Bar When Scrolling" = "Сжимать панель вкладок при прокрутке";
@@ -1267,3 +1261,10 @@ Licensed under CC BY-NC-SA 4.0." = "YTKACE использует данные Spo
 "Skip sponsored segments in videos." = "Пропускать спонсорские фрагменты в видео.";
 "More Options" = "Больше настроек";
 "Show more settings that are often changed." = "Показать другие часто меняемые настройки.";
+"YouTube, your way." = "YouTube по-вашему.";
+"Videos, audio, Shorts and playlists." = "Видео, аудио, Shorts и плейлисты.";
+"Skip sponsors and other segments." = "Пропуск спонсоров и других сегментов.";
+"Background play, PiP, speed and gestures." = "Фоновое воспроизведение, PiP, скорость и жесты.";
+"Interface" = "Интерфейс";
+"OLED mode, tabs and Liquid Glass." = "Режим OLED, вкладки и Liquid Glass.";
+"Find settings behind the gear in the YTKACE tab, or in YouTube Settings." = "Настройки — за шестерёнкой на вкладке YTKACE или в настройках YouTube.";

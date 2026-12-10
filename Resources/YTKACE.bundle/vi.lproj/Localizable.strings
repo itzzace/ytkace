@@ -492,7 +492,6 @@
 "OVERLAY" = "LỚP PHỦ";
 "OVERLAY CONTROLLER" = "BỘ ĐIỀU KHIỂN LỚP PHỦ";
 "OVERLAY PLAYER" = "TRÌNH PHÁT LỚP PHỦ";
-"Settings live in the YTKACE tab, behind the gear icon." = "Cài đặt nằm trong tab YTKACE, ở biểu tượng bánh răng.";
 "Original audio" = "Âm thanh gốc";
 "PREVIOUS & NEXT BUTTONS" = "NÚT TRƯỚC VÀ TIẾP";
 "PiP failed to start." = "Không thể bắt đầu PiP.";
@@ -576,7 +575,6 @@
 "The transfer ended early. Try once more, or drop to a lower quality." = "Quá trình truyền bị ngắt sớm. Hãy thử lại hoặc chọn chất lượng thấp hơn.";
 "This is not a YTKACE backup" = "Đây không phải bản sao lưu YTKACE";
 "Title copied" = "Đã sao chép tiêu đề";
-"To change these, open the YTKACE tab and use the gear icon above." = "Để thay đổi, hãy mở tab YTKACE và nhấn biểu tượng bánh răng ở trên.";
 "Unknown" = "Không xác định";
 "Unknown error" = "Lỗi không xác định";
 "Unknown size" = "Không rõ kích thước";
@@ -600,7 +598,6 @@
 "YTKACE Speed" = "YTKACE Tốc độ";
 "YTKACE features" = "Tính năng YTKACE";
 "YTKACE follows your YouTube language." = "YTKACE dùng ngôn ngữ YouTube của bạn.";
-"YTKACE uses SponsorBlock data.\nLicensed under CC BY-NC-SA 4.0." = "YTKACE sử dụng dữ liệu SponsorBlock.\nCấp phép theo CC BY-NC-SA 4.0.";
 "YTKACE\nClean-room implementation\nMIT licensed code\nBuilt by Epic" = "YTKACE\nTriển khai clean-room\nMã nguồn theo giấy phép MIT\nPhát triển bởi Epic";
 "YouTube Download" = "Tải xuống YouTube";
 "YouTube Video" = "Video YouTube";
@@ -691,9 +688,6 @@ Phát hiện lỗi phát và tự động khôi phục phiên của bạn.
 
 💡 Lưu ý:
 Cần khởi động lại YouTube để có hiệu lực.";
-"YTKACE uses SponsorBlock data.
-Licensed under CC BY-NC-SA 4.0." = "YTKACE sử dụng dữ liệu SponsorBlock.
-Cấp phép theo CC BY-NC-SA 4.0.";
 "%@ downloaded, but its video and audio could not be merged. Try another %@ format.\n%@" = "Đã tải xuống %@ nhưng không thể ghép video và âm thanh. Hãy thử định dạng %@ khác.\n%@";
 "VLC" = "VLC";
 "Shrink Tab Bar When Scrolling" = "Thu nhỏ thanh tab khi cuộn";
@@ -1267,3 +1261,10 @@ Cấp phép theo CC BY-NC-SA 4.0.";
 "Skip sponsored segments in videos." = "Bỏ qua các đoạn tài trợ trong video.";
 "More Options" = "Thêm tùy chọn";
 "Show more settings that are often changed." = "Hiện thêm các cài đặt hay được thay đổi.";
+"YouTube, your way." = "YouTube theo cách của bạn.";
+"Videos, audio, Shorts and playlists." = "Video, âm thanh, Shorts và danh sách phát.";
+"Skip sponsors and other segments." = "Bỏ qua nhà tài trợ và các đoạn khác.";
+"Background play, PiP, speed and gestures." = "Phát nền, PiP, tốc độ và cử chỉ.";
+"Interface" = "Giao diện";
+"OLED mode, tabs and Liquid Glass." = "Chế độ OLED, các tab và Liquid Glass.";
+"Find settings behind the gear in the YTKACE tab, or in YouTube Settings." = "Cài đặt nằm sau biểu tượng bánh răng trong tab YTKACE hoặc trong Cài đặt YouTube.";

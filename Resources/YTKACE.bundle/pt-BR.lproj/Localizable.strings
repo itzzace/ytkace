@@ -492,7 +492,6 @@
 "OVERLAY" = "SOBREPOSIÇÃO";
 "OVERLAY CONTROLLER" = "CONTROLES SOBREPOSTOS";
 "OVERLAY PLAYER" = "PLAYER SOBREPOSTO";
-"Settings live in the YTKACE tab, behind the gear icon." = "Os ajustes ficam na aba YTKACE, no ícone de engrenagem.";
 "Original audio" = "Áudio original";
 "PREVIOUS & NEXT BUTTONS" = "BOTÕES ANTERIOR E PRÓXIMO";
 "PiP failed to start." = "Não foi possível iniciar o PiP.";
@@ -576,7 +575,6 @@
 "The transfer ended early. Try once more, or drop to a lower quality." = "A transferência terminou antes da hora. Tente de novo ou escolha uma qualidade menor.";
 "This is not a YTKACE backup" = "Este não é um backup do YTKACE";
 "Title copied" = "Título copiado";
-"To change these, open the YTKACE tab and use the gear icon above." = "Para alterar, abra a aba YTKACE e toque no ícone de engrenagem acima.";
 "Unknown" = "Desconhecido";
 "Unknown error" = "Erro desconhecido";
 "Unknown size" = "Tamanho desconhecido";
@@ -600,7 +598,6 @@
 "YTKACE Speed" = "Velocidade do YTKACE";
 "YTKACE features" = "Recursos do YTKACE";
 "YTKACE follows your YouTube language." = "O YTKACE segue o idioma do seu YouTube.";
-"YTKACE uses SponsorBlock data.\nLicensed under CC BY-NC-SA 4.0." = "O YTKACE usa dados do SponsorBlock.\nLicenciado sob CC BY-NC-SA 4.0.";
 "YTKACE\nClean-room implementation\nMIT licensed code\nBuilt by Epic" = "YTKACE\nImplementação clean-room\nCódigo sob licença MIT\nFeito por Epic";
 "YouTube Download" = "Download do YouTube";
 "YouTube Video" = "Vídeo do YouTube";
@@ -1222,3 +1219,10 @@
 "Skip sponsored segments in videos." = "Pula os trechos patrocinados dos vídeos.";
 "More Options" = "Mais opções";
 "Show more settings that are often changed." = "Mostra mais ajustes alterados com frequência.";
+"YouTube, your way." = "O YouTube do seu jeito.";
+"Videos, audio, Shorts and playlists." = "Vídeos, áudio, Shorts e playlists.";
+"Skip sponsors and other segments." = "Pule patrocínios e outros segmentos.";
+"Background play, PiP, speed and gestures." = "Reprodução em segundo plano, PiP, velocidade e gestos.";
+"Interface" = "Interface";
+"OLED mode, tabs and Liquid Glass." = "Modo OLED, abas e Liquid Glass.";
+"Find settings behind the gear in the YTKACE tab, or in YouTube Settings." = "Os ajustes ficam na engrenagem da aba YTKACE ou nas configurações do YouTube.";

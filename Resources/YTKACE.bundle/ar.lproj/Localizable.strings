@@ -492,7 +492,6 @@
 "OVERLAY" = "طبقة المشغّل";
 "OVERLAY CONTROLLER" = "عناصر تحكم الطبقة";
 "OVERLAY PLAYER" = "طبقة المشغّل";
-"Settings live in the YTKACE tab, behind the gear icon." = "الإعدادات موجودة في علامة تبويب YTKACE، خلف أيقونة الترس.";
 "Original audio" = "الصوت الأصلي";
 "PREVIOUS & NEXT BUTTONS" = "زرّا السابق والتالي";
 "PiP failed to start." = "تعذّر بدء صورة داخل صورة.";
@@ -576,7 +575,6 @@
 "The transfer ended early. Try once more, or drop to a lower quality." = "انتهى النقل قبل اكتماله. حاول مرة أخرى أو اختر جودة أقل.";
 "This is not a YTKACE backup" = "هذه ليست نسخة احتياطية لـ YTKACE";
 "Title copied" = "تم نسخ العنوان";
-"To change these, open the YTKACE tab and use the gear icon above." = "لتغيير هذه الإعدادات، افتح علامة تبويب YTKACE واستخدم أيقونة الترس في الأعلى.";
 "Unknown" = "غير معروف";
 "Unknown error" = "خطأ غير معروف";
 "Unknown size" = "حجم غير معروف";
@@ -600,7 +598,6 @@
 "YTKACE Speed" = "سرعة YTKACE";
 "YTKACE features" = "ميزات YTKACE";
 "YTKACE follows your YouTube language." = "يتّبع YTKACE لغة YouTube.";
-"YTKACE uses SponsorBlock data.\nLicensed under CC BY-NC-SA 4.0." = "يستخدم YTKACE بيانات SponsorBlock.\nمرخّصة بموجب CC BY-NC-SA 4.0.";
 "YTKACE\nClean-room implementation\nMIT licensed code\nBuilt by Epic" = "YTKACE\nتنفيذ مستقل من الصفر\nشيفرة مرخّصة بموجب MIT\nمن تطوير Epic";
 "YouTube Download" = "تنزيل من YouTube";
 "YouTube Video" = "فيديو YouTube";
@@ -691,9 +688,6 @@ This requires a YouTube restart to take effect." = "✅ سيتم تثبيت آل
 
 💡 ملاحظة:
 يلزم إعادة تشغيل YouTube ليسري ذلك.";
-"YTKACE uses SponsorBlock data.
-Licensed under CC BY-NC-SA 4.0." = "يستخدم YTKACE بيانات SponsorBlock.
-مرخّصة بموجب CC BY-NC-SA 4.0.";
 "%@ downloaded, but its video and audio could not be merged. Try another %@ format.\n%@" = "تم تنزيل %@، لكن تعذّر دمج الفيديو والصوت. جرّب تنسيق %@ آخر.\n%@";
 "VLC" = "VLC";
 "Shrink Tab Bar When Scrolling" = "تصغير شريط علامات التبويب عند التمرير";
@@ -1267,3 +1261,10 @@ Licensed under CC BY-NC-SA 4.0." = "يستخدم YTKACE بيانات SponsorBloc
 "Skip sponsored segments in videos." = "تخطَّ المقاطع الممولة في الفيديوهات.";
 "More Options" = "خيارات أكثر";
 "Show more settings that are often changed." = "اعرض إعدادات أكثر يتم تغييرها كثيرًا.";
+"YouTube, your way." = "يوتيوب على طريقتك.";
+"Videos, audio, Shorts and playlists." = "فيديوهات وصوت وShorts وقوائم تشغيل.";
+"Skip sponsors and other segments." = "تخطَّ الرعاة والمقاطع الأخرى.";
+"Background play, PiP, speed and gestures." = "تشغيل في الخلفية وصورة داخل صورة والسرعة والإيماءات.";
+"Interface" = "الواجهة";
+"OLED mode, tabs and Liquid Glass." = "وضع OLED وعلامات التبويب وLiquid Glass.";
+"Find settings behind the gear in the YTKACE tab, or in YouTube Settings." = "تجد الإعدادات خلف الترس في تبويب YTKACE، أو في إعدادات يوتيوب.";
