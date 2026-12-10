@@ -1,6 +1,11 @@
-# YTKACE
+# YTKACE (120Hz ProMotion Fork)
 
-An open-source YouTube enhancement for iOS.
+A fork of [itzzace/ytkace](https://github.com/itzzace/ytkace) — an open-source YouTube enhancement for iOS — with **120Hz ProMotion** unlocked and forced across the YouTube interface, animations, and scrolling on supported iPhones and iPads.
+
+> **What's added in this fork:**
+> - **Force 120Hz (ProMotion)** enabled by default in **Settings → App** (`YTKACE.Preference.App.ProMotion120Hz`), localized in all 17 supported languages.
+> - Injects `CADisableMinimumFrameDurationOnPhone` and `CADisableMinimumFrameDuration` into `Info.plist` during IPA packaging (and at runtime for jailbroken installs).
+> - Forces `CAFrameRateRange(120, 120, 120)` on `CADisplayLink`, `UIScreen` display links, `CALayer` / `CAAnimation` / `CAAnimationGroup`, and `MTKView`, plus an event-driven ProMotion booster on touch/scroll (automatically paused when idle, in background, or in Low Power Mode).
 
 News, test builds and giveaways: [Telegram](https://t.me/ytkace)
 
@@ -12,7 +17,7 @@ News, test builds and giveaways: [Telegram](https://t.me/ytkace)
 | Queue | Play next or play last without Premium, with reorder, swipe to remove, shuffle, loop and clear |
 | Playback | Background playback, PiP, loop, speed controls, default speed, gestures, tap to seek and an HLS playback mode |
 | SponsorBlock | Category controls, progress markers, skip modes and configurable alerts |
-| Interface | OLED mode, overlay controls, navigation cleanup and native share sheets |
+| Interface | OLED mode, 120Hz ProMotion unlock, overlay controls, navigation cleanup and native share sheets |
 | Liquid Glass | Glass tab bar, top bar buttons, menus, sheets, player buttons and YTKACE popups on iOS 26, with shrink on scroll and a selected tab color |
 | Tabs | Hide, reorder and add YouTube destinations |
 | iPhone Duo | System tab bar in every position, video above the crease with controls below when half open like a laptop, and the status bar hidden over the watch page video |
