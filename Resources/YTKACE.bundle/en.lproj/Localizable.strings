@@ -1228,6 +1228,8 @@ This requires a YouTube restart to take effect.";
 "Keep landscape fullscreen on one side." = "Keep landscape fullscreen on one side.";
 "Avoid Notch Cutoff" = "Avoid Notch Cutoff";
 "Don't let the notch or Dynamic Island cover wide videos in fullscreen." = "Don't let the notch or Dynamic Island cover wide videos in fullscreen.";
+"Avoid Camera Hole" = "Avoid Camera Hole";
+"Move fullscreen video out from under the camera." = "Move fullscreen video out from under the camera.";
 "Remove AI Summaries" = "Remove AI Summaries";
 "Hide the AI summary under videos in Home, search and suggestions." = "Hide the AI summary under videos in Home, search and suggestions.";
 "Hide Voice Search" = "Hide Voice Search";

@@ -1256,6 +1256,8 @@ Geçerli olması için YouTube'un yeniden başlatılması gerekir.";
 "Remove Comment GIFs" = "Yorumlardaki GIF'leri kaldır";
 "Classic Font" = "Klasik yazı tipi";
 "Turns off YouTube's new title font." = "YouTube'un yeni başlık yazı tipini kapatır.";
+"Avoid Camera Hole" = "Kamera deliğinden kaçın";
+"Move fullscreen video out from under the camera." = "Tam ekran videoyu kameranın altından kaydır.";
 "Quick Setup" = "Hızlı Kurulum";
 "Most features start off. Turn on what you want." = "Çoğu özellik kapalı başlar. İstediklerini aç.";
 "Skip sponsored segments in videos." = "Videolardaki sponsorlu bölümleri atla.";

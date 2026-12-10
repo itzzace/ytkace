@@ -1256,6 +1256,8 @@ Wird erst nach einem Neustart von YouTube wirksam.";
 "Remove Comment GIFs" = "Kommentar-GIFs entfernen";
 "Classic Font" = "Klassische Schrift";
 "Turns off YouTube's new title font." = "Schaltet die neue Titelschrift von YouTube aus.";
+"Avoid Camera Hole" = "Kameraloch vermeiden";
+"Move fullscreen video out from under the camera." = "Vollbildvideo unter der Kamera hervorschieben.";
 "Quick Setup" = "Schnelleinrichtung";
 "Most features start off. Turn on what you want." = "Die meisten Funktionen sind aus. Schalte ein, was du willst.";
 "Skip sponsored segments in videos." = "Gesponserte Abschnitte in Videos überspringen.";

@@ -1256,6 +1256,8 @@ Richiede il riavvio di YouTube.";
 "Remove Comment GIFs" = "Rimuovi GIF dai commenti";
 "Classic Font" = "Carattere classico";
 "Turns off YouTube's new title font." = "Disattiva il nuovo carattere dei titoli di YouTube.";
+"Avoid Camera Hole" = "Evita foro fotocamera";
+"Move fullscreen video out from under the camera." = "Sposta il video a schermo intero lontano dalla fotocamera.";
 "Quick Setup" = "Configurazione rapida";
 "Most features start off. Turn on what you want." = "La maggior parte delle funzioni è disattivata. Attiva ciò che vuoi.";
 "Skip sponsored segments in videos." = "Salta i segmenti sponsorizzati nei video.";
