@@ -1256,6 +1256,8 @@ YouTube doit être redémarré pour que cela prenne effet.";
 "Remove Comment GIFs" = "Retirer les GIF des commentaires";
 "Classic Font" = "Police classique";
 "Turns off YouTube's new title font." = "Désactive la nouvelle police des titres de YouTube.";
+"Avoid Camera Hole" = "Éviter le trou de la caméra";
+"Move fullscreen video out from under the camera." = "Décale la vidéo plein écran hors de la caméra.";
 "Quick Setup" = "Configuration rapide";
 "Most features start off. Turn on what you want." = "La plupart des fonctions sont désactivées. Activez ce que vous voulez.";
 "Skip sponsored segments in videos." = "Ignore les segments sponsorisés des vidéos.";
