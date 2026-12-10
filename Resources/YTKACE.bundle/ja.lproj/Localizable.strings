@@ -1262,3 +1262,5 @@ CC BY-NC-SA 4.0 でライセンスされています。";
 "Remove Comment GIFs" = "コメントのGIFを削除";
 "Classic Font" = "クラシックフォント";
 "Turns off YouTube's new title font." = "YouTubeの新しいタイトルフォントをオフにします。";
+"Avoid Camera Hole" = "カメラ穴を避ける";
+"Move fullscreen video out from under the camera." = "全画面の動画をカメラの下からずらします。";

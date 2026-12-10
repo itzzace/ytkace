@@ -1217,3 +1217,5 @@
 "Remove Comment GIFs" = "Прибрати GIF з коментарів";
 "Classic Font" = "Класичний шрифт";
 "Turns off YouTube's new title font." = "Вимикає новий шрифт заголовків YouTube.";
+"Avoid Camera Hole" = "Уникати отвору камери";
+"Move fullscreen video out from under the camera." = "Зсувати повноекранне відео з-під камери.";

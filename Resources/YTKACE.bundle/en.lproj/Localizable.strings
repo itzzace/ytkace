@@ -1235,7 +1235,7 @@ Licensed under CC BY-NC-SA 4.0.";
 "Avoid Notch Cutoff" = "Avoid Notch Cutoff";
 "Don't let the notch or Dynamic Island cover wide videos in fullscreen." = "Don't let the notch or Dynamic Island cover wide videos in fullscreen.";
 "Avoid Camera Hole" = "Avoid Camera Hole";
-"On the iPhone Duo, move fullscreen videos clear of the camera, shrinking them only if needed." = "On the iPhone Duo, move fullscreen videos clear of the camera, shrinking them only if needed.";
+"Move fullscreen video out from under the camera." = "Move fullscreen video out from under the camera.";
 "Remove AI Summaries" = "Remove AI Summaries";
 "Hide the AI summary under videos in Home, search and suggestions." = "Hide the AI summary under videos in Home, search and suggestions.";
 "Hide Voice Search" = "Hide Voice Search";

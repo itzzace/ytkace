@@ -1262,3 +1262,5 @@ CC BY-NC-SA 4.0 라이선스가 적용됩니다.";
 "Remove Comment GIFs" = "댓글 GIF 제거";
 "Classic Font" = "클래식 글꼴";
 "Turns off YouTube's new title font." = "YouTube의 새 제목 글꼴을 끕니다.";
+"Avoid Camera Hole" = "카메라 구멍 피하기";
+"Move fullscreen video out from under the camera." = "전체 화면 동영상을 카메라 아래에서 옮깁니다.";

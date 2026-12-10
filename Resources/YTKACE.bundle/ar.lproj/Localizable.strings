@@ -1262,3 +1262,5 @@ Licensed under CC BY-NC-SA 4.0." = "يستخدم YTKACE بيانات SponsorBloc
 "Remove Comment GIFs" = "إزالة صور GIF من التعليقات";
 "Classic Font" = "الخط الكلاسيكي";
 "Turns off YouTube's new title font." = "يوقف خط العناوين الجديد في YouTube.";
+"Avoid Camera Hole" = "تجنب ثقب الكاميرا";
+"Move fullscreen video out from under the camera." = "أبعد فيديو ملء الشاشة عن الكاميرا.";

@@ -1262,3 +1262,5 @@ Licensed under CC BY-NC-SA 4.0." = "YTKACE 使用 SponsorBlock 資料。
 "Remove Comment GIFs" = "移除留言中的 GIF";
 "Classic Font" = "經典字體";
 "Turns off YouTube's new title font." = "關閉 YouTube 的新標題字體。";
+"Avoid Camera Hole" = "避開相機開孔";
+"Move fullscreen video out from under the camera." = "將全螢幕影片移出相機下方。";

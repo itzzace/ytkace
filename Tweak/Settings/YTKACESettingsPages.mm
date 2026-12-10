@@ -1824,7 +1824,7 @@ static NSDictionary *YTKACEPlayerDefinition(void) {
                                @"Don't let the notch or Dynamic Island cover wide videos in fullscreen.",
                                @"YTKACE.Preference.Player.NotchSafeVideo"),
             YTKACEToggleDetail(@"Avoid Camera Hole",
-                               @"On the iPhone Duo, move fullscreen videos clear of the camera, shrinking them only if needed.",
+                               @"Move fullscreen video out from under the camera.",
                                @"YTKACE.Preference.Player.DuoAvoidCameraHole"),
             YTKACEToggleDetail(@"Disable Ambient Mode",
                                @"Remove the colored glow around videos.",

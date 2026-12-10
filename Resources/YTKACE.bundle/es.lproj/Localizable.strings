@@ -1244,3 +1244,5 @@ Licensed under CC BY-NC-SA 4.0." = "YTKACE usa datos de SponsorBlock.\nCon licen
 "Remove Comment GIFs" = "Quitar GIFs de comentarios";
 "Classic Font" = "Fuente clásica";
 "Turns off YouTube's new title font." = "Desactiva la nueva fuente de títulos de YouTube.";
+"Avoid Camera Hole" = "Evitar orificio de la cámara";
+"Move fullscreen video out from under the camera." = "Aparta el video a pantalla completa de la cámara.";
