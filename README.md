@@ -8,16 +8,26 @@ News, test builds and giveaways: [Telegram](https://t.me/ytkace)
 
 | Area | Included |
 |---|---|
-| Downloads | Video, audio, Shorts and whole-playlist downloads; save to the library, Photos or the share sheet; sorting; backup and restore |
+| Ad blocking | Video, feed and Shorts ads, Shorts sticker ads, product tags and Premium prompts |
+| Downloads | Video, audio, Shorts and whole-playlist downloads, with a default quality, audio language and embedded subtitles; save to the library, Photos or the share sheet; sorting; backup and restore |
 | Queue | Play next or play last without Premium, with reorder, swipe to remove, shuffle, loop and clear |
-| Playback | Background playback, PiP, loop, speed controls, default speed, gestures, tap to seek and an HLS playback mode |
-| SponsorBlock | Category controls, progress markers, skip modes and configurable alerts |
-| Interface | OLED mode, overlay controls, navigation cleanup and native share sheets |
+| Playback | Background audio, PiP, loop, sleep timer, default speed and quality, custom hold speed, auto fullscreen, zoom past 8x, end time, lock screen skip, Keep Playing and an HLS playback fix |
+| Player | Speed, quality, loop, PiP and sleep timer buttons; hide any player or fullscreen button; keep controls visible; remove dimming, end screens and autoplay prompts |
+| Gestures | Brightness and volume swipes with a YouTube volume boost, swipe, hold and tap to seek, custom double tap and two-finger tap to pause |
+| Captions | Default captions and language, captions on AirPlay, and a transcript button to copy or share them |
+| SponsorBlock | Category controls, progress markers, skip modes, skip notices and sounds, a player button to vote and submit segments, and DeArrow titles and thumbnails |
+| Return YouTube Dislike | Dislike counts on videos and Shorts, with optional vote submission |
+| Shorts | Limit, auto-scroll, play once, speed, progress bar, pinch to fullscreen, button cleanup, and hiding live Shorts, posts and pause suggestions |
+| Home & Feed | Normal Home layout, stop feed previews, and remove Shorts shelves, mixes, posts, live videos, playables, AI summaries and filter chips |
+| AI channels | Hide channels on the AiSList blocklist and report AI channels from the ⋯ menu |
+| Watch Page | Edit the button row; hide comments, comment GIFs and suggested videos |
+| Sharing and links | iOS share sheet, share at the current time, clean copied links and open links directly |
+| Interface | OLED black, 120 Hz on ProMotion screens, classic font, skip launch animation, menu and top bar cleanup, hold to copy text, enlarge avatars and save post images |
 | Liquid Glass | Glass tab bar, top bar buttons, menus, sheets, player buttons and YTKACE popups on iOS 26, with shrink on scroll and a selected tab color |
-| Tabs | Hide, reorder and add YouTube destinations |
+| Tabs | Hide, reorder, rename and add YouTube destinations, with frosted or label-free tab bars |
 | iPhone Duo | System tab bar in every position, video above the crease with controls below when half open like a laptop, the status bar hidden over the watch page video, and fullscreen video moved clear of the camera |
 | Library | Downloaded video, Shorts and audio players with resume support |
-| Settings | Searchable settings, 15 languages and a native YouTube settings section |
+| Settings | Quick Setup on first launch, searchable settings, 17 languages and a native YouTube settings section |
 
 ## Compatibility
 
@@ -100,6 +110,15 @@ Both pages carry the same options, and the YouTube Settings section has a search
   <p align="center">
     <img src="screenshots/framed/sponsorblock-settings.png" width="190" alt="SponsorBlock settings">
     <img src="screenshots/framed/audio-queue.png" width="190" alt="Audio queue">
+  </p>
+  <p align="center">
+    <img src="screenshots/framed/playlist-download.png" width="190" alt="Playlist download menu">
+    <img src="screenshots/framed/playlist-select.png" width="190" alt="Choosing videos from a playlist">
+    <img src="screenshots/framed/playlist-downloading.png" width="190" alt="Playlist downloading">
+  </p>
+  <p align="center">
+    <img src="screenshots/framed/library-playlists.png" width="190" alt="Downloaded playlists in the library">
+    <img src="screenshots/framed/playlist-queue.png" width="190" alt="Queue while playing a downloaded playlist">
   </p>
   <p align="center">
     <img src="screenshots/framed/glass-settings.png" width="190" alt="Liquid Glass settings">

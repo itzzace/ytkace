@@ -393,7 +393,7 @@ static NSString *YTKACEHideKeyForToken(NSString *token) {
         [token containsString:@"gaming"]) {
         return @"YTKACE.Preference.Tabs.Hidden.Gaming";
     }
-    if ([token containsString:@"ucyfdidrxb8qhf0nx7iooyw"] ||
+    if ([token containsString:@"ucyfdidrxbb8qhf0nx7iooyw"] ||
         [token containsString:@"news"]) {
         return @"YTKACE.Preference.Tabs.Hidden.News";
     }
@@ -467,7 +467,7 @@ static NSString *YTKACECanonicalTabToken(NSString *token) {
         [token containsString:@"gaming"]) {
         return @"gaming";
     }
-    if ([token containsString:@"ucyfdidrxb8qhf0nx7iooyw"] ||
+    if ([token containsString:@"ucyfdidrxbb8qhf0nx7iooyw"] ||
         [token containsString:@"news"]) {
         return @"news";
     }
@@ -818,6 +818,14 @@ static void YTKACESetPivotRenderer(id receiver, SEL selector, id renderer) {
                 }];
             }
 
+            NSMutableArray<NSString *> *finalTokens = [NSMutableArray array];
+            for (id item in filtered) {
+                NSString *token = YTKACETabToken(item);
+                [finalTokens addObject:[NSString stringWithFormat:@"%@=%ld", YTKACECanonicalTabToken(token),
+                    (long)YTKACETabOrderIndex(token, order ?: @[])]];
+            }
+            YTKACEDebugLog(@"tabbar", @"order %@ final %@", [order componentsJoinedByString:@","],
+                           [finalTokens componentsJoinedByString:@","]);
             NSString *firstIdentifier = filtered.count != 0 ? YTKACERawTabIdentifier(filtered.firstObject, 0) : nil;
             if (firstIdentifier.length != 0) YTKACEFirstVisiblePivot = [firstIdentifier copy];
             SEL setter = NSSelectorFromString(setterName);
@@ -1728,19 +1736,56 @@ static IMP YTKACEOrigInfoDictionary;
 static IMP YTKACEOrigInfoObject;
 static NSString * const YTKACEDesignCompatibilityKey = @"UIDesignRequiresCompatibility";
 
+// Lets YouTube run above 60 Hz on ProMotion screens (iOS caps iPhone apps without this key).
+static NSString * const YTKACEFrameRateKey = @"CADisableMinimumFrameDurationOnPhone";
+static BOOL YTKACEStripDesignCompatibility;
+static BOOL YTKACEUnlockFrameRate;
+
 static NSDictionary *YTKACEInfoDictionary(NSBundle *self, SEL _cmd) {
     NSDictionary *info = ((id (*)(id, SEL))YTKACEOrigInfoDictionary)(self, _cmd);
-    if (self != NSBundle.mainBundle || info[YTKACEDesignCompatibilityKey] == nil) return info;
+    if (self != NSBundle.mainBundle) return info;
+    BOOL design = YTKACEStripDesignCompatibility && info[YTKACEDesignCompatibilityKey] != nil;
+    BOOL frames = YTKACEUnlockFrameRate && ![info[YTKACEFrameRateKey] boolValue];
+    if (!design && !frames) return info;
     NSMutableDictionary *copy = [info mutableCopy];
-    [copy removeObjectForKey:YTKACEDesignCompatibilityKey];
+    if (design) [copy removeObjectForKey:YTKACEDesignCompatibilityKey];
+    if (frames) copy[YTKACEFrameRateKey] = @YES;
     return copy;
 }
 
 static id YTKACEInfoObject(NSBundle *self, SEL _cmd, NSString *key) {
-    if (self == NSBundle.mainBundle && [key isEqualToString:YTKACEDesignCompatibilityKey]) {
-        return nil;
+    if (self == NSBundle.mainBundle) {
+        if (YTKACEStripDesignCompatibility && [key isEqualToString:YTKACEDesignCompatibilityKey]) return nil;
+        if (YTKACEUnlockFrameRate && [key isEqualToString:YTKACEFrameRateKey]) return @YES;
     }
     return ((id (*)(id, SEL, id))YTKACEOrigInfoObject)(self, _cmd, key);
+}
+
+static void YTKACEInstallInfoHooks(void) {
+    static BOOL installed;
+    if (installed) return;
+    installed = YES;
+    YTKACEInstallInstanceHook(@"NSBundle", @"infoDictionary",
+        (IMP)YTKACEInfoDictionary, &YTKACEOrigInfoDictionary);
+    YTKACEInstallInstanceHook(@"NSBundle", @"objectForInfoDictionaryKey:",
+        (IMP)YTKACEInfoObject, &YTKACEOrigInfoObject);
+}
+
+// Before Core Animation first reads the key.
+__attribute__((constructor)) static void YTKACEInstallProMotion(void) {
+    if (![NSUserDefaults.standardUserDefaults boolForKey:@"YTKACE.Preference.App.ProMotion"]) return;
+    YTKACEUnlockFrameRate = YES;
+    id info = (__bridge id)CFBundleGetInfoDictionary(CFBundleGetMainBundle());
+    BOOL set = NO;
+    if ([info respondsToSelector:@selector(setObject:forKey:)]) {
+        @try {
+            [info setObject:@YES forKey:YTKACEFrameRateKey];
+            set = YES;
+        } @catch (__unused NSException *exception) {
+        }
+    }
+    YTKACEInstallInfoHooks();
+    YTKACEDownloadLog(@"promotion", @"frame rate key set=%d", set);
 }
 
 __attribute__((constructor)) static void YTKACEInstallLiquidGlassDesign(void) {
@@ -1806,10 +1851,8 @@ __attribute__((constructor)) static void YTKACEInstallLiquidGlassDesign(void) {
         } @catch (__unused NSException *exception) {
         }
     }
-    YTKACEInstallInstanceHook(@"NSBundle", @"infoDictionary",
-        (IMP)YTKACEInfoDictionary, &YTKACEOrigInfoDictionary);
-    YTKACEInstallInstanceHook(@"NSBundle", @"objectForInfoDictionaryKey:",
-        (IMP)YTKACEInfoObject, &YTKACEOrigInfoObject);
+    YTKACEStripDesignCompatibility = YES;
+    YTKACEInstallInfoHooks();
 }
 
 static const void *YTKACEPivotBarSolidAssociation = &YTKACEPivotBarSolidAssociation;

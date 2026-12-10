@@ -1498,23 +1498,33 @@ static UIViewController *YTKACESheetPresenter(UIView *sourceView) {
     return top;
 }
 
+static CFTimeInterval YTKACEOwnSheetShownAt;
+
+BOOL YTKACEOwnSheetPresenting(void) {
+    return YTKACEOwnSheetShownAt > 0.0 && CACurrentMediaTime() - YTKACEOwnSheetShownAt < 1.0;
+}
+
 id YTKACEMakeSheet(NSString *title, NSString *subtitle) {
     Class sheetClass = NSClassFromString(@"YTDefaultSheetController");
     if (sheetClass == Nil) return nil;
     SEL init = NSSelectorFromString(
         @"initWithSheetStyle:headerTitle:headerSubtitle:shouldDisableLogging:delegate:parentResponder:");
+    id sheet = nil;
     if ([sheetClass instancesRespondToSelector:init]) {
-        return ((id (*)(id, SEL, NSInteger, id, id, BOOL, id, id))objc_msgSend)(
+        sheet = ((id (*)(id, SEL, NSInteger, id, id, BOOL, id, id))objc_msgSend)(
             [sheetClass alloc], init, 2, title, subtitle, NO, nil, nil);
+    } else {
+        SEL makeSheet = NSSelectorFromString(@"sheetControllerWithMessage:subMessage:delegate:parentResponder:");
+        if (![sheetClass respondsToSelector:makeSheet]) return nil;
+        sheet = ((id (*)(id, SEL, id, id, id, id))objc_msgSend)(sheetClass, makeSheet, title, subtitle, nil, nil);
     }
-    SEL makeSheet = NSSelectorFromString(@"sheetControllerWithMessage:subMessage:delegate:parentResponder:");
-    if (![sheetClass respondsToSelector:makeSheet]) return nil;
-    return ((id (*)(id, SEL, id, id, id, id))objc_msgSend)(sheetClass, makeSheet, title, subtitle, nil, nil);
+    return sheet;
 }
 
 BOOL YTKACEShowSheet(id sheet, UIViewController *presenter) {
     SEL present = NSSelectorFromString(@"presentFromViewController:animated:completion:");
     if (sheet == nil || presenter == nil || ![sheet respondsToSelector:present]) return NO;
+    YTKACEOwnSheetShownAt = CACurrentMediaTime();
     ((void (*)(id, SEL, id, BOOL, id))objc_msgSend)(sheet, present, presenter, YES, nil);
     return YES;
 }
@@ -1727,6 +1737,8 @@ static void YTKACEAddMenuRows(id sheet, UIView *source) {
         // Buttons that show a value (quality, speed) keep it in the row.
         NSString *value = [YTKACEMenuButtonFor(identifier).currentTitle
             stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
+        // On/off buttons (loop) show their state instead.
+        if (value.length == 0) value = YTKACEMenuButtonFor(identifier).accessibilityValue;
         if (value.length != 0 && ![value isEqualToString:title]) {
             title = [NSString stringWithFormat:@"%@ · %@", title, value];
         }

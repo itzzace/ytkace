@@ -357,6 +357,7 @@ BOOL YTKACEPreferenceNeedsRestart(NSString *key) {
         @"YTKACE.Preference.Navigation.LogoHidden",
         @"YTKACE.Preference.App.LayoutIdiom",
         @"YTKACE.Preference.App.RTLDisabled",
+        @"YTKACE.Preference.App.ProMotion",
         @"YTKACE.Preference.Playback.LegacyQualityMenu",
         @"YTKACE.Preference.Navigation.StatusBarHidden",
         @"YTKACE.Preference.Tabs.Glass",
@@ -2335,7 +2336,9 @@ static NSDictionary *YTKACEGeneralDefinition(void) {
             YTKACEToggleDetail(@"Block Drag and Drop", @"Stop thumbnails and text from being dragged.",
                                @"YTKACE.Preference.App.DragDropDisabled"),
             YTKACEToggleDetail(@"Turn Off Haptics", @"Stops vibration feedback in YouTube, including YTKACE's own.",
-                               @"YTKACE.Preference.App.HapticsDisabled")
+                               @"YTKACE.Preference.App.HapticsDisabled"),
+            YTKACEToggleDetail(@"120 Hz", @"Smoother scrolling on ProMotion screens.",
+                               @"YTKACE.Preference.App.ProMotion")
         ],
         @[
             YTKACEToggleDetail(@"Use iOS Share Sheet", @"Use the iOS share sheet instead of YouTube's.",

@@ -41,7 +41,7 @@ static UIColor *YTKACELayoutSurface(void) {
 #pragma mark - YouTube's buttons
 
 static NSArray<NSString *> *YTKACEPillDefaultOrder(void) {
-    return @[@"Like", @"Dislike", @"Comments", @"Save", @"Share", @"Ask", @"Overflow"];
+    return @[@"Like", @"Dislike", @"Comments", @"Save", @"Share", @"Ask", @"LiveChat", @"Overflow"];
 }
 
 static YTKACEItemKind YTKACEKindOf(NSString *identifier);
@@ -49,7 +49,8 @@ static YTKACEItemKind YTKACEKindOf(NSString *identifier);
 // The buttons that can go in or out of ⋯: YouTube's fullscreen ones and ours.
 static BOOL YTKACEMenuable(NSString *identifier) {
     if (YTKACEKindOf(identifier) == YTKACEItemOurs || YTKACEKindOf(identifier) == YTKACEItemMenuOnly) return YES;
-    return [@[@"yt.pill.Like", @"yt.pill.Dislike", @"yt.pill.Comments", @"yt.pill.Save", @"yt.pill.Share", @"yt.pill.Ask"]
+    return [@[@"yt.pill.Like", @"yt.pill.Dislike", @"yt.pill.Comments", @"yt.pill.Save", @"yt.pill.Share", @"yt.pill.Ask",
+              @"yt.pill.LiveChat"]
         containsObject:identifier];
 }
 
@@ -87,7 +88,7 @@ static NSArray<NSDictionary *> *YTKACENativeItems(void) {
                           @"kind": @(YTKACEItemCenter), @"key": @"YTKACE.Preference.Overlay.PlayPauseHidden"}];
         [list addObject:@{@"id": @"yt.next", @"name": @"next", @"title": @"Previous/Next",
                           @"kind": @(YTKACEItemCenter), @"key": @"YTKACE.Preference.Overlay.PreviousNextHidden"}];
-        NSDictionary *pillTitles = @{@"Overflow": @"⋯ Button"};
+        NSDictionary *pillTitles = @{@"Overflow": @"⋯ Button", @"LiveChat": @"Live Chat"};
         for (NSString *name in YTKACEPillDefaultOrder()) {
             [list addObject:@{@"id": [@"yt.pill." stringByAppendingString:name], @"name": name,
                               @"title": pillTitles[name] ?: name, @"kind": @(YTKACEItemPill),
@@ -167,6 +168,8 @@ static UIImage *YTKACEChipImage(NSString *identifier) {
         @"yt.pill.Share": @[@"youtube_outline_experimental/share_24pt", @"arrowshape.turn.up.right"],
         @"yt.pill.Ask": @[@"youtube_outline_experimental/spark_24pt", @"youtube_outline/spark_24pt", @"sparkle"],
         @"yt.pill.Overflow": @[@"youtube_outline_experimental/overflow_horizontal_24pt", @"ellipsis"],
+        @"yt.pill.LiveChat": @[@"youtube_outline_experimental/live_chat_24pt", @"youtube_outline_experimental/chat_bubbles_24pt",
+                               @"youtube_outline/live_chat_24pt", @"bubble.left.and.bubble.right"],
         @"yt.menu.Report": @[@"youtube_outline_experimental/flag_24pt", @"flag"],
         @"yt.menu.Remix": @[@"youtube_outline_experimental/remix_24pt", @"youtube_outline/remix_24pt", @"arrow.triangle.2.circlepath"],
         @"yt.menu.Thanks": @[@"youtube_outline_experimental/dollar_sign_heart_24pt", @"heart"],
@@ -180,6 +183,7 @@ static UIImage *YTKACEChipImage(NSString *identifier) {
                               @"yt.pill.Dislike": @"hand.thumbsdown", @"yt.pill.Comments": @"text.bubble",
                               @"yt.pill.Save": @"bookmark", @"yt.pill.Share": @"arrowshape.turn.up.right",
                               @"yt.pill.Ask": @"sparkle", @"yt.pill.Overflow": @"ellipsis",
+                              @"yt.pill.LiveChat": @"bubble.left.and.bubble.right",
                               @"yt.menu.Thanks": @"heart", @"yt.menu.Report": @"flag",
                               @"yt.menu.Remix": @"arrow.triangle.2.circlepath"};
     NSString *symbol = symbols[identifier];
@@ -554,7 +558,13 @@ static BOOL YTKACESpeedChipIsMenu(void) {
     NSMutableArray *bar = [NSMutableArray array];
     id stored = YTKACEPreferenceObject(YTKACEFullscreenOrderKey);
     NSMutableArray *names = [NSMutableArray arrayWithArray:[stored isKindOfClass:NSArray.class] ? stored : @[]];
-    [names addObjectsFromArray:YTKACEPillOrder()];
+    // Buttons newer than the saved order (Live Chat) go just before ⋯, where the player puts them.
+    for (NSString *name in YTKACEPillOrder()) {
+        if ([names containsObject:name]) continue;
+        NSUInteger overflow = [names indexOfObject:@"Overflow"];
+        if (overflow != NSNotFound && ![name isEqualToString:@"Overflow"]) [names insertObject:name atIndex:overflow];
+        else [names addObject:name];
+    }
     [names addObjectsFromArray:ours];
     for (id name in names) {
         if (![name isKindOfClass:NSString.class]) continue;

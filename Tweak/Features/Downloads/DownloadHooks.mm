@@ -929,9 +929,11 @@ static void YTKACEShowMenuCompletion(id receiver, SEL selector, id renderer,
                                      BOOL log, id responder, id completion) {
     YTKACECaptureMenuSource(view);
     if (OriginalShowMenuCompletion == NULL) return;
+    YTKACEPrepareNativeMenu(view);
     ((void (*)(id, SEL, id, id, id, id, BOOL, BOOL, id, id))
         OriginalShowMenuCompletion)(receiver, selector, renderer, view, entry,
                                     block, cancel, log, responder, completion);
+    YTKACEPrepareNativeMenu(nil);
 }
 
 static void YTKACEShowMenuSkipCompletion(id receiver, SEL selector, id renderer,
@@ -940,10 +942,12 @@ static void YTKACEShowMenuSkipCompletion(id receiver, SEL selector, id renderer,
                                          id responder, id completion) {
     YTKACECaptureMenuSource(view);
     if (OriginalShowMenuSkipCompletion == NULL) return;
+    YTKACEPrepareNativeMenu(view);
     ((void (*)(id, SEL, id, id, id, id, BOOL, BOOL, BOOL, id, id))
         OriginalShowMenuSkipCompletion)(receiver, selector, renderer, view,
                                         entry, block, cancel, log, skip,
                                         responder, completion);
+    YTKACEPrepareNativeMenu(nil);
 }
 
 static NSString *YTKACEMenuItemIcon(id renderer) {

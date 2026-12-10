@@ -46,6 +46,7 @@ static void YTKACERefreshPlaybackTimePreferenceState(void) {
         YTKACEFeatureEnabled(@"autoSkipShorts") ||
         YTKACEFeatureEnabled(YTKACESpeedKey) ||
         YTKACEFeatureEnabled(YTKACESleepTimerKey) ||
+        YTKACEFeatureEnabled(YTKACELoopKey) ||
         YTKACEFeatureEnabled(@"YTKACE.Preference.Playback.LocalQueue") ||
         YTKACEFeatureEnabled(@"YTKACE.Preference.Player.ExitFullscreenAtEnd");
 }
