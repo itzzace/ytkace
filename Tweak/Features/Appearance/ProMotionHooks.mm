@@ -71,34 +71,73 @@ static void YTKACEApplyInfoPlistProMotionKeys(void) {
 
 static void YTKACEApplyDisplayLinkRange(CADisplayLink *link, BOOL force) {
     if (link == nil) return;
-    if (!force &&
-        [link respondsToSelector:@selector(preferredFrameRateRange)] &&
-        !YTKACEShouldUpgradeRange(link.preferredFrameRateRange)) {
-        return;
-    }
-    if (YTKACEOrigDisplayLinkSetRange != NULL) {
-        ((void (*)(id, SEL, CAFrameRateRange))YTKACEOrigDisplayLinkSetRange)(
-            link, @selector(setPreferredFrameRateRange:), YTKACEProMotionRange());
-    } else if ([link respondsToSelector:@selector(setPreferredFrameRateRange:)]) {
-        link.preferredFrameRateRange = YTKACEProMotionRange();
+    @try {
+        if (!force &&
+            [link respondsToSelector:@selector(preferredFrameRateRange)] &&
+            !YTKACEShouldUpgradeRange(link.preferredFrameRateRange)) {
+            return;
+        }
+        if (YTKACEOrigDisplayLinkSetRange != NULL) {
+            ((void (*)(id, SEL, CAFrameRateRange))YTKACEOrigDisplayLinkSetRange)(
+                link, @selector(setPreferredFrameRateRange:), YTKACEProMotionRange());
+        } else if ([link respondsToSelector:@selector(setPreferredFrameRateRange:)]) {
+            link.preferredFrameRateRange = YTKACEProMotionRange();
+        }
+    } @catch (__unused NSException *exception) {
     }
 }
 
-static void YTKACEApplyAnimationRange(CAAnimation *anim, NSUInteger depth) {
-    if (anim == nil || depth >= 4 || ![anim isKindOfClass:CAAnimation.class]) return;
+static BOOL YTKACEAnimationNeedsUpgrade(CAAnimation *anim, NSUInteger depth) {
+    if (anim == nil || depth >= 4 || ![anim isKindOfClass:CAAnimation.class]) return NO;
     if ([anim respondsToSelector:@selector(preferredFrameRateRange)] &&
         YTKACEShouldUpgradeRange(anim.preferredFrameRateRange)) {
-        if (YTKACEOrigAnimationSetRange != NULL) {
-            ((void (*)(id, SEL, CAFrameRateRange))YTKACEOrigAnimationSetRange)(
-                anim, @selector(setPreferredFrameRateRange:), YTKACEProMotionRange());
-        } else if ([anim respondsToSelector:@selector(setPreferredFrameRateRange:)]) {
-            anim.preferredFrameRateRange = YTKACEProMotionRange();
-        }
+        return YES;
     }
     if ([anim isKindOfClass:CAAnimationGroup.class]) {
         for (CAAnimation *child in ((CAAnimationGroup *)anim).animations) {
-            YTKACEApplyAnimationRange(child, depth + 1);
+            if (YTKACEAnimationNeedsUpgrade(child, depth + 1)) return YES;
         }
+    }
+    return NO;
+}
+
+static CAAnimation *YTKACEUpgradedAnimationCopy(CAAnimation *anim, NSUInteger depth) {
+    if (anim == nil || depth >= 4 || ![anim isKindOfClass:CAAnimation.class]) return anim;
+    if (!YTKACEAnimationNeedsUpgrade(anim, depth)) return anim;
+    @try {
+        // CoreAnimation frequently passes immutable/read-only animations (e.g. from
+        // implicit CALayer setters like CAShapeLayer setFillColor:). Mutating them in
+        // place raises an uncaught NSInternalInconsistencyException in CAAnimation_setter.
+        // Always mutate a fresh mutable copy instead.
+        CAAnimation *copy = [anim copy];
+        if (copy == nil || ![copy isKindOfClass:CAAnimation.class]) return anim;
+
+        if ([copy respondsToSelector:@selector(preferredFrameRateRange)] &&
+            YTKACEShouldUpgradeRange(copy.preferredFrameRateRange)) {
+            if (YTKACEOrigAnimationSetRange != NULL) {
+                ((void (*)(id, SEL, CAFrameRateRange))YTKACEOrigAnimationSetRange)(
+                    copy, @selector(setPreferredFrameRateRange:), YTKACEProMotionRange());
+            } else if ([copy respondsToSelector:@selector(setPreferredFrameRateRange:)]) {
+                copy.preferredFrameRateRange = YTKACEProMotionRange();
+            }
+        }
+
+        if ([copy isKindOfClass:CAAnimationGroup.class]) {
+            CAAnimationGroup *group = (CAAnimationGroup *)copy;
+            NSArray<CAAnimation *> *children = group.animations;
+            if (children.count > 0) {
+                NSMutableArray<CAAnimation *> *upgraded =
+                    [NSMutableArray arrayWithCapacity:children.count];
+                for (CAAnimation *child in children) {
+                    [upgraded addObject:YTKACEUpgradedAnimationCopy(child, depth + 1) ?: child];
+                }
+                group.animations = upgraded;
+            }
+        }
+
+        return copy;
+    } @catch (__unused NSException *exception) {
+        return anim;
     }
 }
 
@@ -260,12 +299,13 @@ static void YTKACEDisplayLinkSetFPS(CADisplayLink *self, SEL _cmd, NSInteger fps
 }
 
 static void YTKACELayerAddAnimation(CALayer *self, SEL _cmd, CAAnimation *anim, NSString *key) {
-    if (YTKACEProMotionEnabled()) {
-        YTKACEApplyAnimationRange(anim, 0);
+    CAAnimation *targetAnim = anim;
+    if (YTKACEProMotionEnabled() && anim != nil) {
+        targetAnim = YTKACEUpgradedAnimationCopy(anim, 0);
     }
     if (YTKACEOrigLayerAddAnimation != NULL) {
         ((void (*)(id, SEL, CAAnimation *, NSString *))YTKACEOrigLayerAddAnimation)(
-            self, _cmd, anim, key);
+            self, _cmd, targetAnim, key);
     }
 }
 
