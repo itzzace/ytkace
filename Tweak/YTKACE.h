@@ -93,6 +93,7 @@ UIColor *YTKACEProgressScrubberTint(void);
 void YTKACEInstallStreamingHooks(void);
 void YTKACEInstallHLSPlaybackHooks(void);
 void YTKACEInstallTVPlaybackHooks(void);
+void YTKACEInstallUpdateCheck(void);
 BOOL YTKACETVPlaybackEnabled(void);
 void YTKACETVPrefetch(NSString * _Nullable videoID);
 NSURLRequest * _Nullable YTKACETVRewriteStreamRequest(NSURLRequest * _Nullable request, NSData * _Nullable rawBody);

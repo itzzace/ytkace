@@ -1300,3 +1300,8 @@ This requires a YouTube restart to take effect.";
 "Retro TV" = "Retro TV";
 "TV Streams" = "TV Streams";
 "Icon" = "Icon";
+"Update Alerts" = "Update Alerts";
+"Checks GitHub once a day for a new YTKACE version." = "Checks GitHub once a day for a new YTKACE version.";
+"Update Available" = "Update Available";
+"YTKACE %@ is out. You have %@." = "YTKACE %@ is out. You have %@.";
+"View" = "View";

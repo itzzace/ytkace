@@ -1283,3 +1283,8 @@ Cần khởi động lại YouTube để có hiệu lực.";
 "Smoother scrolling on ProMotion screens." = "Smoother scrolling on ProMotion screens.";
 "TV Streams" = "TV Streams";
 "Icon" = "Icon";
+"Update Alerts" = "Thông báo cập nhật";
+"Checks GitHub once a day for a new YTKACE version." = "Kiểm tra GitHub mỗi ngày một lần để tìm phiên bản YTKACE mới.";
+"Update Available" = "Có bản cập nhật";
+"YTKACE %@ is out. You have %@." = "YTKACE %@ đã ra mắt. Bạn đang dùng %@.";
+"View" = "Xem";

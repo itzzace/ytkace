@@ -1240,3 +1240,8 @@
 "Smoother scrolling on ProMotion screens." = "Smoother scrolling on ProMotion screens.";
 "TV Streams" = "TV Streams";
 "Icon" = "Icon";
+"Update Alerts" = "Сповіщення про оновлення";
+"Checks GitHub once a day for a new YTKACE version." = "Раз на день перевіряє на GitHub, чи вийшла нова версія YTKACE.";
+"Update Available" = "Доступне оновлення";
+"YTKACE %@ is out. You have %@." = "Вийшов YTKACE %@. У вас %@.";
+"View" = "Відкрити";

@@ -58,6 +58,7 @@ static void YTKACEInstallModules(void) {
     YTKACEInstallStreamingHooks();
     YTKACEInstallHLSPlaybackHooks();
     YTKACEInstallTVPlaybackHooks();
+    YTKACEInstallUpdateCheck();
     YTKACEInstallShortsHooks();
     YTKACEInstallShortsFeedFilterHooks();
     YTKACEInstallTabBarHooks();

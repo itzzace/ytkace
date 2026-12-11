@@ -2382,7 +2382,9 @@ static NSDictionary *YTKACEGeneralDefinition(void) {
                 @"Hides the small messages YouTube shows at the bottom, like Saved to Watch later.",
                 @"YTKACE.Preference.App.HUDAlertsHidden"),
             YTKACEToggleDetail(@"Skip Age Gate", @"Skip the age check screen. Some videos may still be blocked.",
-                               @"YTKACE.Preference.Content.AgeGateBypass")
+                               @"YTKACE.Preference.Content.AgeGateBypass"),
+            YTKACEToggleDetail(@"Update Alerts", @"Checks GitHub once a day for a new YTKACE version.",
+                               @"YTKACE.Preference.App.UpdateAlerts")
         ]
     ], @[YTKACELocalized(@"LANGUAGE"), YTKACELocalized(@"APPEARANCE"), YTKACELocalized(@"SHARING & EXTRAS"),
          YTKACELocalized(@"PRIVACY & PROMPTS")]);
