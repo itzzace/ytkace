@@ -1283,3 +1283,8 @@ Wird erst nach einem Neustart von YouTube wirksam.";
 "Smoother scrolling on ProMotion screens." = "Smoother scrolling on ProMotion screens.";
 "TV Streams" = "TV Streams";
 "Icon" = "Icon";
+"Update Alerts" = "Update-Hinweise";
+"Checks GitHub once a day for a new YTKACE version." = "Prüft einmal am Tag auf GitHub, ob es eine neue YTKACE-Version gibt.";
+"Update Available" = "Update verfügbar";
+"YTKACE %@ is out. You have %@." = "YTKACE %@ ist da. Du hast %@.";
+"View" = "Ansehen";

@@ -1283,3 +1283,8 @@ YouTube doit être redémarré pour que cela prenne effet.";
 "Smoother scrolling on ProMotion screens." = "Smoother scrolling on ProMotion screens.";
 "TV Streams" = "TV Streams";
 "Icon" = "Icon";
+"Update Alerts" = "Alertes de mise à jour";
+"Checks GitHub once a day for a new YTKACE version." = "Vérifie sur GitHub une fois par jour si une nouvelle version de YTKACE existe.";
+"Update Available" = "Mise à jour disponible";
+"YTKACE %@ is out. You have %@." = "YTKACE %@ est sorti. Vous avez la %@.";
+"View" = "Voir";

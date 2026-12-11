@@ -1283,3 +1283,8 @@ Geçerli olması için YouTube'un yeniden başlatılması gerekir.";
 "Smoother scrolling on ProMotion screens." = "Smoother scrolling on ProMotion screens.";
 "TV Streams" = "TV Streams";
 "Icon" = "Icon";
+"Update Alerts" = "Güncelleme Uyarıları";
+"Checks GitHub once a day for a new YTKACE version." = "Günde bir kez GitHub'da yeni bir YTKACE sürümü olup olmadığını kontrol eder.";
+"Update Available" = "Güncelleme Var";
+"YTKACE %@ is out. You have %@." = "YTKACE %@ çıktı. Sizdeki sürüm %@.";
+"View" = "Görüntüle";

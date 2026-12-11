@@ -1241,3 +1241,8 @@
 "Smoother scrolling on ProMotion screens." = "Smoother scrolling on ProMotion screens.";
 "TV Streams" = "TV Streams";
 "Icon" = "Icon";
+"Update Alerts" = "Avisos de atualização";
+"Checks GitHub once a day for a new YTKACE version." = "Verifica no GitHub uma vez por dia se há uma nova versão do YTKACE.";
+"Update Available" = "Atualização disponível";
+"YTKACE %@ is out. You have %@." = "O YTKACE %@ saiu. Você tem a %@.";
+"View" = "Ver";

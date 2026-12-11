@@ -1283,3 +1283,8 @@ Richiede il riavvio di YouTube.";
 "Smoother scrolling on ProMotion screens." = "Smoother scrolling on ProMotion screens.";
 "TV Streams" = "TV Streams";
 "Icon" = "Icon";
+"Update Alerts" = "Avvisi aggiornamenti";
+"Checks GitHub once a day for a new YTKACE version." = "Controlla su GitHub una volta al giorno se c'è una nuova versione di YTKACE.";
+"Update Available" = "Aggiornamento disponibile";
+"YTKACE %@ is out. You have %@." = "È uscito YTKACE %@. Hai la %@.";
+"View" = "Vedi";
