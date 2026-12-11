@@ -1259,9 +1259,16 @@ static void YTKACEShortsTimeChanged(NSNotification *notification) {
     }
     if (!YTKACEFeatureEnabled(@"autoSkipShorts") && YTKACEFeatureEnabled(@"YTKACE.Preference.Shorts.LoopDisabled") &&
         duration > 1.0) {
-        if (time < duration * 0.5) {
+        const double previous =
+            [objc_getAssociatedObject(shorts, YTKACEShortsLastTimeAssociation) doubleValue];
+        objc_setAssociatedObject(shorts, YTKACEShortsLastTimeAssociation, @(time),
+                                 OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        // The end, or the jump back to the start if the time updates missed it.
+        const BOOL ended = time >= duration - 0.3 ||
+            (previous >= duration - 1.0 && time < 1.0);
+        if (!ended && time < duration * 0.5) {
             objc_setAssociatedObject(shorts, YTKACEShortsLoopAssociation, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-        } else if (time >= duration - 0.3 &&
+        } else if (ended &&
                    ![objc_getAssociatedObject(shorts, YTKACEShortsLoopAssociation) boolValue]) {
             objc_setAssociatedObject(shorts, YTKACEShortsLoopAssociation, @YES, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
             SEL pause = NSSelectorFromString(@"pause");
