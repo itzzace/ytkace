@@ -1246,3 +1246,15 @@
 "Update Available" = "Atualização disponível";
 "YTKACE %@ is out. You have %@." = "O YTKACE %@ saiu. Você tem a %@.";
 "View" = "Ver";
+"Low Contrast" = "Baixo contraste";
+"Softer text and icons in dark mode." = "Texto e ícones mais suaves no modo escuro.";
+"Gray" = "Cinza";
+"Custom Color" = "Cor personalizada";
+"Low Contrast Color" = "Cor do baixo contraste";
+"Used only with Custom Color." = "Usada só com Cor personalizada.";
+"Low Contrast Intensity" = "Intensidade do baixo contraste";
+"Used only with Gray." = "Usado só com Cinza.";
+"Slightly Darker" = "Um pouco mais escuro";
+"Darker" = "Mais escuro";
+"Softer" = "Mais suave";
+"Almost White" = "Quase branco";

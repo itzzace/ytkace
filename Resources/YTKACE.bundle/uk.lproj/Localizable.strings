@@ -1245,3 +1245,15 @@
 "Update Available" = "Доступне оновлення";
 "YTKACE %@ is out. You have %@." = "Вийшов YTKACE %@. У вас %@.";
 "View" = "Відкрити";
+"Low Contrast" = "Низький контраст";
+"Softer text and icons in dark mode." = "М'якший текст і значки в темній темі.";
+"Gray" = "Сірий";
+"Custom Color" = "Свій колір";
+"Low Contrast Color" = "Колір низького контрасту";
+"Used only with Custom Color." = "Лише для свого кольору.";
+"Low Contrast Intensity" = "Інтенсивність";
+"Used only with Gray." = "Лише для сірого.";
+"Slightly Darker" = "Трохи темніше";
+"Darker" = "Темніше";
+"Softer" = "М'якше";
+"Almost White" = "Майже білий";
