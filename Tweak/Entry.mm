@@ -21,6 +21,7 @@ static void YTKACEInstallModules(void) {
     YTKACEInstallSponsorBlockHooks();
     YTKACEInstallDeArrow();
     YTKACEInstallOLEDHooks();
+    YTKACEInstallLowContrastHooks();
     YTKACEInstallStartupHooks();
     YTKACEInstallFontHooks();
     YTKACEInstallCommentGIFHooks();

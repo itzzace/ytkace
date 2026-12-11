@@ -41,6 +41,7 @@ YTKACE_FILES = \
 	Tweak/Features/Downloads/YTKACEAudioPlayerController.mm \
 	Tweak/Features/Downloads/GlobalDownloadMiniPlayer.mm \
 	Tweak/Features/Appearance/OLEDHooks.mm \
+	Tweak/Features/Appearance/LowContrast.mm \
 	Tweak/Features/Appearance/StartupHooks.mm \
 	Tweak/Features/Appearance/FontHooks.mm \
 	Tweak/Features/Interface/CommentGIFs.mm \
