@@ -1,6 +1,7 @@
 #import "../../YTKACE.h"
 #import "../../Runtime/Preferences.h"
 #import "../Downloads/DownloadLog.h"
+#import <objc/runtime.h>
 
 #import <Foundation/Foundation.h>
 #import <objc/message.h>
@@ -15,9 +16,23 @@ static NSString *const YTKACETVPlatform = @"GAME_CONSOLE";
 static NSString *const YTKACETVUserAgent =
     @"Mozilla/5.0 (PS4; Leanback Shell) Gecko/20100101 Firefox/65.0 "
      "LeanbackShell/01.00.01.75 Sony PS4/ (PS4, , no, CH)";
+static NSString *const YTKACETVWiiUUserAgent =
+    @"Mozilla/5.0 (Nintendo WiiU) AppleWebKit/534.52 (KHTML, like Gecko) NX/2.1.0.8.23 NintendoBrowser/1.1.0.7579.EU";
+static char YTKACETVAgentKey;
+static char YTKACETVSignedInKey;
 static NSString *const YTKACETVVisitorKey = @"YTKACE.Cache.TVVisitor";
 static NSString *const YTKACETVTimestampKey = @"YTKACE.Cache.TVSignatureTimestamps";
 static const NSTimeInterval YTKACETVVisitorLifetime = 30.0 * 24.0 * 60.0 * 60.0;
+
+// The user agent a TV response was fetched with: its stream requests have to match it.
+NSString *YTKACETVUserAgentForResponse(id response) {
+    NSString *agent = response ? objc_getAssociatedObject(response, &YTKACETVAgentKey) : nil;
+    return agent ?: YTKACETVUserAgent;
+}
+
+BOOL YTKACETVResponseSignedIn(id response) {
+    return response != nil && objc_getAssociatedObject(response, &YTKACETVSignedInKey) != nil;
+}
 
 static NSDictionary *YTKACETVContext(NSString *visitor) {
     NSMutableDictionary *client = [@{
@@ -164,7 +179,6 @@ static BOOL YTKACETVPlayer(NSString **playerID, NSString **playerJS, NSInteger *
         NSString *address = [NSString stringWithFormat:@"https://www.youtube.com/s/player/%@/%@", identifier, variant];
         NSData *js = YTKACETVFetch([NSURLRequest requestWithURL:[NSURL URLWithString:address]], NULL);
         source = js ? [[NSString alloc] initWithData:js encoding:NSUTF8StringEncoding] : nil;
-        YTKACEDownloadLog(@"tv", @"player %@ %@ bytes=%lu", identifier, variant, (unsigned long)source.length);
         if (source.length > 100000) break;
         source = nil;
     }
@@ -197,8 +211,43 @@ void YTKACETVFetchPlayerResponse(NSString *videoID, void (^completion)(id _Nulla
         id response = nil;
         NSString *visitor = nil;
         NSString *reason = nil;
-        for (NSInteger attempt = 0; attempt < 2 && response == nil; attempt++) {
-            visitor = YTKACETVVisitor(attempt > 0);
+        NSString *agent = YTKACETVUserAgent;
+        // Attempts, each only when the last refusal calls for it:
+        //   PS4 with the cached visitor ID
+        //   bot check     -> PS4 with a fresh visitor ID (the old one was flagged)
+        //   other refusal -> Wii U: YouTube serves each TV device separately
+        //   age, sign-in or members only -> PS4 signed in with the app's own account
+        BOOL freshVisitorTried = NO, wiiTried = NO, signedInTried = NO;
+        NSString *authHeader = nil;
+        for (NSInteger attempt = 0; attempt < 4 && response == nil; attempt++) {
+            if (attempt > 0) {
+                NSString *text = reason.lowercaseString ?: @"";
+                const BOOL bot = [text containsString:@"bot"];
+                const BOOL gated = !bot && ([text containsString:@"age"] || [text containsString:@"sign in"] ||
+                                            [text containsString:@"member"] || [text containsString:@"login"]);
+                if (bot && !freshVisitorTried) {
+                    freshVisitorTried = YES;
+                    visitor = YTKACETVVisitor(YES);
+                    agent = YTKACETVUserAgent;
+                } else if (gated && !signedInTried) {
+                    signedInTried = YES;
+                    authHeader = YTKACEYouTubeAuthHeader();
+                    if (authHeader.length == 0) {
+                        YTKACEDownloadLog(@"tv", @"video=%@ signed-in retry skipped: not signed in", videoID);
+                        break;
+                    }
+                    agent = YTKACETVUserAgent;
+                } else if (!gated && !wiiTried) {
+                    wiiTried = YES;
+                    agent = YTKACETVWiiUUserAgent;
+                } else {
+                    break;
+                }
+                YTKACEDownloadLog(@"tv", @"video=%@ retry %@", videoID,
+                                  authHeader ? @"signed in" : agent == YTKACETVWiiUUserAgent ? @"as Wii U" : @"fresh visitor");
+            } else {
+                visitor = YTKACETVVisitor(NO);
+            }
             NSMutableDictionary *body = [@{
                 @"context": YTKACETVContext(visitor), @"videoId": videoID,
                 @"contentCheckOk": @YES, @"racyCheckOk": @YES} mutableCopy];
@@ -206,8 +255,11 @@ void YTKACETVFetchPlayerResponse(NSString *videoID, void (^completion)(id _Nulla
                 body[@"playbackContext"] = @{@"contentPlaybackContext": @{
                     @"html5Preference": @"HTML5_PREF_WANTS", @"signatureTimestamp": @(timestamp)}};
             }
+            NSMutableURLRequest *request = YTKACETVRequest(@"player?alt=proto", body, visitor);
+            [request setValue:agent forHTTPHeaderField:@"User-Agent"];
+            if (authHeader.length != 0) [request setValue:authHeader forHTTPHeaderField:@"Authorization"];
             NSInteger status = 0;
-            NSData *proto = YTKACETVFetch(YTKACETVRequest(@"player?alt=proto", body, visitor), &status);
+            NSData *proto = YTKACETVFetch(request, &status);
             Class responseClass = NSClassFromString(@"YTIPlayerResponse");
             id parsed = responseClass && proto.length
                 ? ((id (*)(id, SEL, id, NSError **))objc_msgSend)([responseClass alloc],
@@ -218,10 +270,16 @@ void YTKACETVFetchPlayerResponse(NSString *videoID, void (^completion)(id _Nulla
                 response = parsed;
             } else {
                 id playability = [parsed valueForKey:@"playabilityStatus"];
-                reason = [NSString stringWithFormat:@"no stream http=%ld reason=%@", (long)status,
-                          [playability valueForKey:@"reason"] ?: @"none"];
+                NSString *why = [playability valueForKey:@"reason"];
+                reason = [why isKindOfClass:NSString.class] && why.length != 0 ? why : nil;
+                if (reason == nil) reason = [NSString stringWithFormat:@"http=%ld", (long)status];
             }
         }
+        if (response != nil) {
+            objc_setAssociatedObject(response, &YTKACETVAgentKey, agent, OBJC_ASSOCIATION_COPY);
+            if (authHeader.length != 0) objc_setAssociatedObject(response, &YTKACETVSignedInKey, @YES, OBJC_ASSOCIATION_RETAIN);
+        }
+        if (response == nil) reason = [@"no stream reason=" stringByAppendingString:reason ?: @"none"];
         if (response == nil) {
             completion(nil, nil, failure(reason ?: @"no response"));
             return;
@@ -234,7 +292,6 @@ void YTKACETVFetchPlayerResponse(NSString *videoID, void (^completion)(id _Nulla
             return;
         }
         [streaming setValue:solved forKey:@"serverAbrStreamingURL"];
-        YTKACEDownloadLog(@"tv", @"video=%@ ready player=%@", videoID, playerID);
         completion(response, visitor, nil);
     });
 }

@@ -625,7 +625,8 @@ static void YTKACEAuthorizeCallback(id receiver, SEL selector, id request, id ca
     ((void (*)(id, SEL, id, id))OriginalAuthorizeCallback)(receiver, selector, request, callback);
 }
 
-static NSString *YTKACEPlaylistAuthHeader(void) {
+// The signed-in account's "Bearer ..." header, from YouTube's own authorizer; nil when signed out.
+NSString *YTKACEYouTubeAuthHeader(void) {
     id auth = YTKACELatestPlayerAuthorization ?: YTKACERequestAuthorization;
     if (auth == nil) return nil;
     for (NSString *selectorName in @[@"accessToken", @"token", @"authToken", @"oauthToken"]) {
@@ -749,7 +750,7 @@ static void YTKACEFetchFullPlaylist(NSString *playlistID, void (^completion)(NSA
         NSUInteger pages = 0;
         NSArray<NSDictionary *> *items = personal ? @[] : YTKACEFetchPlaylistPages(playlistID, nil, &pages);
         if (items.count == 0) {
-            NSString *header = YTKACEPlaylistAuthHeader();
+            NSString *header = YTKACEYouTubeAuthHeader();
             YTKACEDebugLog(@"playlist", @"auth personal=%d header=%d player=%d request=%d page=%d", personal,
                               header.length != 0, YTKACELatestPlayerAuthorization != nil,
                               YTKACERequestAuthorization != nil, YTKACEPlayerOnBehalfOfUser().length != 0);

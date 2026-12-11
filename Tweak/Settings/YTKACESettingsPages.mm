@@ -1,9 +1,11 @@
 #import "YTKACESettingsPages.h"
 #import "../UI/OverlayButtonHost.h"
+#import "../Features/Downloads/DownloadLog.h"
 #import "YTKACESettingsSearch.h"
 #import "../Features/Downloads/SABRDownloader.h"
 #import "YTKACERootOptionsController.h"
 #import "YTKACETabEditorController.h"
+#import "YTKACEAppIconController.h"
 #import "YTKACEActionBarLayoutView.h"
 #import "YTKACEButtonLayoutView.h"
 #import "../Runtime/Preferences.h"
@@ -508,6 +510,7 @@ NSString *YTKACEPickerSummary(NSString *key,
                               NSArray<NSString *> *titles,
                               NSArray *values,
                               NSUInteger defaultIndex) {
+    if ([key isEqualToString:YTKACEAppIconKey]) return YTKACECurrentAppIconTitle();
     id selected = YTKACEPreferenceObject(key);
     NSUInteger index = [values indexOfObject:selected];
     if (index == NSNotFound || index >= titles.count) {
@@ -1228,6 +1231,10 @@ willDisplayHeaderView:(UIView *)view
     if ([type isEqualToString:@"controller"]) {
         YTKACEControllerBuilder builder = item[@"builder"];
         controller = builder();
+    } else if ([type isEqualToString:@"picker"] && [item[@"key"] isEqualToString:YTKACEAppIconKey]) {
+        YTKACEPresentAppIconMenu(self, ^{
+            [self.tableView reloadRowsAtIndexPaths:@[indexPath] withRowAnimation:UITableViewRowAnimationNone];
+        });
     } else if ([type isEqualToString:@"picker"]) {
         UITableViewCell *cell = [tableView cellForRowAtIndexPath:indexPath];
         YTKACEPresentChoiceMenu(self, cell, item[@"title"], item[@"titles"],
@@ -1942,8 +1949,8 @@ static NSDictionary *YTKACEPlayerDefinition(void) {
             YTKACEPickerDetail(@"Playback Fix",
                 @"Try this if videos won't load or keep buffering. Restart YouTube after changing.",
                 @"YTKACE.Preference.Playback.FixMode",
-                @[@"Off", @"Reload", @"HLS Streams"],
-                @[@0, @1, @2], (NSUInteger)YTKACEPlaybackFixMode())
+                @[@"Off", @"Reload", @"HLS Streams", @"TV Streams"],
+                @[@0, @1, @2, @3], (NSUInteger)YTKACEPlaybackFixMode())
         ],
         @[
             YTKACEToggleDetail(@"Keep Controls Visible", @"Player controls never fade out.",
@@ -2317,7 +2324,7 @@ static NSDictionary *YTKACEGeneralDefinition(void) {
                 @"Language for YTKACE menus. System follows your iPhone.",
                 YTKACELanguageKey, languageTitles, YTKACEAvailableLanguages(), 0)
         ],
-        @[
+        [@[
             YTKACEToggleDetail(@"OLED Black", @"Pure black background in dark mode.", YTKACEOLEDKey),
             YTKACEPercentSlider(@"Extra Dim",
                                 @"YTKACE.Preference.Appearance.ExtraDim",
@@ -2339,7 +2346,10 @@ static NSDictionary *YTKACEGeneralDefinition(void) {
                                @"YTKACE.Preference.App.HapticsDisabled"),
             YTKACEToggleDetail(@"120 Hz", @"Smoother scrolling on ProMotion screens.",
                                @"YTKACE.Preference.App.ProMotion")
-        ],
+        ] arrayByAddingObjectsFromArray:UIApplication.sharedApplication.supportsAlternateIcons ? @[
+            // Hidden where iOS can't switch icons (e.g. the jailbreak build on iPad).
+            YTKACEPickerDetail(@"App Icon", @"YouTube's Premium app icons.", YTKACEAppIconKey, @[], @[], 0)
+        ] : @[]],
         @[
             YTKACEToggleDetail(@"Use iOS Share Sheet", @"Use the iOS share sheet instead of YouTube's.",
                                @"YTKACE.Preference.Sharing.NativeSheet"),

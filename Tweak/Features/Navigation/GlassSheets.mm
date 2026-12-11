@@ -742,16 +742,35 @@ static BOOL YTKACEPresentNativeMenuForSheet(UIViewController *sheet, UIView *sou
 }
 @end
 
+// Full-colour row images for our own sheets, by row title. YouTube turns a sheet's icons into
+// templates before we read them, so these go around it (the App Icon picker's icons).
+static NSDictionary<NSString *, UIImage *> *YTKACESheetRowImages;
+static CFAbsoluteTime YTKACESheetRowImagesSetAt;
+
+void YTKACESetSheetRowImages(NSDictionary<NSString *, UIImage *> *images) {
+    YTKACESheetRowImages = [images copy];
+    YTKACESheetRowImagesSetAt = CFAbsoluteTimeGetCurrent();
+}
+
+UIImage *YTKACESheetRowImage(NSString *title) {
+    if (title.length == 0 || YTKACESheetRowImages.count == 0) return nil;
+    // Only for the sheet they were set for: it builds within a moment of being shown.
+    if (CFAbsoluteTimeGetCurrent() - YTKACESheetRowImagesSetAt > 3.0) return nil;
+    return YTKACESheetRowImages[title];
+}
+
 static UIImage *YTKACEMenuIcon(UIImage *icon) {
     if (![icon isKindOfClass:UIImage.class] || icon.size.width <= 0.0 || icon.size.height <= 0.0) return nil;
-    const CGFloat side = 22.0;
+    // Images marked full-colour (e.g. the App Icon picker's icons) keep their colours, a little bigger.
+    const BOOL original = icon.renderingMode == UIImageRenderingModeAlwaysOriginal;
+    const CGFloat side = original ? 28.0 : 22.0;
     CGFloat scale = MIN(side / icon.size.width, side / icon.size.height);
     CGSize size = CGSizeMake(icon.size.width * scale, icon.size.height * scale);
     UIGraphicsImageRenderer *renderer = [[UIGraphicsImageRenderer alloc] initWithSize:size];
     UIImage *drawn = [renderer imageWithActions:^(__unused UIGraphicsImageRendererContext *context) {
         [icon drawInRect:CGRectMake(0.0, 0.0, size.width, size.height)];
     }];
-    return [drawn imageWithRenderingMode:UIImageRenderingModeAlwaysTemplate];
+    return [drawn imageWithRenderingMode:original ? UIImageRenderingModeAlwaysOriginal : UIImageRenderingModeAlwaysTemplate];
 }
 
 // YouTube's ⋯ menu still builds its card as usual (so every row and label is exactly
@@ -1255,6 +1274,8 @@ static NSArray<UIAction *> *YTKACEMenuActionsForRows(UIViewController *sheet, NS
             };
             pickNow();
         };
+        UIImage *colored = YTKACESheetRowImage(texts.firstObject);
+        if (colored != nil) image = colored;
         UIAction *item = [UIAction actionWithTitle:texts.firstObject image:YTKACEMenuIcon(image) identifier:nil
                                            handler:handler];
         objc_setAssociatedObject(item, YTKACEActionPickAssociation, handler, OBJC_ASSOCIATION_COPY_NONATOMIC);
@@ -1675,7 +1696,8 @@ static void YTKACESetPopoverFrameAlpha(UIViewController *popover, CGFloat alpha)
         image = [UIImage systemImageNamed:@"checkmark" withConfiguration:
                  [UIImageSymbolConfiguration configurationWithPointSize:16.0 weight:UIImageSymbolWeightSemibold]];
     }
-    icon.image = [image imageWithRenderingMode:UIImageRenderingModeAlwaysTemplate];
+    icon.image = image.renderingMode == UIImageRenderingModeAlwaysOriginal
+        ? image : [image imageWithRenderingMode:UIImageRenderingModeAlwaysTemplate];
     [icon.widthAnchor constraintEqualToConstant:24.0].active = YES;
     [icon.heightAnchor constraintEqualToConstant:24.0].active = YES;
 

@@ -1864,6 +1864,25 @@ static const void *YTKACEPivotBarHoleAssociation = &YTKACEPivotBarHoleAssociatio
 static const void *YTKACEPivotBarPressTimeAssociation = &YTKACEPivotBarPressTimeAssociation;
 static const void *YTKACEPivotBarFadedAssociation = &YTKACEPivotBarFadedAssociation;
 
+// The stretch's touch glow takes the shape of the view it's on. On the bar (a plain rectangle,
+// wider than the pill on iPad) that showed as a square slab around the pill, so skip it there.
+static void (*OriginalFlexShowGlow)(id, SEL, CGPoint);
+static void YTKACEFlexShowGlow(id self, SEL _cmd, CGPoint point) {
+    UIView *view = [(id<UIInteraction>)self view];
+    if ([NSStringFromClass(view.class) isEqualToString:@"YTPivotBarView"]) return;
+    OriginalFlexShowGlow(self, _cmd, point);
+}
+static void YTKACESkipBarFlexGlow(void) {
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{
+        Class flex = NSClassFromString(@"_UIFlexInteraction");
+        Method method = flex ? class_getInstanceMethod(flex, NSSelectorFromString(@"showGlowAt:")) : NULL;
+        if (method == NULL) return;
+        OriginalFlexShowGlow = (void (*)(id, SEL, CGPoint))method_getImplementation(method);
+        method_setImplementation(method, (IMP)YTKACEFlexShowGlow);
+    });
+}
+
 static BOOL YTKACEViewContainsPivotItem(UIView *view) {
     static Class itemClass;
     if (itemClass == Nil) itemClass = NSClassFromString(@"YTPivotBarItemView");
@@ -1907,6 +1926,17 @@ static UIVisualEffect *YTKACEMakeGlassEffect(BOOL interactive) {
     return effect;
 }
 
+
+// The bar's own glass: the regular style, so it follows the user's Liquid Glass tint setting, made
+// interactive for the squash-and-stretch (YTKACEMakeGlassEffect(YES) would make it clear glass).
+static UIVisualEffect *YTKACEMakeBarGlassEffect(void) {
+    UIVisualEffect *effect = YTKACEMakeGlassEffect(NO);
+    SEL interactiveSelector = NSSelectorFromString(@"setInteractive:");
+    if ([effect respondsToSelector:interactiveSelector]) {
+        ((void (*)(id, SEL, BOOL))objc_msgSend)(effect, interactiveSelector, YES);
+    }
+    return effect;
+}
 
 static UIView *YTKACESelectedPivotItem(UIView *bar) {
     NSMutableArray<UIView *> *items = [NSMutableArray array];
@@ -1952,9 +1982,20 @@ static NSArray<UIView *> *YTKACESortedPivotItems(UIView *bar) {
     return visible;
 }
 
+// Matches UIKit's own Liquid Glass tab bar (measured on iOS 27): buttons are 94pt wide, one every
+// 86pt (so neighbours overlap by 8pt), 4pt in from the pill's ends; the selection lens is exactly one
+// button. When that doesn't fit the pill (5 tabs on a phone), the step shrinks and the button stays
+// 1.12 steps wide, e.g. 77pt buttons every 68.75pt in a 360pt pill.
 static void YTKACETabGeometry(CGRect glass, NSUInteger count, CGFloat *start, CGFloat *step, CGFloat *overlap) {
-    CGFloat spill = count <= 4 ? 8.0 : 16.0;
-    CGFloat pitch = count == 0 ? 0.0 : (CGRectGetWidth(glass) - 8.0 - spill) / (CGFloat)count;
+    const CGFloat room = CGRectGetWidth(glass) - 8.0;
+    CGFloat pitch = 86.0, spill = 8.0;
+    if (count > 1 && 86.0 * (CGFloat)(count - 1) + 94.0 > room + 0.5) {
+        pitch = room / ((CGFloat)count - 1.0 + 1.12);
+        spill = pitch * 0.12;
+    } else if (count > 0 && 86.0 * (CGFloat)(count - 1) + 94.0 < room - 0.5) {
+        // The pill is wider than the tabs need (e.g. iPad): spread them like before.
+        pitch = (room - 8.0) / (CGFloat)count;
+    }
     if (start) *start = CGRectGetMinX(glass) + 4.0;
     if (step) *step = pitch;
     if (overlap) *overlap = spill;
@@ -2491,7 +2532,7 @@ static void YTKACESetBarExpanded(UIView *bar, BOOL expanded) {
     });
 }
 
-static void YTKACESetSystemLensLifted(UIView *lens, BOOL lifted, __unused NSString *tag,
+static void YTKACESetSystemLensLifted(UIView *lens, BOOL lifted, BOOL animated,
                                       dispatch_block_t animations, dispatch_block_t done) {
     YTKACETrackLens(lens, 0.8);
     SEL selector = NSSelectorFromString(@"setLifted:animated:alongsideAnimations:completion:");
@@ -2504,7 +2545,7 @@ static void YTKACESetSystemLensLifted(UIView *lens, BOOL lifted, __unused NSStri
     void (^completion)(BOOL) = ^(__unused BOOL finished) {
         if (done != nil) done();
     };
-    ((void (*)(id, SEL, BOOL, BOOL, id, id))objc_msgSend)(lens, selector, lifted, YES,
+    ((void (*)(id, SEL, BOOL, BOOL, id, id))objc_msgSend)(lens, selector, lifted, animated,
         animations, completion);
 }
 
@@ -2574,15 +2615,20 @@ static void YTKACEUpdateGlassPill(UIView *bar, UIVisualEffectView *glass) {
         CGPoint center = CGPointMake(CGRectGetMidX(target), CGRectGetMidY(target));
         CGRect lifted = CGRectMake(0, 0, CGRectGetWidth(target) + 16.0, CGRectGetHeight(target) + 16.0);
         __weak UIView *weakPill = pill;
+        __weak UIView *weakBar = bar;
+        __weak UIVisualEffectView *weakGlass = glass;
         dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(1.2 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
             UIView *settled = weakPill;
             if (settled != nil && objc_getAssociatedObject(settled, YTKACEPivotBarFadedAssociation) == token) {
                 objc_setAssociatedObject(settled, YTKACEPivotBarFadedAssociation, nil,
                                          OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+                UIView *strongBar = weakBar;
+                UIVisualEffectView *strongGlass = weakGlass;
+                if (strongBar != nil && strongGlass != nil) YTKACEUpdateGlassPill(strongBar, strongGlass);
             }
         });
         CGPoint start = pill.center;
-        YTKACESetSystemLensLifted(pill, YES, @"tap", ^{
+        YTKACESetSystemLensLifted(pill, YES, YES, ^{
             pill.bounds = lifted;
             pill.center = start;
         }, nil);
@@ -2591,15 +2637,30 @@ static void YTKACEUpdateGlassPill(UIView *bar, UIVisualEffectView *glass) {
             UIView *strongPill = weakPill;
             if (strongPill == nil ||
                 objc_getAssociatedObject(strongPill, YTKACEPivotBarFadedAssociation) != token) return;
-            YTKACESetSystemLensLifted(strongPill, NO, @"tap", ^{
+            // Shrink to the resting size first with no overshoot, then lower: shrinking inside
+            // UIKit's bouncier lowering made the dark pill swell past its slot and squish back.
+            YTKACELensSpring(0.25, 0.0, 0.0, ^{
                 strongPill.bounds = CGRectMake(0, 0, CGRectGetWidth(target), CGRectGetHeight(target));
                 strongPill.center = center;
-            }, ^{
-                UIView *lens = weakPill;
-                if (lens != nil && objc_getAssociatedObject(lens, YTKACEPivotBarFadedAssociation) == token) {
-                    objc_setAssociatedObject(lens, YTKACEPivotBarFadedAssociation, nil,
-                                             OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-                }
+            });
+            // Then lower without UIKit's animation. Animated, UIKit only drops its lifted layers
+            // once its springs settle (~1.3s), after the lens has landed, and the dark pill
+            // visibly squishes when it does.
+            dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.25 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+                if (objc_getAssociatedObject(strongPill, YTKACEPivotBarFadedAssociation) != token) return;
+                YTKACESetSystemLensLifted(strongPill, NO, NO, ^{
+                    strongPill.bounds = CGRectMake(0, 0, CGRectGetWidth(target), CGRectGetHeight(target));
+                    strongPill.center = center;
+                }, ^{
+                    UIView *lens = weakPill;
+                    if (lens != nil && objc_getAssociatedObject(lens, YTKACEPivotBarFadedAssociation) == token) {
+                        objc_setAssociatedObject(lens, YTKACEPivotBarFadedAssociation, nil,
+                                                 OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+                        UIView *strongBar = weakBar;
+                        UIVisualEffectView *strongGlass = weakGlass;
+                        if (strongBar != nil && strongGlass != nil) YTKACEUpdateGlassPill(strongBar, strongGlass);
+                    }
+                });
             });
         });
     } else if (animate) {
@@ -2623,6 +2684,9 @@ static void YTKACEUpdateGlassPill(UIView *bar, UIVisualEffectView *glass) {
 @property (nonatomic, assign) CGFloat anchorX;
 @property (nonatomic, weak) UIView *touchedItem;
 @property (nonatomic, weak) UIControl *heldButton;
+// While dragging: the tab that was selected when the drag began, and the one drawn selected now.
+@property (nonatomic, weak) UIView *dragHomeItem;
+@property (nonatomic, weak) UIView *dragShownItem;
 @property (nonatomic, assign) NSUInteger pressID;
 + (instancetype)sharedHandler;
 - (void)handlePress:(UILongPressGestureRecognizer *)gesture;
@@ -2806,6 +2870,17 @@ static void YTKACEClearLensHole(UIView *lens) {
 static UIView *YTKACEScrubTarget(UIView *bar, CGPoint point, UIEvent *event);
 static UIView *YTKACEInlinePlayerBar(UIView *bar);
 
+// Draws a tab as selected or not without selecting it: YouTube's own setter only, so our
+// selection tracking, Duo and layout hooks don't see it. Like UIKit's bar, a drag shows the tab
+// under the lens as selected (filled icon, avatar ring) and every other tab, the real one included,
+// as not selected.
+static void YTKACEShowPivotItemSelected(UIView *item, BOOL selected) {
+    if (item == nil || OriginalPivotItemSetSelected == NULL) return;
+    ((void (*)(id, SEL, BOOL))OriginalPivotItemSetSelected)(item, NSSelectorFromString(@"setSelected:"), selected);
+    objc_setAssociatedObject(item, YTKACETabDragOutAssociation, selected ? nil : @YES, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    YTKACEApplyPivotItemPresentation(item);
+}
+
 @implementation YTKACEGlassSlideHandler
 
 + (instancetype)sharedHandler {
@@ -2974,16 +3049,25 @@ static UIView *YTKACEInlinePlayerBar(UIView *bar);
         if (radius <= 0.0) radius = MIN(face.size.width, face.size.height) * 0.5;
         UIGraphicsImageRendererFormat *format = [UIGraphicsImageRendererFormat preferredFormat];
         format.scale = scale;
+        // The lens copy draws every tab selected, so the avatar gets YouTube's selected ring:
+        // the photo a little smaller with a ring around it.
+        UIColor *ringColor = brightIcons ? UIColor.whiteColor : UIColor.blackColor;
         UIImage *photo = [[[UIGraphicsImageRenderer alloc] initWithSize:face.size format:format]
             imageWithActions:^(__unused UIGraphicsImageRendererContext *context) {
-            CGRect bounds = CGRectMake(0.0, 0.0, face.size.width, face.size.height);
-            [[UIBezierPath bezierPathWithRoundedRect:bounds cornerRadius:radius] addClip];
+            CGRect full = CGRectMake(0.0, 0.0, face.size.width, face.size.height);
+            const CGFloat line = 1.5, gap = 1.5;
+            [ringColor setStroke];
+            UIBezierPath *ring = [UIBezierPath bezierPathWithOvalInRect:CGRectInset(full, line * 0.5, line * 0.5)];
+            ring.lineWidth = line;
+            [ring stroke];
+            CGRect bounds = CGRectInset(full, line + gap, line + gap);
+            [[UIBezierPath bezierPathWithRoundedRect:bounds cornerRadius:MAX(0.0, radius - line - gap)] addClip];
             CGSize source = avatar.image.size;
             CGFloat fill = source.width > 0.0 && source.height > 0.0
                 ? MAX(bounds.size.width / source.width, bounds.size.height / source.height) : 1.0;
             CGSize drawn = CGSizeMake(source.width * fill, source.height * fill);
-            [avatar.image drawInRect:CGRectMake((bounds.size.width - drawn.width) * 0.5,
-                                                (bounds.size.height - drawn.height) * 0.5,
+            [avatar.image drawInRect:CGRectMake(bounds.origin.x + (bounds.size.width - drawn.width) * 0.5,
+                                                bounds.origin.y + (bounds.size.height - drawn.height) * 0.5,
                                                 drawn.width, drawn.height)];
         }];
         UIImageView *photoSlice = [[UIImageView alloc] initWithImage:photo];
@@ -3043,7 +3127,7 @@ static UIView *YTKACEInlinePlayerBar(UIView *bar);
         YTKACESyncLensMask(lens);
     }
     self.lifted = YES;
-    YTKACESetSystemLensLifted(lens, YES, @"press", ^{
+    YTKACESetSystemLensLifted(lens, YES, YES, ^{
         lens.bounds = CGRectMake(0, 0, size.width, size.height);
         YTKACESyncLensMask(lens);
     }, nil);
@@ -3054,7 +3138,9 @@ static UIView *YTKACEInlinePlayerBar(UIView *bar);
                      bar:(UIView *)bar glass:(UIView *)glass {
     UIView *host = lens.superview ?: bar;
     CGPoint point = [gesture locationInView:bar];
-    UIView *selectedNow = YTKACESelectedPivotItem(bar);
+    // Mid-drag the real tab is drawn unselected, so go by the one noted when the drag began.
+    UIView *selectedNow = (gesture.state != UIGestureRecognizerStateBegan ? self.dragHomeItem : nil)
+        ?: YTKACESelectedPivotItem(bar);
     CGRect restingFrame = selectedNow != nil
         ? [bar convertRect:YTKACEPillFrameForItem(bar, (UIVisualEffectView *)glass, selectedNow) toView:host]
         : lens.frame;
@@ -3084,6 +3170,8 @@ static UIView *YTKACEInlinePlayerBar(UIView *bar);
         self.dragging = NO;
         self.lifted = NO;
         self.restingWidth = CGRectGetWidth(restingFrame);
+        self.dragHomeItem = selectedNow;
+        self.dragShownItem = selectedNow;
         self.touchedItem = [self pivotItemNearX:point.x inView:bar bar:bar];
         self.heldButton = nil;
         self.pressID += 1;
@@ -3119,6 +3207,15 @@ static UIView *YTKACEInlinePlayerBar(UIView *bar);
         if (!self.lifted) return;
         YTKACELensSpring(0.2, 0.15, 0.0, ^{ lens.center = center; });
         YTKACETrackLens(lens, 0.4);
+        if (self.dragging) {
+            UIView *under = [self pivotItemNearX:centerX inView:bar bar:bar];
+            if (under != nil && YTKACEPivotItemIdentifier(under) == nil) under = nil;
+            if (under != self.dragShownItem) {
+                YTKACEShowPivotItemSelected(self.dragShownItem, NO);
+                YTKACEShowPivotItemSelected(under, YES);
+                self.dragShownItem = under;
+            }
+        }
         return;
     }
     if (gesture.state != UIGestureRecognizerStateEnded &&
@@ -3128,6 +3225,14 @@ static UIView *YTKACEInlinePlayerBar(UIView *bar);
     BOOL dragging = self.dragging;
     self.pressID += 1;
     YTKACESetBarExpanded(bar, NO);
+    UIView *homeItem = self.dragHomeItem;
+    if (self.dragShownItem != homeItem) {
+        // Put the drawn selection back; picking a new tab below then selects it the normal way.
+        YTKACEShowPivotItemSelected(self.dragShownItem, NO);
+        objc_setAssociatedObject(self.dragShownItem, YTKACETabDragOutAssociation, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        YTKACEShowPivotItemSelected(homeItem, YES);
+    }
+    self.dragShownItem = homeItem;
     UIView *draggedFrom = self.touchedItem;
     if ([objc_getAssociatedObject(draggedFrom, YTKACETabDragOutAssociation) boolValue]) {
         dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.25 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
@@ -3156,14 +3261,14 @@ static UIView *YTKACEInlinePlayerBar(UIView *bar);
         CGRect resting = restingFrame;
         CGPoint middle = CGPointMake(CGRectGetMidX(resting), CGRectGetMidY(resting));
         __weak UIView *weakBump = lens;
-        YTKACESetSystemLensLifted(lens, YES, @"bump", ^{
+        YTKACESetSystemLensLifted(lens, YES, YES, ^{
             lens.bounds = CGRectMake(0, 0, CGRectGetWidth(resting) + 14.0, CGRectGetHeight(resting) + 10.0);
             lens.center = middle;
         }, nil);
         dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.18 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
             UIView *bumped = weakBump;
             if (bumped == nil || objc_getAssociatedObject(bumped, YTKACEPivotBarFadedAssociation) != bumpToken) return;
-            YTKACESetSystemLensLifted(bumped, NO, @"bump", ^{
+            YTKACESetSystemLensLifted(bumped, NO, YES, ^{
                 bumped.bounds = CGRectMake(0, 0, CGRectGetWidth(resting), CGRectGetHeight(resting));
                 bumped.center = middle;
             }, nil);
@@ -3182,7 +3287,7 @@ static UIView *YTKACEInlinePlayerBar(UIView *bar);
     objc_setAssociatedObject(lens, YTKACEPivotBarFadedAssociation, token,
                              OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     UIView *nearest = dragging ? [self pivotItemNearX:point.x inView:bar bar:bar] : self.touchedItem;
-    if (gesture.state == UIGestureRecognizerStateCancelled) nearest = YTKACESelectedPivotItem(bar);
+    if (gesture.state == UIGestureRecognizerStateCancelled) nearest = homeItem ?: YTKACESelectedPivotItem(bar);
     if (nearest != nil && YTKACEPivotItemIdentifier(nearest) == nil) nearest = YTKACESelectedPivotItem(bar);
     CGRect target = nearest != nil
         ? [bar convertRect:YTKACEPillFrameForItem(bar, (UIVisualEffectView *)glass, nearest) toView:host]
@@ -3196,9 +3301,8 @@ static UIView *YTKACEInlinePlayerBar(UIView *bar);
     YTKACELowerWhenArrived(lens, slide, token, ^{
         UIView *lowering = weakLens;
         if (lowering == nil || objc_getAssociatedObject(lowering, YTKACEPivotBarFadedAssociation) != token) return;
-        UIView *copy = objc_getAssociatedObject(lowering, YTKACEPivotBarMagnifyAssociation);
-        copy.hidden = YES;
-        YTKACEClearLensHole(lowering);
+        // Keep the magnified tabs in the lens while it lowers, as UIKit does; dropping them first
+        // left only the lens's dark background, which squished visibly as the lens shrank.
         dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.6 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
             UIView *settled = weakLens;
             if (settled != nil && objc_getAssociatedObject(settled, YTKACEPivotBarFadedAssociation) == token) {
@@ -3206,16 +3310,28 @@ static UIView *YTKACEInlinePlayerBar(UIView *bar);
                                          OBJC_ASSOCIATION_RETAIN_NONATOMIC);
             }
         });
-        YTKACESetSystemLensLifted(lowering, NO, @"up", ^{
+        YTKACELensSpring(0.25, 0.0, 0.0, ^{
             lowering.bounds = CGRectMake(0, 0, target.size.width, target.size.height);
             lowering.center = slide;
             YTKACESyncLensMask(lowering);
-        }, ^{
-            UIView *strongLens = weakLens;
-            if (strongLens != nil && objc_getAssociatedObject(strongLens, YTKACEPivotBarFadedAssociation) == token) {
-                objc_setAssociatedObject(strongLens, YTKACEPivotBarFadedAssociation, nil,
-                                         OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-            }
+        });
+        // Lower without UIKit's animation once the shrink is done (see the tap path).
+        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.25 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+            if (objc_getAssociatedObject(lowering, YTKACEPivotBarFadedAssociation) != token) return;
+            YTKACESetSystemLensLifted(lowering, NO, NO, ^{
+                lowering.bounds = CGRectMake(0, 0, target.size.width, target.size.height);
+                lowering.center = slide;
+                YTKACESyncLensMask(lowering);
+            }, ^{
+                UIView *strongLens = weakLens;
+                UIView *copy = objc_getAssociatedObject(strongLens, YTKACEPivotBarMagnifyAssociation);
+                copy.hidden = YES;
+                if (strongLens != nil) YTKACEClearLensHole(strongLens);
+                if (strongLens != nil && objc_getAssociatedObject(strongLens, YTKACEPivotBarFadedAssociation) == token) {
+                    objc_setAssociatedObject(strongLens, YTKACEPivotBarFadedAssociation, nil,
+                                             OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+                }
+            });
         });
     });
     if (gesture.state == UIGestureRecognizerStateEnded && nearest != nil &&
@@ -3738,8 +3854,23 @@ static BOOL YTKACEApplyPivotBarGlass(UIView *receiver, UIView *blur) {
         return NO;
     }
     if (glass == nil) {
-        glass = [[UIVisualEffectView alloc] initWithEffect:YTKACEMakeGlassEffect(NO)];
+        glass = [[UIVisualEffectView alloc] initWithEffect:YTKACEMakeBarGlassEffect()];
         glass.userInteractionEnabled = NO;
+        // Interactive glass squashes and stretches under the finger through a flex interaction.
+        // Our tabs sit beside the glass, not in it, so move that interaction to the whole bar:
+        // touches on any tab then stretch the bar (glass, icons and lens together) like UIKit's.
+        __weak UIVisualEffectView *weakGlass = glass;
+        dispatch_async(dispatch_get_main_queue(), ^{
+            UIVisualEffectView *pillGlass = weakGlass;
+            UIView *bar = pillGlass.superview;
+            if (bar == nil) return;
+            YTKACESkipBarFlexGlow();
+            for (id<UIInteraction> interaction in pillGlass.interactions.copy) {
+                if (![NSStringFromClass([(NSObject *)interaction class]) containsString:@"Flex"]) continue;
+                [pillGlass removeInteraction:interaction];
+                [bar addInteraction:interaction];
+            }
+        });
         glass.layer.cornerCurve = kCACornerCurveContinuous;
         glass.clipsToBounds = NO;
         objc_setAssociatedObject(receiver, YTKACEPivotBarGlassAssociation, glass,
