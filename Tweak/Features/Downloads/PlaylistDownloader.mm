@@ -1,4 +1,5 @@
 #import "../../YTKACE.h"
+#import "StreamResolver.h"
 #import "../../Runtime/Hooking.h"
 #import "../../Runtime/Localization.h"
 #import "../../Runtime/Preferences.h"
@@ -344,6 +345,7 @@ static void YTKACERunPlaylistQueue(NSArray<NSDictionary *> *queue,
     YTKACEResolvePlayerResponse(videoID, ^(id playerResponse, NSError *error) {
         BOOL queued = NO;
         if (playerResponse != nil) {
+            [YTKACEStreamResolver setFallbackTitle:item[@"title"] author:item[@"author"] forResponse:playerResponse];
             queued = [YTKACEDownloadCoordinator.sharedCoordinator
                 enqueueDownloadForResponse:playerResponse
                                    quality:quality

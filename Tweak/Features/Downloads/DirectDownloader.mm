@@ -239,6 +239,10 @@ static YTKACEStreamOption *YTKACEDirectMatch(NSArray<YTKACEStreamOption *> *opti
         if (option.audioOnly == audio) [pool addObject:option];
     }
     if (pool.count == 0) return nil;
+    // Audio fallbacks take the best bitrate, not whatever is listed first.
+    if (audio) [pool sortUsingComparator:^NSComparisonResult(YTKACEStreamOption *a, YTKACEStreamOption *b) {
+        return a.bitrate == b.bitrate ? NSOrderedSame : (a.bitrate > b.bitrate ? NSOrderedAscending : NSOrderedDescending);
+    }];
     if (wanted == nil) return pool.firstObject;
     BOOL wantsTrack = audio && wanted.audioTrackID.length != 0;
     for (YTKACEStreamOption *option in pool) {
@@ -406,8 +410,9 @@ static YTKACEStreamOption *YTKACEDirectMatch(NSArray<YTKACEStreamOption *> *opti
             finish(nil, nil, YTKACEDirectError(4, @"selected format not offered directly"));
             return;
         }
-        YTKACEDownloadLog(identifier, @"direct start video=%ld audio=%ld",
-            (long)video.itag, (long)audio.itag);
+        YTKACEDownloadLog(identifier, @"direct start video=%ld audio=%ld wanted=%ld offered=%@",
+            (long)video.itag, (long)audio.itag, (long)audioOption.itag,
+            [[job.options valueForKey:@"itag"] componentsJoinedByString:@","]);
         NSURL *directory = [[NSURL fileURLWithPath:NSTemporaryDirectory() isDirectory:YES]
             URLByAppendingPathComponent:[NSString stringWithFormat:@"YTKACE-%@",
                 NSUUID.UUID.UUIDString] isDirectory:YES];
