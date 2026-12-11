@@ -3,6 +3,7 @@
 #import "../../Runtime/Preferences.h"
 
 #import <UIKit/UIKit.h>
+#import <objc/message.h>
 #import <objc/runtime.h>
 
 // Low Contrast: in dark mode, YouTube's bright text and icons are toned down,
@@ -23,9 +24,9 @@ static IMP OriginalPivotBarMoveToWindow;
 static BOOL YTKACELowContrastDark;
 
 // The tab bar keeps full contrast: dimmed tabs on glass over a bright thumbnail
-// get hard to read. A custom trait on the bar tells the colors inside it.
-API_AVAILABLE(ios(17.0))
-@interface YTKACEFullContrastTrait : NSObject <UIObjectTraitDefinition>
+// get hard to read. A custom trait (iOS 17) on the bar tells the colors inside it.
+// Runtime calls throughout: the CI SDK predates the trait APIs.
+@interface YTKACEFullContrastTrait : NSObject
 @end
 
 @implementation YTKACEFullContrastTrait
@@ -34,15 +35,32 @@ API_AVAILABLE(ios(17.0))
 + (NSString *)identifier { return @"com.ytkace.trait.fullContrast"; }
 @end
 
+static BOOL YTKACEFullContrastTraitReady(void) {
+    static BOOL ready;
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{
+        Protocol *definition = objc_getProtocol("UIObjectTraitDefinition");
+        if (definition == NULL) return;
+        class_addProtocol(YTKACEFullContrastTrait.class, definition);
+        ready = [UITraitCollection instancesRespondToSelector:NSSelectorFromString(@"objectForTrait:")];
+    });
+    return ready;
+}
+
 static BOOL YTKACEWantsFullContrast(UITraitCollection *traits) {
-    if (@available(iOS 17.0, *)) return [traits objectForTrait:YTKACEFullContrastTrait.class] != nil;
-    return NO;
+    if (!YTKACEFullContrastTraitReady() || traits == nil) return NO;
+    return ((id (*)(id, SEL, Class))objc_msgSend)(traits, NSSelectorFromString(@"objectForTrait:"),
+                                                  YTKACEFullContrastTrait.class) != nil;
 }
 
 static void YTKACEPivotBarMoveToWindow(UIView *receiver, SEL selector) {
     ((void (*)(id, SEL))OriginalPivotBarMoveToWindow)(receiver, selector);
-    if (@available(iOS 17.0, *)) {
-        [receiver.traitOverrides setObject:@YES forTrait:YTKACEFullContrastTrait.class];
+    SEL overridesGetter = NSSelectorFromString(@"traitOverrides");
+    if (!YTKACEFullContrastTraitReady() || ![receiver respondsToSelector:overridesGetter]) return;
+    id overrides = ((id (*)(id, SEL))objc_msgSend)(receiver, overridesGetter);
+    SEL setter = NSSelectorFromString(@"setObject:forTrait:");
+    if ([overrides respondsToSelector:setter]) {
+        ((void (*)(id, SEL, id, Class))objc_msgSend)(overrides, setter, @YES, YTKACEFullContrastTrait.class);
     }
 }
 
