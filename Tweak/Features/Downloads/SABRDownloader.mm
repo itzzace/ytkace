@@ -1139,8 +1139,9 @@ NSUInteger YTKACEPurgeDownloadScratch(BOOL includeActive) {
                 next(NO);
                 return;
             }
-            YTKACESABRSetStandaloneClient(strongSelf.identifier, YTKACETVClientInfo(),
-                                          YTKACETVHeaders(visitor));
+            NSMutableDictionary *tvHeaders = [YTKACETVHeaders(visitor) mutableCopy];
+            tvHeaders[@"User-Agent"] = YTKACETVUserAgentForResponse(response);
+            YTKACESABRSetStandaloneClient(strongSelf.identifier, YTKACETVClientInfo(), tvHeaders);
             if (![strongSelf applyPlayerResponse:response error:&applyError]) {
                 YTKACESABRSetStandaloneClient(strongSelf.identifier, nil, nil);
                 YTKACEDownloadLog(strongSelf.identifier, @"tv client apply failed error=%@",
