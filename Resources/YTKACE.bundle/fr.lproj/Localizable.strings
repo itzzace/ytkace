@@ -1102,6 +1102,8 @@ YouTube doit être redémarré pour que cela prenne effet.";
 "On the iPhone Duo, go fullscreen when it's opened." = "Sur l'iPhone Duo, passe en plein écran à l'ouverture.";
 "Exit Fullscreen at End" = "Quitter le plein écran à la fin";
 "Leave fullscreen when a video ends." = "Quitte le plein écran à la fin d'une vidéo.";
+"Portrait Fullscreen" = "Plein écran portrait";
+"Swipe up on the player to go fullscreen without rotating." = "Balayez vers le haut sur le lecteur pour passer en plein écran sans pivoter.";
 "Swipe to Seek" = "Balayer pour avancer";
 "Swipe left or right on the video to rewind or fast-forward." = "Balayez la vidéo vers la gauche ou la droite pour reculer ou avancer.";
 "Button Layout" = "Disposition des boutons";

@@ -1061,6 +1061,8 @@
 "On the iPhone Duo, go fullscreen when it's opened." = "На iPhone Duo вмикати повний екран при відкритті.";
 "Exit Fullscreen at End" = "Виходити з повного екрана в кінці";
 "Leave fullscreen when a video ends." = "Виходити з повноекранного режиму після завершення відео.";
+"Portrait Fullscreen" = "Вертикальний повноекранний режим";
+"Swipe up on the player to go fullscreen without rotating." = "Проведіть угору по плеєру, щоб відкрити повний екран без повороту.";
 "Swipe to Seek" = "Проведіть для перемотування";
 "Swipe left or right on the video to rewind or fast-forward." = "Проведіть ліворуч або праворуч на відео для перемотування назад або вперед.";
 "Button Layout" = "Макет кнопок";

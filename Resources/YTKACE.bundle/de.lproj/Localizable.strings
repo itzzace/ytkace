@@ -1102,6 +1102,8 @@ Wird erst nach einem Neustart von YouTube wirksam.";
 "On the iPhone Duo, go fullscreen when it's opened." = "Auf dem iPhone Duo beim Aufklappen in den Vollbildmodus wechseln.";
 "Exit Fullscreen at End" = "Vollbild am Ende beenden";
 "Leave fullscreen when a video ends." = "Vollbild verlassen, wenn ein Video endet.";
+"Portrait Fullscreen" = "Hochformat-Vollbild";
+"Swipe up on the player to go fullscreen without rotating." = "Wische auf dem Player nach oben für Vollbild ohne Drehen.";
 "Swipe to Seek" = "Wischen zum Spulen";
 "Swipe left or right on the video to rewind or fast-forward." = "Wische auf dem Video nach links oder rechts, um zurück- oder vorzuspulen.";
 "Button Layout" = "Tastenlayout";
