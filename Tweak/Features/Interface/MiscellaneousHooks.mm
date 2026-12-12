@@ -104,13 +104,7 @@ static void YTKACEAddTextRange(const struct mach_header *header) {
 }
 
 static void YTKACEComputeIdiomRanges(void) {
-    for (uint32_t index = 0; index < _dyld_image_count(); index++) {
-        const struct mach_header *header = _dyld_get_image_header(index);
-        if (header == NULL) continue;
-        if (header->filetype != MH_EXECUTE) continue;
-        YTKACEAddTextRange(header);
-        break;
-    }
+    YTKACEAddTextRange(YTKACEYouTubeBinary());
     Dl_info info;
     if (dladdr((const void *)&YTKACEComputeIdiomRanges, &info) != 0) {
         YTKACEAddTextRange((const struct mach_header *)info.dli_fbase);

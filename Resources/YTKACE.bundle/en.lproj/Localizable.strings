@@ -907,6 +907,8 @@ This requires a YouTube restart to take effect.";
 "Auto-Scroll to Next Short" = "Auto-Scroll to Next Short";
 "Auto-Scroll Delay" = "Auto-Scroll Delay";
 "Shorts Speed" = "Shorts Speed";
+"Above 2x may skip in HLS Streams mode." = "Above 2x may skip in HLS Streams mode.";
+"Show a speed button in the Shorts top bar." = "Show a speed button in the Shorts top bar.";
 "SCREEN TIME" = "SCREEN TIME";
 "HIDE FROM SHORTS" = "HIDE FROM SHORTS";
 "Top Bar" = "Top Bar";

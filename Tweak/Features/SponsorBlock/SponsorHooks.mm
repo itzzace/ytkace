@@ -47,6 +47,8 @@ static void YTKACERefreshPlaybackTimePreferenceState(void) {
         YTKACEFeatureEnabled(@"YTKACE.Preference.Shorts.LoopDisabled") ||
         YTKACEFeatureEnabled(@"YTKACE.Preference.Shorts.LimitEnabled") ||
         YTKACEFeatureEnabled(YTKACESpeedKey) ||
+        YTKACEFeatureEnabled(@"YTKACE.Preference.Player.StartRate") ||
+        YTKACEFeatureEnabled(@"YTKACE.Preference.Shorts.PlaybackRate") ||
         YTKACEFeatureEnabled(YTKACESleepTimerKey) ||
         YTKACEFeatureEnabled(YTKACELoopKey) ||
         YTKACEFeatureEnabled(@"YTKACE.Preference.Playback.LocalQueue") ||

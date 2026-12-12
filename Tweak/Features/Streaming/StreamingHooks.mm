@@ -244,25 +244,15 @@ static IMP OriginalAVEligibleForHDR;
 static IMP OriginalAVAvailableHDRModes;
 
 static BOOL YTKACECallerIsYouTube(const void *address) {
-    static const void *mainBase;
-    static dispatch_once_t onceToken;
-    dispatch_once(&onceToken, ^{
-        for (uint32_t index = 0; index < _dyld_image_count(); index++) {
-            const struct mach_header *header = _dyld_get_image_header(index);
-            if (header != NULL && header->filetype == MH_EXECUTE) {
-                mainBase = header;
-                break;
-            }
-        }
-    });
+    const struct mach_header *youtube = YTKACEYouTubeBinary();
     Dl_info info;
-    return address != NULL && mainBase != NULL &&
-        dladdr(address, &info) != 0 && info.dli_fbase == mainBase;
+    return address != NULL && youtube != NULL &&
+        dladdr(address, &info) != 0 && info.dli_fbase == youtube;
 }
 
 static BOOL YTKACEHDRSuppressed(const void *caller) {
-    return YTKACEFeatureEnabled(@"YTKACE.Preference.Playback.HDRDisabled") &&
-        YTKACECallerIsYouTube(caller);
+    if (!YTKACEFeatureEnabled(@"YTKACE.Preference.Playback.HDRDisabled")) return NO;
+    return YTKACECallerIsYouTube(caller);
 }
 
 static BOOL YTKACEAVEligibleForHDR(id receiver, SEL selector) {

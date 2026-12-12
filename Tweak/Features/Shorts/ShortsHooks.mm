@@ -847,10 +847,77 @@ static NSString *YTKACEShortsTopBarHideKey(UIView *icon) {
     return nil;
 }
 
+static NSInteger const YTKACEShortsSpeedTag = 0x59544B53;
+static NSString *const YTKACEShortsSpeedButtonKey = @"YTKACE.Preference.Shorts.SpeedButton";
+
+@interface YTKACEShortsSpeedTarget : NSObject
++ (instancetype)sharedTarget;
+- (void)speedTapped:(UIButton *)sender;
+@end
+
+@implementation YTKACEShortsSpeedTarget
++ (instancetype)sharedTarget {
+    static YTKACEShortsSpeedTarget *target;
+    static dispatch_once_t onceToken;
+    dispatch_once(&onceToken, ^{ target = [YTKACEShortsSpeedTarget new]; });
+    return target;
+}
+
+- (void)speedTapped:(UIButton *)sender {
+    YTKACEOpenShortsSpeedSheet(sender);
+}
+@end
+
+// Speed button left of the top bar icons, opening the same speed sheet as
+// the menu.
+static void YTKACEPlaceShortsSpeedButton(UIView *bar, NSArray<UIView *> *icons, NSSet<UIView *> *removed) {
+    UIButton *button = nil;
+    for (UIView *child in bar.subviews) {
+        if (child.tag == YTKACEShortsSpeedTag && [child isKindOfClass:UIButton.class]) button = (UIButton *)child;
+    }
+    NSMutableArray<UIView *> *visible = [NSMutableArray array];
+    for (UIView *icon in icons) {
+        if (![removed containsObject:icon] && !icon.hidden) [visible addObject:icon];
+    }
+    if (!YTKACEFeatureEnabled(YTKACEShortsSpeedButtonKey) || visible.count == 0) {
+        button.hidden = YES;
+        return;
+    }
+    if (button == nil) {
+        button = [UIButton buttonWithType:UIButtonTypeSystem];
+        button.tag = YTKACEShortsSpeedTag;
+        button.accessibilityLabel = YTKACELocalized(@"Playback Speed");
+        button.tintColor = UIColor.whiteColor;
+        UIImage *image = [UIImage systemImageNamed:@"gauge.with.dots.needle.67percent"] ?:
+            [UIImage systemImageNamed:@"speedometer"];
+        [button setImage:image forState:UIControlStateNormal];
+        [button setPreferredSymbolConfiguration:
+            [UIImageSymbolConfiguration configurationWithPointSize:20.0 weight:UIImageSymbolWeightMedium]
+                                forImageInState:UIControlStateNormal];
+        button.layer.shadowColor = UIColor.blackColor.CGColor;
+        button.layer.shadowOpacity = 0.4;
+        button.layer.shadowRadius = 3.0;
+        button.layer.shadowOffset = CGSizeMake(0.0, 1.0);
+        [button addTarget:YTKACEShortsSpeedTarget.sharedTarget action:@selector(speedTapped:)
+         forControlEvents:UIControlEventTouchUpInside];
+        [bar addSubview:button];
+    }
+    UIView *first = visible.firstObject;
+    CGFloat spacing = visible.count >= 2
+        ? (CGRectGetMidX(visible[1].frame) - CGRectGetMidX(first.frame)) : CGRectGetWidth(first.bounds) + 8.0;
+    if (spacing < CGRectGetWidth(first.bounds)) spacing = CGRectGetWidth(first.bounds) + 8.0;
+    CGRect frame = first.frame;
+    frame = CGRectOffset(frame, first.transform.tx - spacing, 0.0);
+    button.hidden = frame.origin.x < 0.0;
+    button.frame = frame;
+    [bar bringSubviewToFront:button];
+}
+
 extern "C" void YTKACEApplyShortsTopBarView(UIView *bar) {
     if (bar == nil) return;
     NSMutableArray<UIView *> *icons = [NSMutableArray array];
     for (UIView *child in bar.subviews) {
+        if (child.tag == YTKACEShortsSpeedTag) continue;
         CGSize size = child.bounds.size;
         if (size.width > 0.0 && size.width <= 48.0 && size.height <= 48.0) [icons addObject:child];
     }
@@ -878,6 +945,7 @@ extern "C" void YTKACEApplyShortsTopBarView(UIView *bar) {
             ? CGAffineTransformIdentity
             : CGAffineTransformMakeTranslation(shift, 0.0);
     }
+    YTKACEPlaceShortsSpeedButton(bar, icons, removed);
 }
 
 // The buttons are often added after this layout, so the display view

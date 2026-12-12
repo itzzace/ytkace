@@ -878,6 +878,8 @@ YouTube doit être redémarré pour que cela prenne effet.";
 "Auto-Scroll to Next Short" = "Passer au Short suivant automatiquement";
 "Auto-Scroll Delay" = "Délai du défilement automatique";
 "Shorts Speed" = "Vitesse des Shorts";
+"Above 2x may skip in HLS Streams mode." = "Au-delà de 2x, la lecture peut sauter en mode HLS Streams.";
+"Show a speed button in the Shorts top bar." = "Affiche un bouton de vitesse dans la barre supérieure des Shorts.";
 "SCREEN TIME" = "TEMPS D’ÉCRAN";
 "HIDE FROM SHORTS" = "MASQUER DANS LES SHORTS";
 "Top Bar" = "Barre supérieure";

@@ -878,6 +878,8 @@ Cần khởi động lại YouTube để có hiệu lực.";
 "Auto-Scroll to Next Short" = "Tự động cuộn sang Short tiếp theo";
 "Auto-Scroll Delay" = "Độ trễ tự động cuộn";
 "Shorts Speed" = "Tốc độ Shorts";
+"Above 2x may skip in HLS Streams mode." = "Trên 2x có thể bị giật ở chế độ HLS Streams.";
+"Show a speed button in the Shorts top bar." = "Hiện nút tốc độ trên thanh trên cùng của Shorts.";
 "SCREEN TIME" = "THỜI GIAN SỬ DỤNG";
 "HIDE FROM SHORTS" = "ẨN KHỎI SHORTS";
 "Top Bar" = "Thanh trên cùng";
