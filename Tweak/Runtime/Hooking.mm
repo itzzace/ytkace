@@ -3,6 +3,7 @@
 #import <mach-o/dyld.h>
 #import <mach-o/getsect.h>
 #import <string.h>
+#import <dlfcn.h>
 #import "../Features/Downloads/DownloadLog.h"
 
 static NSObject *YTKACEHookLock(void) {
@@ -173,6 +174,29 @@ static void YTKACECollectSection(const struct mach_header *header,
         NSString *value = [NSString stringWithUTF8String:name];
         if (value.length != 0) [names addObject:value];
     }
+}
+
+const struct mach_header *YTKACEYouTubeBinary(void) {
+    static const struct mach_header *image;
+    static dispatch_once_t onceToken;
+    dispatch_once(&onceToken, ^{
+        for (NSString *name in @[@"HAMPlayer", @"YTIPlayerResponse", @"YTAppDelegate"]) {
+            Class cls = NSClassFromString(name);
+            Dl_info info;
+            if (cls != Nil && dladdr((__bridge const void *)cls, &info) != 0 && info.dli_fbase != NULL) {
+                image = (const struct mach_header *)info.dli_fbase;
+                return;
+            }
+        }
+        for (uint32_t index = 0; index < _dyld_image_count(); index++) {
+            const struct mach_header *header = _dyld_get_image_header(index);
+            if (header != NULL && header->filetype == MH_EXECUTE) {
+                image = header;
+                return;
+            }
+        }
+    });
+    return image;
 }
 
 NSArray<NSString *> *YTKACEAppClassNames(void) {

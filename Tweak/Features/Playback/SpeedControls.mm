@@ -844,13 +844,168 @@ static id YTKACESpeedValue(id object, NSString *name) {
     return [object respondsToSelector:selector] ? ((id (*)(id, SEL))objc_msgSend)(object, selector) : nil;
 }
 
+// Shorts open YouTube's speed sheet from the server, capped at 2x. Videos
+// build the same sheet from the local speed config, which goes to 5x. For
+// Shorts, build it the same way and send it from the menu.
+static __weak id YTKACESheetShortsPlayer;
+static CFAbsoluteTime YTKACESheetShortsUntil;
+
+static BOOL YTKACELocalSpeedSheetAvailable(void) {
+    Class sheetClass = NSClassFromString(@"YTIPlaybackRateSelectorMenuSheetViewModel");
+    return [sheetClass respondsToSelector:NSSelectorFromString(@"playbackRateSelectorMenuSheetViewModelWithConfig:")] &&
+        [sheetClass respondsToSelector:NSSelectorFromString(@"defaultGranularVariableSpeedConfig")] &&
+        [NSClassFromString(@"YTBAPlaybackRateSelectorMenuSheetFillerBlock")
+            respondsToSelector:NSSelectorFromString(@"createInContainer:error:")] &&
+        [NSClassFromString(@"YTCommandResponderEvent")
+            respondsToSelector:NSSelectorFromString(@"eventWithCommand:fromView:displayTitle:firstResponder:")];
+}
+
+static double YTKACEPlayerMediaTime(id player) {
+    SEL selector = NSSelectorFromString(@"currentVideoMediaTime");
+    return [player respondsToSelector:selector] ? ((double (*)(id, SEL))objc_msgSend)(player, selector) : 0.0;
+}
+
+static NSArray *YTKACEAllPlayerControllers(UIView *view) {
+    NSMutableArray *players = [NSMutableArray array];
+    UIViewController *root = view.window.rootViewController;
+    NSMutableArray *stack = root ? [NSMutableArray arrayWithObject:root] : [NSMutableArray array];
+    Class playerClass = NSClassFromString(@"YTPlayerViewController");
+    while (stack.count > 0 && stack.count < 500) {
+        UIViewController *controller = stack.lastObject;
+        [stack removeLastObject];
+        if (playerClass != Nil && [controller isKindOfClass:playerClass]) [players addObject:controller];
+        [stack addObjectsFromArray:controller.childViewControllers];
+        if (controller.presentedViewController) [stack addObject:controller.presentedViewController];
+    }
+    return players;
+}
+
+// The sheet built here talks to a player block that isn't the Short's, so
+// while it's open, point that block at the Short that's playing.
+static IMP OriginalBlockGetRate;
+static IMP OriginalBlockSetRate;
+static IMP OriginalBlockGetRateModel;
+static IMP OriginalBlockSetRateModel;
+
+static id YTKACEBlockCall(IMP original, id receiver, SEL selector, id argument, NSError **error) {
+    id shortsPlayer = YTKACESheetShortsPlayer;
+    Ivar ivar = class_getInstanceVariable(object_getClass(receiver), "_playerViewController");
+    id current = ivar ? object_getIvar(receiver, ivar) : nil;
+    // Only when the block's own player is idle, so a real video player's
+    // sheet is never redirected.
+    const BOOL swap = ivar != NULL && shortsPlayer != nil && current != shortsPlayer &&
+        CFAbsoluteTimeGetCurrent() <= YTKACESheetShortsUntil && YTKACEPlayerMediaTime(current) <= 0.0;
+    if (swap) object_setIvar(receiver, ivar, shortsPlayer);
+    id result = ((id (*)(id, SEL, id, NSError **))original)(receiver, selector, argument, error);
+    if (swap) object_setIvar(receiver, ivar, current);
+    return result;
+}
+
+static id YTKACEBlockGetRate(id receiver, SEL selector, id argument, NSError **error) {
+    return YTKACEBlockCall(OriginalBlockGetRate, receiver, selector, argument, error);
+}
+
+static id YTKACEBlockSetRate(id receiver, SEL selector, id argument, NSError **error) {
+    return YTKACEBlockCall(OriginalBlockSetRate, receiver, selector, argument, error);
+}
+
+static id YTKACEBlockGetRateModel(id receiver, SEL selector, id argument, NSError **error) {
+    return YTKACEBlockCall(OriginalBlockGetRateModel, receiver, selector, argument, error);
+}
+
+static id YTKACEBlockSetRateModel(id receiver, SEL selector, id argument, NSError **error) {
+    return YTKACEBlockCall(OriginalBlockSetRateModel, receiver, selector, argument, error);
+}
+
+static id YTKACESheetContainer(id menuResponder) {
+    SEL contextSelector = NSSelectorFromString(@"context");
+    if ([menuResponder respondsToSelector:contextSelector]) {
+        id context = ((id (*)(id, SEL))objc_msgSend)(menuResponder, contextSelector);
+        Ivar ivar = context ? class_getInstanceVariable(object_getClass(context), "_blockRegistryProvider") : NULL;
+        id provider = ivar ? object_getIvar(context, ivar) : nil;
+        SEL containerSelector = NSSelectorFromString(@"blocksContainer");
+        if ([provider respondsToSelector:containerSelector]) {
+            id container = ((id (*)(id, SEL))objc_msgSend)(provider, containerSelector);
+            if (container != nil) return container;
+        }
+    }
+    SEL registrySelector = NSSelectorFromString(@"blockRegistry");
+    SEL getContainer = NSSelectorFromString(@"getContainer");
+    for (id node = menuResponder; node != nil;
+         node = [node isKindOfClass:UIResponder.class] ? [(UIResponder *)node nextResponder] : nil) {
+        if (![node respondsToSelector:registrySelector]) continue;
+        id registry = ((id (*)(id, SEL))objc_msgSend)(node, registrySelector);
+        if ([registry respondsToSelector:getContainer]) {
+            id container = ((id (*)(id, SEL))objc_msgSend)(registry, getContainer);
+            if (container != nil) return container;
+        }
+    }
+    return nil;
+}
+
+static BOOL YTKACEShowLocalSpeedSheet(id menuResponder, UIView *view) {
+    if (menuResponder == nil || !YTKACELocalSpeedSheetAvailable()) return NO;
+    Class sheetClass = NSClassFromString(@"YTIPlaybackRateSelectorMenuSheetViewModel");
+    id config = ((id (*)(id, SEL))objc_msgSend)(sheetClass, NSSelectorFromString(@"defaultGranularVariableSpeedConfig"));
+    id model = config ? ((id (*)(id, SEL, id))objc_msgSend)(
+        sheetClass, NSSelectorFromString(@"playbackRateSelectorMenuSheetViewModelWithConfig:"), config) : nil;
+    id container = YTKACESheetContainer(menuResponder);
+    if (model == nil || container == nil) return NO;
+    id command = nil;
+    @try {
+        NSError *error = nil;
+        id filler = ((id (*)(id, SEL, id, NSError **))objc_msgSend)(
+            NSClassFromString(@"YTBAPlaybackRateSelectorMenuSheetFillerBlock"),
+            NSSelectorFromString(@"createInContainer:error:"), container, &error);
+        SEL buildCommand = NSSelectorFromString(@"getShowPlaybackRateSelectorMenuCommand:error:");
+        if ([filler respondsToSelector:buildCommand]) {
+            command = ((id (*)(id, SEL, id, NSError **))objc_msgSend)(filler, buildCommand, model, &error);
+        }
+    } @catch (NSException *exception) {
+        command = nil;
+    }
+    if (command == nil) return NO;
+
+    // Remember the Short that's playing.
+    id shortsPlayer = nil;
+    NSArray *players = YTKACEAllPlayerControllers(view);
+    for (id player in players) {
+        if (!YTKACEPlayerIsShorts(player) || ![player isViewLoaded] || [player view].window == nil) continue;
+        if (shortsPlayer == nil || YTKACEPlayerMediaTime(player) > YTKACEPlayerMediaTime(shortsPlayer)) {
+            shortsPlayer = player;
+        }
+    }
+    YTKACESheetShortsPlayer = shortsPlayer;
+    YTKACESheetShortsUntil = CFAbsoluteTimeGetCurrent() + 60.0;
+    id event = ((id (*)(id, SEL, id, id, id, id))objc_msgSend)(
+        NSClassFromString(@"YTCommandResponderEvent"),
+        NSSelectorFromString(@"eventWithCommand:fromView:displayTitle:firstResponder:"),
+        command, view, nil, menuResponder);
+    SEL send = NSSelectorFromString(@"send");
+    if (![event respondsToSelector:send]) return NO;
+    ((void (*)(id, SEL))objc_msgSend)(event, send);
+    return YES;
+}
+
+// For the Shorts speed button: open the sheet from the Elements view the
+// button sits in, which carries the Short's context.
+BOOL YTKACEOpenShortsSpeedSheet(UIView *source) {
+    SEL contextSelector = NSSelectorFromString(@"context");
+    Class elementsClass = NSClassFromString(@"YTELMView");
+    for (UIView *view = source; view != nil; view = view.superview) {
+        if (elementsClass != Nil && [view isKindOfClass:elementsClass] && [view respondsToSelector:contextSelector]) {
+            return YTKACEShowLocalSpeedSheet(view, source);
+        }
+    }
+    return NO;
+}
+
 void YTKACERouteSpeedMenuItem(id renderers, id actions, UIView *view, id responder) {
     SEL open = NSSelectorFromString(@"didPressVarispeed:");
     SEL extensionSelector = NSSelectorFromString(@"messageForFieldNumber:");
-    if (![renderers isKindOfClass:NSArray.class] || ![actions isKindOfClass:NSArray.class] ||
-        ![responder respondsToSelector:open]) {
-        return;
-    }
+    if (![renderers isKindOfClass:NSArray.class] || ![actions isKindOfClass:NSArray.class]) return;
+    const BOOL canOpen = [responder respondsToSelector:open];
+    if (!canOpen && !YTKACELocalSpeedSheetAvailable()) return;
     NSArray *items = renderers;
     NSArray *built = actions;
     for (NSUInteger index = 0; index < items.count && index < built.count; index++) {
@@ -869,7 +1024,9 @@ void YTKACERouteSpeedMenuItem(id renderers, id actions, UIView *view, id respond
         __weak UIView *weakView = view;
         dispatch_block_t handler = ^{
             id target = weakResponder;
-            if ([target respondsToSelector:open]) {
+            if (!canOpen) {
+                YTKACEShowLocalSpeedSheet(target, weakView);
+            } else if ([target respondsToSelector:open]) {
                 ((void (*)(id, SEL, id))objc_msgSend)(target, open, weakView);
             }
         };
@@ -884,6 +1041,14 @@ void YTKACERouteSpeedMenuItem(id renderers, id actions, UIView *view, id respond
 }
 
 void YTKACEInstallSpeedHooks(void) {
+    YTKACEInstallInstanceHook(@"YTPlayerBlockImpl", @"getPlaybackRate:error:",
+                              (IMP)YTKACEBlockGetRate, &OriginalBlockGetRate);
+    YTKACEInstallInstanceHook(@"YTPlayerBlockImpl", @"setPlaybackRate:error:",
+                              (IMP)YTKACEBlockSetRate, &OriginalBlockSetRate);
+    YTKACEInstallInstanceHook(@"YTPlayerBlockImpl", @"getPlaybackRateModel:error:",
+                              (IMP)YTKACEBlockGetRateModel, &OriginalBlockGetRateModel);
+    YTKACEInstallInstanceHook(@"YTPlayerBlockImpl", @"setPlaybackRateModel:error:",
+                              (IMP)YTKACEBlockSetRateModel, &OriginalBlockSetRateModel);
     YTKACEInstallInstanceHook(@"YTVarispeedSwitchControllerImpl", @"init",
                               (IMP)YTKACEVarispeedInit, &OriginalVarispeedInit);
     YTKACEInstallHoldSpeedHooks();

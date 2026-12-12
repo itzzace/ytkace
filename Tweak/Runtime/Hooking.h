@@ -28,4 +28,8 @@ FOUNDATION_EXPORT NSUInteger YTKACEInstalledHookCount(void);
 
 FOUNDATION_EXPORT NSArray<NSString *> *YTKACEAppClassNames(void);
 
+// YouTube's own binary. Found from one of its classes because LiveContainer
+// loads it as a library, so the process's main executable is LiveContainer.
+FOUNDATION_EXPORT const struct mach_header * _Nullable YTKACEYouTubeBinary(void);
+
 NS_ASSUME_NONNULL_END

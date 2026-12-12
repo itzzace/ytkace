@@ -851,6 +851,8 @@
 "Auto-Scroll to Next Short" = "Автопрокручування до наступного Short";
 "Auto-Scroll Delay" = "Затримка автопрокручування";
 "Shorts Speed" = "Швидкість Shorts";
+"Above 2x may skip in HLS Streams mode." = "Понад 2x у режимі HLS Streams можливі пропуски.";
+"Show a speed button in the Shorts top bar." = "Показувати кнопку швидкості у верхній панелі Shorts.";
 "SCREEN TIME" = "ЧАС ПЕРЕД ЕКРАНОМ";
 "HIDE FROM SHORTS" = "ПРИХОВАТИ У SHORTS";
 "Top Bar" = "Верхня панель";

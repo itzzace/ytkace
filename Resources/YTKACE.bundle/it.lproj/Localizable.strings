@@ -878,6 +878,8 @@ Richiede il riavvio di YouTube.";
 "Auto-Scroll to Next Short" = "Passa automaticamente allo Short successivo";
 "Auto-Scroll Delay" = "Ritardo scorrimento automatico";
 "Shorts Speed" = "Velocità Shorts";
+"Above 2x may skip in HLS Streams mode." = "Oltre 2x può saltare in modalità HLS Streams.";
+"Show a speed button in the Shorts top bar." = "Mostra un pulsante velocità nella barra superiore degli Shorts.";
 "SCREEN TIME" = "TEMPO DI UTILIZZO";
 "HIDE FROM SHORTS" = "NASCONDI DAGLI SHORTS";
 "Top Bar" = "Barra superiore";

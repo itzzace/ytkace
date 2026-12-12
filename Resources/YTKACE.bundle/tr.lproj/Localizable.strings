@@ -878,6 +878,8 @@ Geçerli olması için YouTube'un yeniden başlatılması gerekir.";
 "Auto-Scroll to Next Short" = "Sonraki Short'a Otomatik Geç";
 "Auto-Scroll Delay" = "Otomatik kaydırma gecikmesi";
 "Shorts Speed" = "Shorts Hızı";
+"Above 2x may skip in HLS Streams mode." = "HLS Streams modunda 2x üzeri atlayabilir.";
+"Show a speed button in the Shorts top bar." = "Shorts üst çubuğunda hız düğmesi gösterir.";
 "SCREEN TIME" = "EKRAN SÜRESİ";
 "HIDE FROM SHORTS" = "SHORTS'TA GİZLE";
 "Top Bar" = "Üst Çubuk";

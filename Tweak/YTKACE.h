@@ -7,6 +7,7 @@
 
 NS_ASSUME_NONNULL_BEGIN
 
+BOOL YTKACEOpenShortsSpeedSheet(UIView *_Nullable source);
 void YTKACERouteSpeedMenuItem(id _Nullable renderers, id _Nullable actions, UIView *_Nullable view, id _Nullable responder);
 
 FOUNDATION_EXPORT NSString * const YTKACEVersion;

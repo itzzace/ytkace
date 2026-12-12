@@ -836,6 +836,8 @@
 "Auto-Scroll to Next Short" = "Rolar para o próximo Short";
 "Auto-Scroll Delay" = "Atraso da rolagem automática";
 "Shorts Speed" = "Velocidade dos Shorts";
+"Above 2x may skip in HLS Streams mode." = "Acima de 2x pode pular no modo HLS Streams.";
+"Show a speed button in the Shorts top bar." = "Mostra um botão de velocidade na barra superior dos Shorts.";
 "SCREEN TIME" = "TEMPO DE USO";
 "HIDE FROM SHORTS" = "OCULTAR NOS SHORTS";
 "Top Bar" = "Barra superior";
