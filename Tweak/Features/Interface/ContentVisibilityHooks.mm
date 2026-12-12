@@ -2601,23 +2601,6 @@ static NSArray *YTKACEMixFilteredFeedSections(NSArray *sections) {
     return kept;
 }
 
-// A section holding many results (search) with a Shorts shelf among them:
-// remove just the Shorts entries. Returns NO when the whole section should go.
-static BOOL YTKACEDropShortsEntries(id section) {
-    id contents = YTKACEFastChildSel(section, YTKACESelContentsArray);
-    if (![contents isKindOfClass:NSMutableArray.class] || [contents count] < 2) return NO;
-    NSMutableIndexSet *drop = [NSMutableIndexSet indexSet];
-    [(NSArray *)contents enumerateObjectsUsingBlock:^(id entry, NSUInteger index, __unused BOOL *stop) {
-        if (YTKACEFeedKindForSection(entry, YTKACEFeedKindShorts) & YTKACEFeedKindShorts) [drop addIndex:index];
-    }];
-    if (drop.count == [contents count]) return NO;
-    if (drop.count == 0) return YES;
-    [(NSMutableArray *)contents removeObjectsAtIndexes:drop];
-    YTKACEDebugLog(@"feed", @"removed %lu shorts of %lu in one section", (unsigned long)drop.count,
-                   (unsigned long)([contents count] + drop.count));
-    return YES;
-}
-
 static NSArray *YTKACEFilteredFeedSections(id receiver, NSArray *sections) {
     YTKACEFeedEnsureFlagObserver();
     NSArray *adFiltered = YTKACEMixFilteredFeedSections(
@@ -2676,10 +2659,24 @@ static NSArray *YTKACEFilteredFeedSections(id receiver, NSArray *sections) {
         if ((hideAIBlock || hideAIWarn) && YTKACESectionIsAIChannel(receiver, section, hideAIBlock, hideAIWarn)) {
             continue;
         }
-        if (hideShorts && (kind & YTKACEFeedKindShorts) && YTKACEDropShortsEntries(section)) {
-            // Search puts every result in one section; only its Shorts were removed.
-            [filtered addObject:section];
-            continue;
+        if (kind != 0) {
+            NSArray *contents = YTKACEFastContents(section);
+            NSUInteger contentCount = contents.count;
+            if (contentCount > 1) {
+                if (![contents isKindOfClass:NSMutableArray.class]) {
+                    [filtered addObject:section];
+                    continue;
+                }
+                NSMutableIndexSet *drop = [NSMutableIndexSet indexSet];
+                for (NSUInteger i = 0; i < contentCount; i++) {
+                    if (YTKACEFeedKindForSection(contents[i], wanted) != 0) [drop addIndex:i];
+                }
+                if (drop.count != contentCount) {
+                    [(NSMutableArray *)contents removeObjectsAtIndexes:drop];
+                    [filtered addObject:section];
+                }
+                continue;
+            }
         }
         if (hideShorts && (kind & YTKACEFeedKindShorts)) cut = @"shorts";
         else if (hideProducts && (kind & YTKACEFeedKindProducts)) cut = @"products";
