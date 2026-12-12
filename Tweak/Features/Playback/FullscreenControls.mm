@@ -9,6 +9,7 @@
 
 static NSString *const YTKACEAutoFullscreenKey = @"YTKACE.Preference.Player.AutoFullscreen";
 static NSString *const YTKACEExitFullscreenKey = @"YTKACE.Preference.Player.ExitFullscreenAtEnd";
+static NSString *const YTKACEPortraitFullscreenKey = @"YTKACE.Preference.Player.PortraitFullscreen";
 
 // Time to let the watch page finish opening or resizing before toggling fullscreen.
 static const NSTimeInterval YTKACEFullscreenSettleDelay = 0.6;
@@ -47,10 +48,12 @@ static UIInterfaceOrientationMask YTKACEConstrainFullscreenLandscape(UIInterface
 }
 
 // Keep YouTube's choice (vertical videos stay portrait) and only pick the
-// landscape side.
+// landscape side. Portrait Fullscreen lets any video stay upright: YouTube's
+// own swipe up then goes fullscreen without forcing a rotation.
 static UIInterfaceOrientationMask YTKACEAllowedFullscreenOrientations(id receiver, SEL selector) {
     UIInterfaceOrientationMask mask =
         ((UIInterfaceOrientationMask (*)(id, SEL))OriginalAllowedFullscreenOrientations)(receiver, selector);
+    if (YTKACEFeatureEnabled(YTKACEPortraitFullscreenKey)) mask |= UIInterfaceOrientationMaskAllButUpsideDown;
     return YTKACEConstrainFullscreenLandscape(mask);
 }
 

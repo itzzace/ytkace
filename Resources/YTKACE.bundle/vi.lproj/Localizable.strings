@@ -1102,6 +1102,8 @@ Cần khởi động lại YouTube để có hiệu lực.";
 "On the iPhone Duo, go fullscreen when it's opened." = "Trên iPhone Duo, chuyển sang toàn màn hình khi mở.";
 "Exit Fullscreen at End" = "Thoát toàn màn hình khi kết thúc";
 "Leave fullscreen when a video ends." = "Thoát toàn màn hình khi video kết thúc.";
+"Portrait Fullscreen" = "Toàn màn hình dọc";
+"Swipe up on the player to go fullscreen without rotating." = "Vuốt lên trên trình phát để xem toàn màn hình mà không cần xoay.";
 "Swipe to Seek" = "Vuốt để tua";
 "Swipe left or right on the video to rewind or fast-forward." = "Vuốt sang trái hoặc phải trên video để tua lại hoặc tua tới.";
 "Button Layout" = "Bố cục nút";

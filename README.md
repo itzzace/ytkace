@@ -129,7 +129,7 @@ Both pages carry the same options, and the YouTube Settings section has a search
 
 ## Privacy
 
-YTKACE has no activation service, analytics, telemetry or updater.
+YTKACE has no activation service, analytics or telemetry. Update Alerts, when on, checks GitHub once a day.
 
 ## Notes
 

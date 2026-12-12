@@ -1102,6 +1102,8 @@ Geçerli olması için YouTube'un yeniden başlatılması gerekir.";
 "On the iPhone Duo, go fullscreen when it's opened." = "iPhone Duo açıldığında tam ekrana geçer.";
 "Exit Fullscreen at End" = "Sonda tam ekrandan çık";
 "Leave fullscreen when a video ends." = "Video bittiğinde tam ekrandan çıkar.";
+"Portrait Fullscreen" = "Dikey Tam Ekran";
+"Swipe up on the player to go fullscreen without rotating." = "Döndürmeden tam ekran için oynatıcıda yukarı kaydırın.";
 "Swipe to Seek" = "Kaydırarak sar";
 "Swipe left or right on the video to rewind or fast-forward." = "Geri veya ileri sarmak için videoda sola ya da sağa kaydırın.";
 "Button Layout" = "Düğme düzeni";

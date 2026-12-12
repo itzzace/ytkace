@@ -1060,6 +1060,8 @@
 "On the iPhone Duo, go fullscreen when it's opened." = "No iPhone Duo, entra em tela cheia ao abrir.";
 "Exit Fullscreen at End" = "Sair da tela cheia no fim";
 "Leave fullscreen when a video ends." = "Sai da tela cheia quando um vídeo termina.";
+"Portrait Fullscreen" = "Tela cheia vertical";
+"Swipe up on the player to go fullscreen without rotating." = "Deslize para cima no player para entrar em tela cheia sem girar.";
 "Swipe to Seek" = "Deslizar para avançar";
 "Swipe left or right on the video to rewind or fast-forward." = "Deslize para a esquerda ou direita no vídeo para voltar ou avançar.";
 "Button Layout" = "Layout dos botões";

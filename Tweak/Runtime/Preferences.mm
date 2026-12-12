@@ -76,6 +76,7 @@ void YTKACERegisterDefaults(void) {
         @"YTKACE.Preference.Player.FullscreenOnUnfold": @NO,
         YTKACEFullscreenOrientationKey: @(YTKACEFullscreenOrientationNeither),
         @"YTKACE.Preference.Player.ExitFullscreenAtEnd": @NO,
+        @"YTKACE.Preference.Player.PortraitFullscreen": @NO,
         @"YTKACE.Preference.Player.NotchSafeVideo": @NO,
         @"YTKACE.Preference.Player.DuoAvoidCameraHole": @NO,
         @"YTKACE.Preference.Player.AmbientDisabled": @NO,

@@ -1587,6 +1587,7 @@ static NSArray *YTKACEFilterDeviceRows(NSArray *sections) {
     }
     if (UIDevice.currentDevice.userInterfaceIdiom != UIUserInterfaceIdiomPhone) {
         [hiddenKeys addObject:YTKACEFullscreenOrientationKey];
+        [hiddenKeys addObject:@"YTKACE.Preference.Player.PortraitFullscreen"];
         [hiddenKeys addObject:@"YTKACE.Preference.Player.NotchSafeVideo"];
     }
     if (hiddenKeys.count == 0) return sections;
@@ -1917,6 +1918,9 @@ static NSDictionary *YTKACEPlayerDefinition(void) {
             YTKACEToggleDetail(@"Fullscreen When Unfolded",
                                @"On the iPhone Duo, go fullscreen when it's opened.",
                                @"YTKACE.Preference.Player.FullscreenOnUnfold"),
+            YTKACEToggleDetail(@"Portrait Fullscreen",
+                               @"Swipe up on the player to go fullscreen without rotating.",
+                               @"YTKACE.Preference.Player.PortraitFullscreen"),
             YTKACEPickerDetail(@"Charging Port in Fullscreen",
                                @"Keep landscape fullscreen on one side.",
                                YTKACEFullscreenOrientationKey,
