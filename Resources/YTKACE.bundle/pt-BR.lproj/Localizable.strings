@@ -961,7 +961,9 @@
 "Debug: Off" = "Depuração: Não";
 "Debug logs on" = "Logs de depuração ativados";
 "Debug logs off" = "Logs de depuração desativados";
-"Default leaves YouTube's own tab bar as is." = "Padrão mantém a barra de abas do próprio YouTube.";
+"YTKACE Compact" = "YTKACE compacta";
+"YouTube Glass" = "Vidro do YouTube";
+"YTKACE is our own glass bar. YouTube Glass is YouTube's built-in one." = "YTKACE é a nossa própria barra de vidro. Vidro do YouTube é a integrada do YouTube.";
 "Report AI Channels" = "Denunciar canais de IA";
 "Adds Report AI Channel to the ⋯ menu of videos." = "Adiciona Denunciar canal de IA ao menu ⋯ dos vídeos.";
 "Report Name" = "Nome nas denúncias";
@@ -1265,3 +1267,6 @@
 "Start" = "Início";
 "Middle" = "Meio";
 "End" = "Fim";
+"Paused" = "Pausado";
+"Start From Beginning" = "Começar do início";
+"Play downloads from the start instead of where you left off." = "Reproduz downloads do início em vez de onde você parou.";

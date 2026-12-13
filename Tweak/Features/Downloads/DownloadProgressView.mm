@@ -18,7 +18,18 @@
 @property(nonatomic, assign) int64_t totalBytes;
 @property(nonatomic, assign) BOOL failed;
 @property(nonatomic, copy, nullable) NSString *detail;
+@property(nonatomic, assign) BOOL paused;
 @end
+
+// Only the transfer itself can pause; preparing, merging and converting can't.
+static BOOL YTKACEDownloadStagePausable(NSString *stage) {
+    return [stage isEqualToString:YTKACELocalized(@"Downloading audio")] ||
+        [stage isEqualToString:YTKACELocalized(@"Downloading video")];
+}
+
+static BOOL YTKACEDownloadItemPausable(YTKACEDownloadProgressItem *item) {
+    return item != nil && !item.failed && YTKACEDownloadStagePausable(item.stage);
+}
 
 NSNotificationName const YTKACEDownloadJobsDidChangeNotification = @"YTKACEDownloadJobsDidChangeNotification";
 
@@ -35,6 +46,7 @@ NSNotificationName const YTKACEDownloadJobsDidChangeNotification = @"YTKACEDownl
 @property(nonatomic, strong) UIProgressView *progressView;
 @property(nonatomic, strong) UIButton *cancelButton;
 @property(nonatomic, strong) UIButton *retryButton;
+@property(nonatomic, strong) UIButton *pauseButton;
 @property(nonatomic, strong) NSMutableDictionary<NSString *, YTKACEDownloadProgressItem *> *items;
 @property(nonatomic, strong) NSMutableArray<NSString *> *activeIdentifiers;
 @property(nonatomic, copy, nullable) NSString *visibleIdentifier;
@@ -59,6 +71,7 @@ NSNotificationName const YTKACEDownloadJobsDidChangeNotification = @"YTKACEDownl
     self.percentLabel.textColor = UIColor.labelColor;
     self.cancelButton.tintColor = UIColor.tertiaryLabelColor;
     self.retryButton.tintColor = UIColor.systemRedColor;
+    self.pauseButton.tintColor = UIColor.secondaryLabelColor;
     self.progressView.trackTintColor = oled
         ? [UIColor colorWithWhite:0.18 alpha:1.0]
         : UIColor.systemGray4Color;
@@ -150,6 +163,12 @@ NSNotificationName const YTKACEDownloadJobsDidChangeNotification = @"YTKACEDownl
     [self.retryButton addTarget:self action:@selector(retryTapped) forControlEvents:UIControlEventTouchUpInside];
     [self.card addSubview:self.retryButton];
 
+    self.pauseButton = [UIButton buttonWithType:UIButtonTypeSystem];
+    [self.pauseButton setImage:[UIImage systemImageNamed:@"pause.circle.fill"] forState:UIControlStateNormal];
+    self.pauseButton.hidden = YES;
+    [self.pauseButton addTarget:self action:@selector(pauseTapped) forControlEvents:UIControlEventTouchUpInside];
+    [self.card addSubview:self.pauseButton];
+
     self.progressView = [[UIProgressView alloc]
         initWithProgressViewStyle:UIProgressViewStyleDefault];
     self.progressView.progressTintColor = UIColor.systemBlueColor;
@@ -184,8 +203,9 @@ NSNotificationName const YTKACEDownloadJobsDidChangeNotification = @"YTKACEDownl
     self.thumbnailView.layer.cornerRadius = 7.0;
     self.cancelButton.frame = CGRectMake(width - 32.0, 19.0, 26.0, 26.0);
     self.retryButton.frame = CGRectMake(width - 60.0, 19.0, 26.0, 26.0);
+    self.pauseButton.frame = self.retryButton.frame;
     CGFloat textX = 103.0;
-    CGFloat rightEdge = self.retryButton.hidden ? width - 38.0 : width - 66.0;
+    CGFloat rightEdge = self.retryButton.hidden && self.pauseButton.hidden ? width - 38.0 : width - 66.0;
     self.percentLabel.frame = CGRectMake(rightEdge - 44.0, 9.0, 42.0, 18.0);
     CGFloat titleRight = self.percentLabel.hidden ? rightEdge : rightEdge - 48.0;
     self.titleLabel.frame = CGRectMake(textX, 9.0, MAX(40.0, titleRight - textX), 18.0);
@@ -302,6 +322,7 @@ NSNotificationName const YTKACEDownloadJobsDidChangeNotification = @"YTKACEDownl
     if (item.failed) bytes = @"";
     NSString *stageText = item.failed && item.detail.length != 0
         ? [NSString stringWithFormat:@"%@ · %@", item.stage, item.detail] : item.stage;
+    if (item.paused) stageText = YTKACELocalized(@"Paused");
     self.statusLabel.textColor = item.failed ? UIColor.systemRedColor : UIColor.secondaryLabelColor;
     NSString *detail = [bytes stringByReplacingOccurrencesOfString:@"  •  " withString:@""];
     NSString *summary = [count stringByReplacingOccurrencesOfString:@"  •  " withString:@""];
@@ -311,6 +332,9 @@ NSNotificationName const YTKACEDownloadJobsDidChangeNotification = @"YTKACEDownl
     [details insertObject:stageText atIndex:0];
     self.statusLabel.text = [details componentsJoinedByString:@" · "];
     self.retryButton.hidden = !item.failed || self.retryHandler == nil;
+    self.pauseButton.hidden = self.pauseHandler == nil || !YTKACEDownloadItemPausable(item);
+    [self.pauseButton setImage:[UIImage systemImageNamed:item.paused ? @"play.circle.fill" : @"pause.circle.fill"]
+                      forState:UIControlStateNormal];
     self.percentLabel.hidden = item.failed;
     [self layoutCard];
     double progress = isfinite(item.progress)
@@ -343,6 +367,7 @@ NSNotificationName const YTKACEDownloadJobsDidChangeNotification = @"YTKACEDownl
     } else if ([item.stage isEqualToString:YTKACELocalized(@"Complete")]) {
         self.progressView.progressTintColor = UIColor.systemGreenColor;
     }
+    if (item.paused) self.progressView.progressTintColor = UIColor.systemGrayColor;
     if (item.failed) self.progressView.progressTintColor = UIColor.systemRedColor;
 }
 
@@ -363,6 +388,8 @@ NSNotificationName const YTKACEDownloadJobsDidChangeNotification = @"YTKACEDownl
             @"downloadedBytes": @(item.downloadedBytes),
             @"totalBytes": @(item.totalBytes),
             @"failed": @(item.failed),
+            @"paused": @(item.paused),
+            @"pausable": @(self.pauseHandler != nil && YTKACEDownloadItemPausable(item)),
             @"detail": item.detail ?: @"",
             @"thumbnail": item.thumbnail ?: (id)NSNull.null
         }];
@@ -418,6 +445,18 @@ NSNotificationName const YTKACEDownloadJobsDidChangeNotification = @"YTKACEDownl
     if (item == nil || !item.failed || self.retryHandler == nil) return;
     [self removeItem:identifier];
     self.retryHandler(identifier);
+}
+
+- (void)togglePauseJob:(NSString *)identifier {
+    YTKACEDownloadProgressItem *item = self.items[identifier];
+    if (!YTKACEDownloadItemPausable(item) || self.pauseHandler == nil) return;
+    BOOL pause = !item.paused;
+    if (!self.pauseHandler(identifier, pause)) return;
+    item.paused = pause;
+    YTKACEDownloadLog(identifier, @"user %@", pause ? @"paused" : @"resumed");
+    [[UISelectionFeedbackGenerator new] selectionChanged];
+    if ([self.visibleIdentifier isEqualToString:identifier]) [self renderItem:item];
+    [self postChange];
 }
 
 - (void)loadThumbnailForItem:(YTKACEDownloadProgressItem *)item {
@@ -479,6 +518,8 @@ NSNotificationName const YTKACEDownloadJobsDidChangeNotification = @"YTKACEDownl
         if (item == nil) return;
         BOOL sameStage = [item.stage isEqualToString:stage];
         item.stage = stage;
+        // A new task (like the fallback downloader) starts running, so it's no longer paused.
+        if (item.paused && !YTKACEDownloadStagePausable(stage)) item.paused = NO;
         double nextProgress = isfinite(progress)
             ? MIN(MAX(progress, 0.0), 1.0) : 0.0;
         int64_t nextBytes = MAX(downloadedBytes, 0);
@@ -497,6 +538,7 @@ NSNotificationName const YTKACEDownloadJobsDidChangeNotification = @"YTKACEDownl
         YTKACEDownloadProgressItem *item = self.items[identifier];
         if (item == nil) return;
         BOOL cancelled = !success && [message isEqualToString:YTKACELocalized(@"Cancelled")];
+        item.paused = NO;
         item.stage = success ? YTKACELocalized(@"Complete")
             : (cancelled ? YTKACELocalized(@"Cancelled") : YTKACELocalized(@"Failed"));
         item.failed = !success && !cancelled;
@@ -529,7 +571,8 @@ NSNotificationName const YTKACEDownloadJobsDidChangeNotification = @"YTKACEDownl
        shouldReceiveTouch:(UITouch *)touch {
     (void)gestureRecognizer;
     return ![touch.view isDescendantOfView:self.cancelButton] &&
-        ![touch.view isDescendantOfView:self.retryButton];
+        ![touch.view isDescendantOfView:self.retryButton] &&
+        ![touch.view isDescendantOfView:self.pauseButton];
 }
 
 - (void)cycleTapped {
@@ -551,6 +594,11 @@ NSNotificationName const YTKACEDownloadJobsDidChangeNotification = @"YTKACEDownl
 - (void)retryTapped {
     NSString *identifier = self.visibleIdentifier;
     if (identifier.length != 0) [self retryJob:identifier];
+}
+
+- (void)pauseTapped {
+    NSString *identifier = self.visibleIdentifier;
+    if (identifier.length != 0) [self togglePauseJob:identifier];
 }
 
 @end

@@ -598,6 +598,8 @@ static NSData *YTKACESABRClientInfo(void) {
 @property(nonatomic, assign) NSInteger stallRecoveryCount;
 @property(nonatomic, assign) BOOL sequentialFallback;
 @property(nonatomic, assign) BOOL finished;
+@property(atomic, assign) BOOL paused;
+@property(atomic, assign) BOOL pendingSend;
 @property(nonatomic, strong) NSMutableData *activeResponseData;
 @property(nonatomic, strong, nullable) NSHTTPURLResponse *activeResponse;
 @property(nonatomic, assign) NSInteger activeRequestNumber;
@@ -988,7 +990,16 @@ NSUInteger YTKACEPurgeDownloadScratch(BOOL includeActive) {
 }
 
 - (void)sendRequest {
-    if (self.finished || self.requestBuildInFlight) return;
+    if (self.finished) return;
+    // Paused: park here at the request boundary and send it on resume.
+    @synchronized (self) {
+        if (self.paused) {
+            self.pendingSend = YES;
+            YTKACEDownloadLog(self.identifier, @"paused before request %ld", (long)self.requestNumber);
+            return;
+        }
+    }
+    if (self.requestBuildInFlight) return;
     if (self.requestNumber > 10000) {
         [self fail:[self error:@"The SABR stream did not finish." code:3]];
         return;
@@ -1834,6 +1845,26 @@ NSUInteger YTKACEPurgeDownloadScratch(BOOL includeActive) {
     dispatch_async(dispatch_get_main_queue(), ^{ self.completion(nil, nil, error); });
 }
 
+- (void)pause {
+    @synchronized (self) { self.paused = YES; }
+    YTKACEDownloadLog(self.identifier, @"pause requested audio=%lld video=%lld",
+        self.audio.downloadedBytes, self.video.downloadedBytes);
+}
+
+- (void)resume {
+    BOOL send = NO;
+    @synchronized (self) {
+        if (!self.paused) return;
+        self.paused = NO;
+        send = self.pendingSend;
+        self.pendingSend = NO;
+    }
+    YTKACEDownloadLog(self.identifier, @"resumed send=%d", send);
+    if (send) {
+        dispatch_async(dispatch_get_global_queue(QOS_CLASS_UTILITY, 0), ^{ [self sendRequest]; });
+    }
+}
+
 - (void)cancel {
     if (self.finished) return;
     NSError *error = [NSError errorWithDomain:NSURLErrorDomain
@@ -1847,12 +1878,22 @@ NSUInteger YTKACEPurgeDownloadScratch(BOOL includeActive) {
 
 @interface YTKACESABRTask ()
 @property(nonatomic, copy) dispatch_block_t cancelBlock;
+@property(nonatomic, copy) dispatch_block_t pauseBlock;
+@property(nonatomic, copy) dispatch_block_t resumeBlock;
 @end
 
 @implementation YTKACESABRTask
 
 - (void)cancel {
     if (self.cancelBlock != nil) self.cancelBlock();
+}
+
+- (void)pause {
+    if (self.pauseBlock != nil) self.pauseBlock();
+}
+
+- (void)resume {
+    if (self.resumeBlock != nil) self.resumeBlock();
 }
 
 @end
@@ -1882,6 +1923,8 @@ NSUInteger YTKACEPurgeDownloadScratch(BOOL includeActive) {
     session.completion = completion;
     __weak YTKACESABRSession *weakSession = session;
     task.cancelBlock = ^{ [weakSession cancel]; };
+    task.pauseBlock = ^{ [weakSession pause]; };
+    task.resumeBlock = ^{ [weakSession resume]; };
     objc_setAssociatedObject(session, @selector(start), session, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     YTKACESABRCompletion original = [completion copy];
     __weak YTKACESABRTask *weakTask = task;
@@ -1889,6 +1932,8 @@ NSUInteger YTKACEPurgeDownloadScratch(BOOL includeActive) {
         YTKACESABRSetStandaloneClient(identifier, nil, nil);
         original(videoURL, audioURL, error);
         weakTask.cancelBlock = nil;
+        weakTask.pauseBlock = nil;
+        weakTask.resumeBlock = nil;
         YTKACESABRSession *strongSession = weakSession;
         objc_setAssociatedObject(strongSession, @selector(start), nil,
             OBJC_ASSOCIATION_RETAIN_NONATOMIC);
