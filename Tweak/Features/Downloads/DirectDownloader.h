@@ -11,6 +11,9 @@ FOUNDATION_EXPORT BOOL YTKACETVDownloadsEnabled(void);
 
 @interface YTKACEDirectTask : NSObject
 - (void)cancel;
+// Drops the chunk in flight and waits; resume fetches that chunk again.
+- (void)pause;
+- (void)resume;
 @end
 
 @interface YTKACEDirectDownloader : NSObject

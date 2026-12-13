@@ -2305,9 +2305,10 @@ static NSDictionary *YTKACETopBarDefinition(void) {
 static NSDictionary *YTKACEGlassOptionsDefinition(void) {
     return YTKACEPageDefinition(@"glass", @"Liquid Glass", @[
         @[
-            YTKACEPickerDetail(@"Tab Bar", @"Default leaves YouTube's own tab bar as is.",
+            YTKACEPickerDetail(@"Tab Bar", @"YTKACE is our own glass bar. YouTube Glass is YouTube's built-in one.",
                                @"YTKACE.Preference.Tabs.GlassMode",
-                               @[@"Default", @"YTKACE", @"YouTube", @"Off"], @[@0, @1, @2, @3],
+                               @[@"Default", @"YTKACE", @"YTKACE Compact", @"YouTube Glass", @"Off"],
+                               @[@0, @1, @4, @2, @3],
                                YTKACETabBarOwnGlass() ? 1 : 0),
             YTKACEToggle(@"Top Bar Buttons", @"YTKACE.Preference.Glass.TopBar", @"", @""),
             YTKACEToggle(@"Menus and Sheets", @"YTKACE.Preference.Glass.Menus", @"", @""),
@@ -2532,6 +2533,9 @@ static NSDictionary *YTKACEDownloadsDefinition(void) {
                 @"Skip the language list and use the video's default audio.",
                 @"YTKACE.Preference.Downloads.DefaultAudio",
                 @[@"Ask", @"Default Track"], @[@0, @1], 0),
+            YTKACEToggleDetail(@"Start From Beginning",
+                               @"Play downloads from the start instead of where you left off.",
+                               @"YTKACE.Preference.Downloads.StartFromBeginning"),
             YTKACEToggleDetail(@"Include Subtitles",
                                @"Embed captions into downloaded videos.",
                                @"YTKACE.Preference.Downloads.Subtitles"),

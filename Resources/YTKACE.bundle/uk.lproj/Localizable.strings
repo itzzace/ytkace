@@ -979,7 +979,9 @@
 "Debug: Off" = "Налагодження: Вимк.";
 "Debug logs on" = "Журнали налагодження увімкнено";
 "Debug logs off" = "Журнали налагодження вимкнено";
-"Default leaves YouTube's own tab bar as is." = "За замовчуванням залишає рідний рядок вкладок YouTube.";
+"YTKACE Compact" = "YTKACE компактна";
+"YouTube Glass" = "Скло YouTube";
+"YTKACE is our own glass bar. YouTube Glass is YouTube's built-in one." = "YTKACE — наша власна скляна панель. Скло YouTube — вбудована панель YouTube.";
 "Report AI Channels" = "Поскаржитись на AI канали";
 "Adds Report AI Channel to the ⋯ menu of videos." = "Додає \"Поскаржитись на AI канал\" до меню ⋯ відео.";
 "Report Name" = "Ім'я для скарг";
@@ -1264,3 +1266,6 @@
 "Start" = "Початок";
 "Middle" = "Середина";
 "End" = "Кінець";
+"Paused" = "Призупинено";
+"Start From Beginning" = "Відтворювати з початку";
+"Play downloads from the start instead of where you left off." = "Відтворювати завантаження з початку, а не з місця зупинки.";
