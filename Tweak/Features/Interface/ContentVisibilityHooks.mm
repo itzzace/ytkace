@@ -3401,7 +3401,6 @@ static void YTKACESubsHeaderLayout(id receiver, SEL selector) {
 }
 
 // Voice search: the mic next to search in the top bar and in the search bar.
-static IMP OriginalRightButtonsLayout;
 static IMP OriginalSearchBarLayout;
 
 static BOOL YTKACEVoiceSearchHidden(void) {
@@ -3419,13 +3418,13 @@ static BOOL YTKACEIsVoiceButton(UIView *view) {
     return NO;
 }
 
-static void YTKACERightButtonsLayout(id receiver, SEL selector) {
-    if (YTKACEVoiceSearchHidden() && [receiver isKindOfClass:UIView.class]) {
-        for (UIView *button in ((UIView *)receiver).subviews) {
-            if (YTKACEIsVoiceButton(button)) button.hidden = YES;
-        }
+// Called from the top bar's own layout hook (SettingsEntry.mm): a second hook on the
+// same method is skipped by the installer, which had turned that one off.
+void YTKACEHideTopBarVoiceButton(UIView *buttons) {
+    if (!YTKACEVoiceSearchHidden() || ![buttons isKindOfClass:UIView.class]) return;
+    for (UIView *button in buttons.subviews) {
+        if (YTKACEIsVoiceButton(button)) button.hidden = YES;
     }
-    if (OriginalRightButtonsLayout != NULL) ((void (*)(id, SEL))OriginalRightButtonsLayout)(receiver, selector);
 }
 
 static IMP OriginalSearchViewLayout;
@@ -3439,6 +3438,10 @@ static void YTKACESearchViewLayout(id receiver, SEL selector) {
         UIView *mic = nil;
         for (UIView *child in row.subviews) {
             if (YTKACEIsVoiceButton(child)) mic = child;
+            // Newer versions wrap the mic and its round background in a small container.
+            for (UIView *inner in child.subviews) {
+                if (YTKACEIsVoiceButton(inner)) mic = child;
+            }
         }
         if (mic == nil) continue;
         mic.hidden = YES;
@@ -3818,8 +3821,6 @@ void YTKACEInstallContentVisibilityHooks(void) {
                               @"shouldHideSubHeader",
                               (IMP)YTKACEShouldHideSubheader,
                               &OriginalShouldHideSubheader);
-    YTKACEInstallInstanceHook(@"YTRightNavigationButtons", @"layoutSubviews",
-                              (IMP)YTKACERightButtonsLayout, &OriginalRightButtonsLayout);
     YTKACEInstallInstanceHook(@"YTSearchView", @"layoutSubviews",
                               (IMP)YTKACESearchViewLayout, &OriginalSearchViewLayout);
     YTKACEInstallInstanceHook(@"YTSearchBarView", @"layoutSubviews",

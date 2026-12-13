@@ -104,7 +104,10 @@ static void YTKACEPivotViewDidAppear(id receiver, SEL selector, BOOL animated) {
                              OBJC_ASSOCIATION_RETAIN_NONATOMIC);
 }
 
+void YTKACEHideTopBarVoiceButton(UIView *buttons);
+
 static void YTKACERightButtonsLayoutSubviews(UIView *receiver, SEL selector) {
+    YTKACEHideTopBarVoiceButton(receiver);
     if (OriginalRightButtonsLayoutSubviews != NULL) {
         ((void (*)(id, SEL))OriginalRightButtonsLayoutSubviews)(receiver, selector);
     }
@@ -122,6 +125,8 @@ static void YTKACERightButtonsLayoutSubviews(UIView *receiver, SEL selector) {
         }
     }
     if (stack == nil) {
+        // Newer versions put the buttons straight in this view; still hide buttons and add hold to search.
+        YTKACEApplyRightNavigationVisibility(receiver);
         YTKACEApplyTopNavigationGlass(receiver);
         return;
     }
