@@ -1321,3 +1321,8 @@ This requires a YouTube restart to take effect.";
 "Darker" = "Darker";
 "Softer" = "Softer";
 "Almost White" = "Almost White";
+"Still Frame Thumbnails" = "Still Frame Thumbnails";
+"Show a frame from the video instead of the thumbnail." = "Show a frame from the video instead of the thumbnail.";
+"Start" = "Start";
+"Middle" = "Middle";
+"End" = "End";

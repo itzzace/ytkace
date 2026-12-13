@@ -1304,3 +1304,8 @@ Geçerli olması için YouTube'un yeniden başlatılması gerekir.";
 "Darker" = "Daha Koyu";
 "Softer" = "Daha Yumuşak";
 "Almost White" = "Neredeyse Beyaz";
+"Still Frame Thumbnails" = "Kare küçük resimleri";
+"Show a frame from the video instead of the thumbnail." = "Küçük resim yerine videodan bir kare gösterir.";
+"Start" = "Başlangıç";
+"Middle" = "Orta";
+"End" = "Son";
