@@ -598,10 +598,15 @@ static void YTKACEApplyTabName(id item, NSString *token) {
     if (![replacement isKindOfClass:NSString.class] || replacement.length == 0) {
         return;
     }
-    id target = YTKACETabValue(item, @[
-        @"pivotBarItemRenderer",
-        @"pivotBarIconOnlyItemRenderer"
-    ]) ?: item;
+    // Only touch the renderer that's set. Reading an unset one makes an empty
+    // renderer, and setting its title replaces the real tab with a blank one.
+    id target = item;
+    if (YTKACEInteger(item, @"hasPivotBarItemRenderer") != 0) {
+        target = YTKACETabValue(item, @[@"pivotBarItemRenderer"]);
+    } else if (YTKACEInteger(item, @"hasPivotBarIconOnlyItemRenderer") != 0) {
+        return; // icon-only tabs have no title
+    }
+    if (target == nil) return;
     YTKACESetTabTitle(target, replacement);
 }
 

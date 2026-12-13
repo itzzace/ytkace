@@ -55,8 +55,18 @@ static UIImage *YTKACEIconImage(NSString *_Nullable key) {
 
 NSString *const YTKACEAppIconKey = @"YTKACE.AppIcon";
 
-NSString *YTKACECurrentAppIconTitle(void) {
+// Some installs change the icon fine but always report nil, so remember the pick too.
+static NSString *const YTKACEPickedIconKey = @"YTKACE.AppIconName";
+
+static NSString *YTKACECurrentIconKey(void) {
     NSString *current = UIApplication.sharedApplication.alternateIconName;
+    if (current.length) return current;
+    NSString *picked = [NSUserDefaults.standardUserDefaults stringForKey:YTKACEPickedIconKey];
+    return [YTKACEAlternateIconKeys() containsObject:picked] ? picked : @"";
+}
+
+NSString *YTKACECurrentAppIconTitle(void) {
+    NSString *current = YTKACECurrentIconKey();
     return current.length ? YTKACEAppIconName(current) : YTKACELocalized(@"Default");
 }
 
@@ -93,7 +103,7 @@ void YTKACEPresentAppIconMenu(UIViewController *presenter, void (^changed)(void)
     SEL makeAction = NSSelectorFromString(@"actionWithTitle:iconImage:style:handler:");
     id sheet = [actionClass respondsToSelector:makeAction] ? YTKACEMakeSheet(nil, nil) : nil;
     if (sheet == nil) return;
-    NSString *current = UIApplication.sharedApplication.alternateIconName ?: @"";
+    NSString *current = YTKACECurrentIconKey();
     NSArray<NSString *> *keys = [@[@""] arrayByAddingObjectsFromArray:YTKACEAlternateIconKeys()];
     NSMutableDictionary<NSString *, UIImage *> *images = [NSMutableDictionary dictionary];
     for (NSString *key in keys) {
@@ -101,10 +111,13 @@ void YTKACEPresentAppIconMenu(UIViewController *presenter, void (^changed)(void)
         images[title] = YTKACEIconRowImage(key, [key isEqualToString:current]);
         dispatch_block_t pick = ^{
             UIApplication *app = UIApplication.sharedApplication;
-            if ([(app.alternateIconName ?: @"") isEqualToString:key]) return;
+            if ([YTKACECurrentIconKey() isEqualToString:key]) return;
             [app setAlternateIconName:key.length ? key : nil completionHandler:^(NSError *error) {
                 YTKACEDownloadLog(@"icon", @"set %@ error=%@", key.length ? key : @"default",
                                   error.localizedDescription ?: @"none");
+                if (error == nil) {
+                    [NSUserDefaults.standardUserDefaults setObject:key forKey:YTKACEPickedIconKey];
+                }
                 if (changed != nil) dispatch_async(dispatch_get_main_queue(), changed);
             }];
         };
