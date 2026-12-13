@@ -511,27 +511,6 @@ static UIView *YTKACEFindProgressView(UIView *view, NSUInteger depth) {
     return nil;
 }
 
-void YTKACEStyleProgressLayer(CALayer *layer, CGFloat trackWidth) {
-    if (layer == nil) return;
-    if (YTKACEProgressStyle() == 0) return;
-    CGFloat width = CGRectGetWidth(layer.bounds);
-    CGFloat height = CGRectGetHeight(layer.bounds);
-    if (width < 1.0 || height < 1.0) return;
-    if (trackWidth < width) trackWidth = width;
-    if (YTKACEProgressStyle() == 2) {
-        UIImage *fill = YTKACEThumbBarImage(width, height, trackWidth);
-        layer.backgroundColor = YTKACEMainColor().CGColor;
-        if (fill.CGImage != NULL) {
-            layer.contents = (__bridge id)fill.CGImage;
-            layer.contentsScale = fill.scale;
-            layer.contentsGravity = kCAGravityResize;
-        }
-    } else {
-        layer.contents = nil;
-        layer.backgroundColor = YTKACEMainColor().CGColor;
-    }
-}
-
 void YTKACEApplyProgressStyleToBar(UIView *bar) {
     if (YTKACEProgressStyle() == 0 || ![bar isKindOfClass:UIView.class]) return;
     UIView *progress = YTKACEFindProgressView(bar, 0);
