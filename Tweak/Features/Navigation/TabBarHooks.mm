@@ -1049,7 +1049,24 @@ static UILabel *YTKACEFindNativeLabel(UIView *view) {
     return nil;
 }
 
+static const void *YTKACENativeTextColorAssociation = &YTKACENativeTextColorAssociation;
+
+// YouTube recolors its own tab labels when the bar changes style (the Shorts
+// tab turns it dark), so follow the hidden native label's color when it has one.
+static UIColor *YTKACENativeTabColor(UIView *view) {
+    UILabel *nativeLabel = YTKACEFindNativeLabel(view);
+    if (nativeLabel == nil) return nil;
+    UIColor *color = objc_getAssociatedObject(nativeLabel, YTKACENativeTextColorAssociation) ?:
+        nativeLabel.textColor;
+    CGFloat alpha = 0.0;
+    if (![color getWhite:NULL alpha:&alpha] &&
+        ![color getRed:NULL green:NULL blue:NULL alpha:&alpha]) return nil;
+    return alpha > 0.2 ? color : nil;
+}
+
 static UIColor *YTKACETabForegroundColor(UIView *view) {
+    UIColor *native = YTKACENativeTabColor(view);
+    if (native != nil) return native;
     for (UIView *current = view.superview; current != nil; current = current.superview) {
         UIColor *color = [current.backgroundColor
             resolvedColorWithTraitCollection:view.traitCollection];
@@ -1439,7 +1456,6 @@ static void YTKACEApplyExtraTabIcon(UIView *view) {
 
 static NSString *const YTKACETintModeKey = @"YTKACE.Preference.Tabs.SelectedTint";
 static NSString *const YTKACETintColorKey = @"YTKACE.Preference.Tabs.SelectedTintColor";
-static const void *YTKACENativeTextColorAssociation = &YTKACENativeTextColorAssociation;
 static const void *YTKACENativeIconAssociation = &YTKACENativeIconAssociation;
 static IMP OriginalPivotLabelSetTextColor;
 static NSInteger YTKACETintMode;
@@ -1474,6 +1490,8 @@ static void YTKACESetLabelColor(UILabel *label, UIColor *color) {
     }
 }
 
+static void YTKACEApplyTabTint(UIView *item);
+
 static void YTKACEPivotLabelSetTextColor(UILabel *receiver, SEL selector, UIColor *color) {
     if (YTKACETintMode != 0) {
         UIView *item = YTKACEPivotItemAncestor(receiver);
@@ -1486,6 +1504,18 @@ static void YTKACEPivotLabelSetTextColor(UILabel *receiver, SEL selector, UIColo
     if (OriginalPivotLabelSetTextColor != NULL) {
         ((void (*)(id, SEL, id))OriginalPivotLabelSetTextColor)(receiver, selector, color);
     }
+    if (receiver.tag == 0x59414347 || receiver.tag == YTKACEExtraLabelTag) return;
+    UIView *item = YTKACEPivotItemAncestor(receiver);
+    if (item == nil) return;
+    UIView *downloadIcon = [item viewWithTag:0x59414345];
+    UIView *extraIcon = [item viewWithTag:YTKACEExtraIconTag];
+    if (downloadIcon == nil && extraIcon == nil) return;
+    UIColor *tabColor = YTKACETabForegroundColor(item);
+    downloadIcon.tintColor = tabColor;
+    extraIcon.tintColor = tabColor;
+    ((UILabel *)[item viewWithTag:0x59414347]).textColor = tabColor;
+    ((UILabel *)[item viewWithTag:YTKACEExtraLabelTag]).textColor = tabColor;
+    if (YTKACETintMode != 0) YTKACEApplyTabTint(item);
 }
 
 static void YTKACECollectLabels(UIView *view, NSMutableArray<UILabel *> *labels) {
