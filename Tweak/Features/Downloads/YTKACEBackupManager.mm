@@ -103,7 +103,7 @@ static NSDictionary *YTKACEBackupSettings(void) {
     NSSet *named = [NSSet setWithArray:@[
         @"YTKACE.Preference.Playback.WiFiQuality", @"YTKACE.Preference.Playback.CellularQuality", @"YTKACE.Preference.SponsorBlock.Mode",
         @"YTKACE.Preference.SponsorBlock.Enabled", @"YTKACE.Preference.Downloads.ClearOnStartup",
-        @"YTKACE.Preference.SponsorBlock.AudioFeedback"
+        @"YTKACE.Preference.SponsorBlock.AudioFeedback", @"autoSkipShorts"
     ]];
     [domain enumerateKeysAndObjectsUsingBlock:^(NSString *key, id value, BOOL *stop) {
         (void)stop;

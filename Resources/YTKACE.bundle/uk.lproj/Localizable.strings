@@ -847,7 +847,6 @@
 "Home & Feed" = "Головна та стрічка";
 "Removes the Subscriptions, Music and Live tabs at the top of Home. Restart YouTube after changing." = "Видаляє вкладки Підписки, Музика та Наживо у верхній частині Головної. Перезапустіть YouTube після зміни.";
 "HOME" = "ГОЛОВНА";
-"Shorts Progress Bar" = "Рядок прогресу Shorts";
 "Auto-Scroll to Next Short" = "Автопрокручування до наступного Short";
 "Auto-Scroll Delay" = "Затримка автопрокручування";
 "Shorts Speed" = "Швидкість Shorts";
@@ -926,7 +925,6 @@
 "Stop Feed Previews" = "Зупинити попередній перегляд стрічки";
 "Don't play videos in the feed when you scroll or rest a finger on them." = "Не відтворювати відео у стрічці при прокручуванні або торканні.";
 "Hide the filter chips at the top of Home and Subscriptions." = "Приховує фільтри у верхній частині Головної та Підписок.";
-"Show a thin progress line at the bottom of Shorts." = "Показує тонку лінію прогресу знизу Shorts.";
 "Play Shorts Once" = "Відтворити Shorts один раз";
 "Pause at the end instead of replaying." = "Ставити на паузу в кінці замість повторення.";
 "Needs Download Button turned on in Downloads." = "Потрібна увімкнена кнопка завантаження в Завантаженнях.";

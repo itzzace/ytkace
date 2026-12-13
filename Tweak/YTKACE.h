@@ -89,7 +89,6 @@ BOOL YTKACEPlayerIsShorts(id player);
 NSInteger YTKACERealUserInterfaceIdiom(void);
 void YTKACEInstallProgressBarHooks(void);
 void YTKACEApplyProgressStyleToBar(UIView *bar);
-void YTKACEStyleProgressLayer(CALayer *layer, CGFloat trackWidth);
 UIImage *YTKACEProgressFillImage(CGFloat width, CGFloat height);
 UIColor *YTKACEProgressScrubberTint(void);
 void YTKACEInstallStreamingHooks(void);

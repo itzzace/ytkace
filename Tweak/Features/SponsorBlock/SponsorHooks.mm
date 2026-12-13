@@ -42,7 +42,6 @@ static void YTKACERefreshPlaybackTimePreferenceState(void) {
     YTKACESponsorTimeUpdatesEnabled =
         YTKACEFeatureEnabled(YTKACESponsorBlockKey);
     YTKACEPlaybackTimeNotificationsNeeded =
-        YTKACEFeatureEnabled(@"shortsProgress") ||
         YTKACEFeatureEnabled(@"autoSkipShorts") ||
         YTKACEFeatureEnabled(@"YTKACE.Preference.Shorts.LoopDisabled") ||
         YTKACEFeatureEnabled(@"YTKACE.Preference.Shorts.LimitEnabled") ||

@@ -832,7 +832,6 @@
 "Home & Feed" = "Início e feed";
 "Removes the Subscriptions, Music and Live tabs at the top of Home. Restart YouTube after changing." = "Remove as abas Inscrições, Música e Ao vivo no topo do Início. Reinicie o YouTube após alterar.";
 "HOME" = "INÍCIO";
-"Shorts Progress Bar" = "Barra de progresso dos Shorts";
 "Auto-Scroll to Next Short" = "Rolar para o próximo Short";
 "Auto-Scroll Delay" = "Atraso da rolagem automática";
 "Shorts Speed" = "Velocidade dos Shorts";
@@ -910,7 +909,6 @@
 "Stop Feed Previews" = "Parar prévias do feed";
 "Don't play videos in the feed when you scroll or rest a finger on them." = "Não reproduzir vídeos no feed ao rolar ou deixar o dedo sobre eles.";
 "Hide the filter chips at the top of Home and Subscriptions." = "Oculta os filtros no topo do Início e de Inscrições.";
-"Show a thin progress line at the bottom of Shorts." = "Mostra uma linha fina de progresso na parte de baixo dos Shorts.";
 "Play Shorts Once" = "Reproduzir Shorts uma vez";
 "Pause at the end instead of replaying." = "Pausa no final em vez de repetir.";
 "Needs Download Button turned on in Downloads." = "Requer o Botão de download ativado em Downloads.";

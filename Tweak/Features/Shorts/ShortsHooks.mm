@@ -13,8 +13,6 @@
 static NSHashTable<UIView *> *YTKACEReelViews;
 static NSMutableDictionary<NSString *, NSValue *> *YTKACEShortsOriginals;
 static NSMutableSet<NSString *> *YTKACEShortsInstalledHooks;
-static const void *YTKACEShortsTrackAssociation = &YTKACEShortsTrackAssociation;
-static const void *YTKACEShortsFillAssociation = &YTKACEShortsFillAssociation;
 static const void *YTKACEShortsSkipAssociation = &YTKACEShortsSkipAssociation;
 static const void *YTKACEShortsLastTimeAssociation = &YTKACEShortsLastTimeAssociation;
 static const void *YTKACEShortsDownloadAssociation = &YTKACEShortsDownloadAssociation;
@@ -28,8 +26,6 @@ static const void *YTKACEShortsRailTransformAssociation =
 static const void *YTKACEShortsInitialRefreshAssociation =
     &YTKACEShortsInitialRefreshAssociation;
 static NSInteger const YTKACEShortsDownloadTag = 0x59544B44;
-static double YTKACELastShortsTime;
-static double YTKACELastShortsDuration;
 static id YTKACELatestShortsPlayerResponse;
 
 static void YTKACEReelLayout(UIView *receiver, SEL selector);
@@ -741,30 +737,6 @@ static BOOL YTKACEAdvanceShort(id controller, id sender) {
     return NO;
 }
 
-static void YTKACEUpdateShortsProgress(void) {
-    BOOL enabled = YTKACEFeatureEnabled(@"shortsProgress");
-    CGFloat ratio = YTKACELastShortsDuration > 0.0
-        ? (CGFloat)MIN(1.0, MAX(0.0, YTKACELastShortsTime / YTKACELastShortsDuration))
-        : 0.0;
-    for (UIView *view in YTKACEReelViews.allObjects) {
-        CALayer *track = objc_getAssociatedObject(view, YTKACEShortsTrackAssociation);
-        CALayer *fill = objc_getAssociatedObject(view, YTKACEShortsFillAssociation);
-        track.hidden = !enabled;
-        fill.hidden = !enabled;
-        if (enabled) {
-            CGFloat height = 3.0;
-            track.frame = CGRectMake(0.0,
-                                     MAX(0.0, CGRectGetHeight(view.bounds) - height),
-                                     CGRectGetWidth(view.bounds),
-                                     height);
-            fill.frame = CGRectMake(0.0, 0.0,
-                                    CGRectGetWidth(track.bounds) * ratio,
-                                    height);
-            YTKACEStyleProgressLayer(fill, CGRectGetWidth(track.bounds));
-        }
-    }
-}
-
 @interface YTKACEShortsPinchTarget : NSObject <UIGestureRecognizerDelegate>
 @end
 
@@ -1039,23 +1011,6 @@ static void YTKACEPrepareNewShortsContainer(UIView *receiver) {
 static void YTKACEConfigureReelView(UIView *receiver, BOOL showDownload) {
     [YTKACEReelViews addObject:receiver];
     YTKACEPrepareNewShortsContainer(receiver);
-    CALayer *track = objc_getAssociatedObject(receiver, YTKACEShortsTrackAssociation);
-    CALayer *fill = objc_getAssociatedObject(receiver, YTKACEShortsFillAssociation);
-    if (track == nil) {
-        track = [CALayer layer];
-        track.backgroundColor = [UIColor colorWithWhite:0.45 alpha:0.55].CGColor;
-        track.zPosition = 10000.0;
-        fill = [CALayer layer];
-        fill.backgroundColor = UIColor.redColor.CGColor;
-        objc_setAssociatedObject(receiver, YTKACEShortsFillAssociation,
-                                 fill, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-        [track addSublayer:fill];
-        [receiver.layer addSublayer:track];
-        objc_setAssociatedObject(receiver, YTKACEShortsTrackAssociation,
-                                 track, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-        objc_setAssociatedObject(receiver, YTKACEShortsFillAssociation,
-                                 fill, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-    }
     if (showDownload) {
         YTKACEApplyShortsActionVisibility(receiver);
         YTKACECompactShortsRail(receiver);
@@ -1170,7 +1125,6 @@ static void YTKACEConfigureReelView(UIView *receiver, BOOL showDownload) {
             YTKACELatestShortsPlayerResponse = response;
         }
     }
-    YTKACEUpdateShortsProgress();
 }
 
 static void YTKACEReelLayout(UIView *receiver, SEL selector) {
@@ -1318,9 +1272,6 @@ static void YTKACEShortsTimeChanged(NSNotification *notification) {
         @"currentVideoDuration",
         @"totalMediaTime"
     ]);
-    YTKACELastShortsTime = time;
-    YTKACELastShortsDuration = duration;
-    YTKACEUpdateShortsProgress();
 
     if (YTKACEShortsLimitReached()) {
         return;
