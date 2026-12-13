@@ -10,6 +10,7 @@
 
 NSString * const YTKACEDeArrowThumbModeKey = @"YTKACE.Preference.DeArrow.ThumbnailMode";
 NSString * const YTKACEDeArrowTitlesKey = @"YTKACE.Preference.DeArrow.Titles";
+NSString * const YTKACEStillFramesKey = @"YTKACE.Preference.Thumbnails.StillFrame";
 
 static NSString * const YTKACEBrandingStoreKey = @"YTKACE.Preference.DeArrow.Branding";
 
@@ -44,6 +45,7 @@ static NSCache<NSString *, UIImage *> *YTKACEImageCache;
 
 static atomic_int YTKACEModeCache = -1;
 static atomic_int YTKACETitlesCache = -1;
+static atomic_int YTKACEStillFrameCache = -1;
 
 static void YTKACEPumpQueue(void);
 static void YTKACEApplyTitleToCell(id root, NSString *videoID);
@@ -72,6 +74,17 @@ static BOOL YTKACEReplacingThumbs(void) {
 
 static BOOL YTKACEAnyFeatureOn(void) {
     return YTKACEReplacingThumbs() || YTKACEReplacingTitles();
+}
+
+// 0 = off, 1-3 = YouTube's auto frames at 25%, 50% and 75% of the video.
+static NSInteger YTKACEStillFrame(void) {
+    int cached = atomic_load(&YTKACEStillFrameCache);
+    if (cached >= 0) return cached;
+    id stored = YTKACEPreferenceObject(YTKACEStillFramesKey);
+    NSInteger frame = [stored respondsToSelector:@selector(integerValue)]
+        ? MAX(0, MIN([stored integerValue], 3)) : 0;
+    atomic_store(&YTKACEStillFrameCache, (int)frame);
+    return frame;
 }
 
 static id YTKACESend(id object, SEL selector) {
@@ -519,9 +532,28 @@ static void YTKACENoteImage(id receiver, id URL) {
     if (root != nil) YTKACEApplyTitleToCell(root, videoID);
 }
 
+// Swap a video thumbnail URL for one of YouTube's auto-generated frames.
+// Live thumbnails are left alone since their frames aren't kept up to date.
+static id YTKACEStillFrameURL(id URL) {
+    NSInteger frame = YTKACEStillFrame();
+    if (frame == 0) return URL;
+    NSString *absolute = YTKACEURLString(URL);
+    if (absolute.length == 0 || [absolute rangeOfString:@"ytimg.com/vi"].location == NSNotFound) return URL;
+    if ([absolute rangeOfString:@"_live"].location != NSNotFound) return URL;
+    NSString *videoID = YTKACEVideoIDFromURL(absolute);
+    if (videoID.length == 0) return URL;
+    // Shorts thumbnails (oardefault) have vertical frames at oar1-3.
+    BOOL vertical = [absolute rangeOfString:@"/oar"].location != NSNotFound;
+    NSURL *still = [NSURL URLWithString:[NSString stringWithFormat:
+        @"https://i.ytimg.com/vi/%@/%@%ld.jpg", videoID, vertical ? @"oar" : @"hq", (long)frame]];
+    if (still == nil) return URL;
+    return [URL isKindOfClass:NSString.class] ? still.absoluteString : still;
+}
+
 static id YTKACEDownloadImage(id receiver, SEL selector, id URL, BOOL shouldRetry,
                               id callbackQueue, id progress, id completion) {
     if (YTKACEAnyFeatureOn()) YTKACENoteImage(receiver, URL);
+    URL = YTKACEStillFrameURL(URL);
     if (OriginalDownloadImage == NULL) return nil;
     return ((id (*)(id, SEL, id, BOOL, id, id, id))OriginalDownloadImage)(
         receiver, selector, URL, shouldRetry, callbackQueue, progress, completion);
@@ -530,6 +562,7 @@ static id YTKACEDownloadImage(id receiver, SEL selector, id URL, BOOL shouldRetr
 static void YTKACECachedImage(id receiver, SEL selector, id URL,
                               id callbackQueue, id completion) {
     if (YTKACEAnyFeatureOn()) YTKACENoteImage(receiver, URL);
+    URL = YTKACEStillFrameURL(URL);
     if (OriginalCachedImage == NULL) return;
     ((void (*)(id, SEL, id, id, id))OriginalCachedImage)(
         receiver, selector, URL, callbackQueue, completion);
@@ -579,5 +612,6 @@ void YTKACEInstallDeArrow(void) {
                 usingBlock:^(__unused NSNotification *note) {
         atomic_store(&YTKACEModeCache, -1);
         atomic_store(&YTKACETitlesCache, -1);
+        atomic_store(&YTKACEStillFrameCache, -1);
     }];
 }

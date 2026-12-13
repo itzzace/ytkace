@@ -1827,7 +1827,12 @@ static NSDictionary *YTKACESponsorBlockDefinition(void) {
                            @"Replace clickbait titles with community-written ones "
                             "from DeArrow. Videos without a submission keep their "
                             "original title.",
-                           YTKACEDeArrowTitlesKey)
+                           YTKACEDeArrowTitlesKey),
+        YTKACEPickerDetail(@"Still Frame Thumbnails",
+                           @"Show a frame from the video instead of the thumbnail.",
+                           YTKACEStillFramesKey,
+                           @[@"Off", @"Start", @"Middle", @"End"],
+                           @[@0, @1, @2, @3], 0)
     ]];
     [titles addObject:YTKACELocalized(@"DEARROW")];
 

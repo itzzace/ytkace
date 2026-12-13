@@ -1304,3 +1304,8 @@ YouTube doit être redémarré pour que cela prenne effet.";
 "Darker" = "Plus sombre";
 "Softer" = "Plus doux";
 "Almost White" = "Presque blanc";
+"Still Frame Thumbnails" = "Miniatures d'images fixes";
+"Show a frame from the video instead of the thumbnail." = "Affiche une image de la vidéo au lieu de la miniature.";
+"Start" = "Début";
+"Middle" = "Milieu";
+"End" = "Fin";

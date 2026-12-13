@@ -1304,3 +1304,8 @@ Cần khởi động lại YouTube để có hiệu lực.";
 "Darker" = "Tối hơn";
 "Softer" = "Dịu hơn";
 "Almost White" = "Gần như trắng";
+"Still Frame Thumbnails" = "Hình thu nhỏ từ khung hình";
+"Show a frame from the video instead of the thumbnail." = "Hiện một khung hình trong video thay cho hình thu nhỏ.";
+"Start" = "Đầu";
+"Middle" = "Giữa";
+"End" = "Cuối";

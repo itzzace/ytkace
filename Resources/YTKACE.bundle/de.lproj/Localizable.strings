@@ -1304,3 +1304,8 @@ Wird erst nach einem Neustart von YouTube wirksam.";
 "Darker" = "Dunkler";
 "Softer" = "Weicher";
 "Almost White" = "Fast weiß";
+"Still Frame Thumbnails" = "Standbild-Thumbnails";
+"Show a frame from the video instead of the thumbnail." = "Zeigt ein Bild aus dem Video statt des Thumbnails.";
+"Start" = "Anfang";
+"Middle" = "Mitte";
+"End" = "Ende";

@@ -1304,3 +1304,8 @@ Richiede il riavvio di YouTube.";
 "Darker" = "Più scuro";
 "Softer" = "Più tenue";
 "Almost White" = "Quasi bianco";
+"Still Frame Thumbnails" = "Miniature da fotogrammi";
+"Show a frame from the video instead of the thumbnail." = "Mostra un fotogramma del video al posto della miniatura.";
+"Start" = "Inizio";
+"Middle" = "Metà";
+"End" = "Fine";
