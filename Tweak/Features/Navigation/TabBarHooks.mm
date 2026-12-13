@@ -591,7 +591,10 @@ static void YTKACESetTabTitle(id target, NSString *text) {
 static void YTKACEApplyTabName(id item, NSString *token) {
     NSDictionary *names =
         [NSUserDefaults.standardUserDefaults dictionaryForKey:@"YTKACE.Preference.Tabs.Names"];
-    NSString *replacement = names[token] ?: names[YTKACECanonicalTabToken(token)];
+    NSString *canonical = YTKACECanonicalTabToken(token);
+    NSString *replacement = names[token] ?: names[canonical];
+    // The tab editor saves the You tab's name under "library" (#343).
+    if (replacement == nil && [canonical isEqualToString:@"you"]) replacement = names[@"library"];
     if (![replacement isKindOfClass:NSString.class] || replacement.length == 0) {
         return;
     }
