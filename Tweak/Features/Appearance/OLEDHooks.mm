@@ -7,7 +7,9 @@
 #import <objc/runtime.h>
 
 static NSMutableDictionary<NSString *, NSValue *> *YTKACEOLEDOriginals;
-static IMP OriginalQualitySheetDidAppear;
+static IMP OriginalActionSheetDidAppear;
+static IMP OriginalActionSheetWillAppear;
+static IMP OriginalActionSheetDidLayout;
 static IMP OriginalAppTraitChanged;
 static IMP OriginalAppStatusBarStyle;
 
@@ -116,9 +118,7 @@ static void YTKACEInstallColorHook(NSString *className,
                                    selectorName,
                                    (IMP)YTKACEOLEDColor,
                                    &original);
-    if (!installed || original == NULL) {
-        return;
-    }
+    if (!installed || original == NULL) return;
     NSString *key = [NSString stringWithFormat:@"%@|%@|%@",
                      classMethod ? @"+" : @"-",
                      className,
@@ -182,15 +182,53 @@ static void YTKACEBlackenQualitySurface(UIView *view) {
     }
 }
 
-static void YTKACEQualitySheetDidAppear(id receiver, SEL selector, BOOL animated) {
-    if (OriginalQualitySheetDidAppear != NULL) {
-        ((void (*)(id, SEL, BOOL))OriginalQualitySheetDidAppear)(
-            receiver, selector, animated);
+// The sheet's own dark gray surface: opaque, neutral and dark. Filled buttons (white in dark
+// mode), highlighted rows and thumbnails aren't, so they keep their colors.
+static BOOL YTKACEIsDarkGraySurface(UIColor *color, UITraitCollection *traits) {
+    if (color == nil) return NO;
+    color = [color resolvedColorWithTraitCollection:traits];
+    CGFloat red = 0.0, green = 0.0, blue = 0.0, alpha = 0.0, white = 0.0;
+    if ([color getRed:&red green:&green blue:&blue alpha:&alpha]) {
+        if (fabs(red - green) > 0.04 || fabs(green - blue) > 0.04) return NO;
+        white = (red + green + blue) / 3.0;
+    } else if (![color getWhite:&white alpha:&alpha]) {
+        return NO;
     }
-    if (![receiver isKindOfClass:UIViewController.class] ||
-        !YTKACEOLEDActive(((UIViewController *)receiver).traitCollection)) return;
-    if (YTKACELiquidGlassAvailable() && YTKACEFeatureEnabled(@"YTKACE.Preference.Glass.Menus")) return;
-    UIView *root = ((UIViewController *)receiver).view;
+    return alpha > 0.9 && white > 0.01 && white < 0.25;
+}
+
+static void YTKACEBlackenELMSurface(UIView *view,
+                                    CGFloat minimumWidth,
+                                    CGFloat minimumHeight) {
+    if ([NSStringFromClass(view.class) isEqualToString:@"_ASDisplayView"] &&
+        CGRectGetWidth(view.bounds) >= minimumWidth &&
+        CGRectGetHeight(view.bounds) >= minimumHeight &&
+        YTKACEIsDarkGraySurface(view.backgroundColor, view.traitCollection)) {
+        view.backgroundColor = UIColor.blackColor;
+        @try {
+            id node = [view valueForKey:@"asyncdisplaykit_node"];
+            [node setValue:UIColor.blackColor forKey:@"backgroundColor"];
+        } @catch (__unused NSException *exception) {
+        }
+    }
+    for (UIView *child in view.subviews) {
+        YTKACEBlackenELMSurface(child, minimumWidth, minimumHeight);
+    }
+}
+
+static void YTKACEStyleELM(UIViewController *controller) {
+    if (!YTKACEOLEDActive(controller.traitCollection)) return;
+    if (YTKACELiquidGlassAvailable() &&
+        YTKACEFeatureEnabled(@"YTKACE.Preference.Glass.Menus")) return;
+    UIView *root = controller.view;
+    YTKACEBlackenELMSurface(root, MIN(CGRectGetWidth(root.bounds) * 0.9, 280.0), 40.0);
+}
+
+static void YTKACEStyleLegacyQualitySurface(UIViewController *controller) {
+    if (!YTKACEOLEDActive(controller.traitCollection)) return;
+    if (YTKACELiquidGlassAvailable() &&
+        YTKACEFeatureEnabled(@"YTKACE.Preference.Glass.Menus")) return;
+    UIView *root = controller.view;
     dispatch_async(dispatch_get_main_queue(), ^{
         NSMutableArray<UILabel *> *labels = [NSMutableArray array];
         YTKACECollectQualityLabels(root, labels);
@@ -200,23 +238,36 @@ static void YTKACEQualitySheetDidAppear(id receiver, SEL selector, BOOL animated
         }
         if (qualityRows < 2) return;
         UIView *surface = YTKACECommonAncestor(labels, root);
-        if (surface == nil || surface == root) {
-            for (UIView *child in root.subviews) {
-                NSUInteger count = 0;
-                for (UILabel *label in labels) {
-                    if ([label isDescendantOfView:child]) count++;
-                }
-                if (count == labels.count) {
-                    surface = child;
-                    break;
-                }
-            }
-        }
-        if (surface != nil && surface != root) {
-            surface.backgroundColor = UIColor.blackColor;
-            YTKACEBlackenQualitySurface(surface);
-        }
+        if (surface == nil || surface == root) return;
+        surface.backgroundColor = UIColor.blackColor;
+        YTKACEBlackenQualitySurface(surface);
     });
+}
+
+static void YTKACEActionSheetWillAppear(id receiver, SEL selector, BOOL animated) {
+    if (OriginalActionSheetWillAppear != NULL) {
+        ((void (*)(id, SEL, BOOL))OriginalActionSheetWillAppear)(
+            receiver, selector, animated);
+    }
+    if (![receiver isKindOfClass:UIViewController.class]) return;
+    YTKACEStyleELM(receiver);
+}
+
+static void YTKACEActionSheetDidLayout(id receiver, SEL selector) {
+    if (OriginalActionSheetDidLayout != NULL) {
+        ((void (*)(id, SEL))OriginalActionSheetDidLayout)(receiver, selector);
+    }
+    if (![receiver isKindOfClass:UIViewController.class]) return;
+    YTKACEStyleELM(receiver);
+}
+
+static void YTKACEActionSheetDidAppear(id receiver, SEL selector, BOOL animated) {
+    if (OriginalActionSheetDidAppear != NULL) {
+        ((void (*)(id, SEL, BOOL))OriginalActionSheetDidAppear)(
+            receiver, selector, animated);
+    }
+    if (![receiver isKindOfClass:UIViewController.class]) return;
+    YTKACEStyleLegacyQualitySurface(receiver);
 }
 
 void YTKACEInstallOLEDHooks(void) {
@@ -252,9 +303,17 @@ void YTKACEInstallOLEDHooks(void) {
     }
 
     YTKACEInstallInstanceHook(@"YTActionSheetDialogViewController",
+                              @"viewWillAppear:",
+                              (IMP)YTKACEActionSheetWillAppear,
+                              &OriginalActionSheetWillAppear);
+    YTKACEInstallInstanceHook(@"YTActionSheetDialogViewController",
+                              @"viewDidLayoutSubviews",
+                              (IMP)YTKACEActionSheetDidLayout,
+                              &OriginalActionSheetDidLayout);
+    YTKACEInstallInstanceHook(@"YTActionSheetDialogViewController",
                               @"viewDidAppear:",
-                              (IMP)YTKACEQualitySheetDidAppear,
-                              &OriginalQualitySheetDidAppear);
+                              (IMP)YTKACEActionSheetDidAppear,
+                              &OriginalActionSheetDidAppear);
     YTKACEInstallInstanceHook(@"YTAppViewController",
                               @"traitCollectionDidChange:",
                               (IMP)YTKACEAppTraitChanged,
@@ -263,5 +322,4 @@ void YTKACEInstallOLEDHooks(void) {
                               @"preferredStatusBarStyle",
                               (IMP)YTKACEAppStatusBarStyle,
                               &OriginalAppStatusBarStyle);
-
 }
