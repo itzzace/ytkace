@@ -71,6 +71,7 @@ YTKACE_FILES = \
 	Tweak/Features/Streaming/TVClient.mm \
 	Tweak/Features/Streaming/HLSPlayback.mm \
 	Tweak/Features/Streaming/TVPlayback.mm \
+	Tweak/Features/Streaming/CastDiscovery.mm \
 	Tweak/Features/Interface/HomeTabs.mm \
 	Tweak/UI/ExtraDim.mm \
 	Tweak/Features/Playback/RemoteSkip.mm \
