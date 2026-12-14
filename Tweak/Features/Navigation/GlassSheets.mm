@@ -143,6 +143,8 @@ static UIView *YTKACESheetPanel(UIViewController *sheet) {
 // pinned to the top, and not draggable itself (the native sheet does that).
 
 static const void *YTKACESheetWidthAssociation = &YTKACESheetWidthAssociation;
+// YouTube's hidden sheet under one of our row sheets, once a row was picked from ours.
+static const void *YTKACEPickedSheetAssociation = &YTKACEPickedSheetAssociation;
 
 // YouTube's own sheet width (its content lays out narrower than iOS's sheet on iPad).
 static CGFloat YTKACEYouTubeSheetWidth(UIViewController *sheet) {
@@ -1927,6 +1929,7 @@ static void YTKACESetPopoverFrameAlpha(UIViewController *popover, CGFloat alpha)
     void (^handler)(UIAction *) = objc_getAssociatedObject(self.actions[index], YTKACEActionPickAssociation);
     UIAction *action = self.actions[index];
     UIViewController *youtube = self.youtubeSheet;
+    if (youtube != nil) objc_setAssociatedObject(youtube, YTKACEPickedSheetAssociation, @YES, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     [self dismissViewControllerAnimated:YES completion:^{
         NSUInteger presentsBefore = YTKACEPresentCount;
         if (handler != nil) handler(action);
@@ -2220,6 +2223,13 @@ static IMP OriginalDismissController;
 static void YTKACEDismissController(UIViewController *receiver, SEL selector, BOOL animated, id completion) {
     UIViewController *closing = receiver.presentedViewController ?: receiver;
     NSString *name = NSStringFromClass(closing.class);
+    // A picked row presses YouTube's row on its hidden sheet, and YouTube then closes that sheet
+    // animated before opening what the row leads to (Quality, Speed...). Nobody sees it, so skip
+    // the half-second animation; everything else closes as before.
+    if (animated && objc_getAssociatedObject(closing, YTKACEPickedSheetAssociation) != nil &&
+        closing.presentedViewController == nil && closing.view.alpha < 0.01) {
+        animated = NO;
+    }
     if ([name hasPrefix:@"YT"] || [name hasPrefix:@"_UIContextMenu"]) {
     }
     ((void (*)(id, SEL, BOOL, id))OriginalDismissController)(receiver, selector, animated, completion);
