@@ -690,6 +690,8 @@ Fängt Wiedergabefehler ab und stellt deine Sitzung automatisch wieder her.
 Wird erst nach einem Neustart von YouTube wirksam.";
 "%@ downloaded, but its video and audio could not be merged. Try another %@ format.\n%@" = "%@ geladen, aber Video und Audio konnten nicht zusammengeführt werden. Versuche ein anderes %@-Format.\n%@";
 "VLC" = "VLC";
+"Keep Tab Bar Visible" = "Tableiste sichtbar lassen";
+"Don't hide the tab bar while scrolling." = "Tableiste beim Scrollen nicht ausblenden.";
 "Shrink Tab Bar When Scrolling" = "Tableiste beim Scrollen verkleinern";
 "Sleep Timer Button" = "Sleep-Timer-Taste";
 "Sleep timer" = "Sleep-Timer";

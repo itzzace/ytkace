@@ -673,6 +673,8 @@ Intercepts playback failures and restores your session automatically.
 This requires a YouTube restart to take effect." = "✅ Przywracanie odtwarzania zostanie włączone przy następnym uruchomieniu.\n\n📍 Jak to działa:\nWykrywa błędy odtwarzania i automatycznie przywraca sesję.\n\n💡 Uwaga:\nWymaga ponownego uruchomienia YouTube.";
 "%@ downloaded, but its video and audio could not be merged. Try another %@ format.\n%@" = "Pobrano: %@, ale nie można połączyć obrazu z dźwiękiem. Spróbuj innego formatu %@.\n%@";
 "VLC" = "VLC";
+"Keep Tab Bar Visible" = "Zawsze pokazuj pasek kart";
+"Don't hide the tab bar while scrolling." = "Nie ukrywaj paska kart przy przewijaniu.";
 "Shrink Tab Bar When Scrolling" = "Zmniejszaj pasek kart przy przewijaniu";
 "Sleep Timer Button" = "Przycisk wyłącznika czasowego";
 "Sleep timer" = "Wyłącznik czasowy";

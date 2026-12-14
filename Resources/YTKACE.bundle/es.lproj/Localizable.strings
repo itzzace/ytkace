@@ -673,6 +673,8 @@ Intercepts playback failures and restores your session automatically.
 This requires a YouTube restart to take effect." = "✅ Los hooks de recuperación de la reproducción se instalarán la próxima vez que abras la app.\n\n📍 Qué hace:\nDetecta los fallos de reproducción y restaura tu sesión automáticamente.\n\n💡 Nota:\nTienes que reiniciar YouTube para que se aplique.";
 "%@ downloaded, but its video and audio could not be merged. Try another %@ format.\n%@" = "Se ha descargado %@, pero no se han podido combinar el vídeo y el audio. Prueba otro formato %@.\n%@";
 "VLC" = "VLC";
+"Keep Tab Bar Visible" = "Mantener barra de pestañas visible";
+"Don't hide the tab bar while scrolling." = "No ocultar la barra de pestañas al desplazarse.";
 "Shrink Tab Bar When Scrolling" = "Reducir barra de pestañas al desplazarse";
 "Sleep Timer Button" = "Botón del temporizador";
 "Sleep timer" = "Temporizador";

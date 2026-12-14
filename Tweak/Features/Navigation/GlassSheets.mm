@@ -2073,7 +2073,12 @@ static BOOL YTKACEPresentRowSheet(UIViewController *receiver, SEL selector, UIVi
         if (phoneLandscape) {
             // iPhone landscape: pin the sheet to the bottom edge at YouTube's width instead of going
             // full screen, so it stays short, swipes away and stretches like a normal sheet.
-            CGFloat width = youtubeWidth > 1.0 ? youtubeWidth : MIN(CGRectGetWidth(UIScreen.mainScreen.bounds), 540.0);
+            CGFloat screenWidth = CGRectGetWidth(UIScreen.mainScreen.bounds);
+            UIEdgeInsets safe = sheet.view.window.safeAreaInsets;
+            // Full-width YouTube sheets (the classic quality list) would run under the notch: use a
+            // column the width of YouTube's other landscape sheets (the gear menu).
+            CGFloat width = youtubeWidth > 1.0 && youtubeWidth < screenWidth * 0.9 ? youtubeWidth : 400.0;
+            width = MIN(width, screenWidth - 2.0 * MAX(safe.left, safe.right));
             if (@available(iOS 16.0, *)) {
                 native.prefersEdgeAttachedInCompactHeight = YES;
                 native.widthFollowsPreferredContentSizeWhenEdgeAttached = YES;

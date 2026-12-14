@@ -711,6 +711,8 @@ This requires a YouTube restart to take effect.";
 "VLC" = "VLC";
 
 /* Shorts download button position picker options */
+"Keep Tab Bar Visible" = "Keep Tab Bar Visible";
+"Don't hide the tab bar while scrolling." = "Don't hide the tab bar while scrolling.";
 "Shrink Tab Bar When Scrolling" = "Shrink Tab Bar When Scrolling";
 
 /* Sleep timer */

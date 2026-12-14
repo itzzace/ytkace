@@ -171,7 +171,47 @@ static void YTKACEOriginalDidSelectFormat(id receiver, SEL selector, id video, i
     YTKACEQualityDidSelectFormat(receiver, selector, video, format, OriginalOriginalDidSelectFormat);
 }
 
+// YouTube keeps its quality sheet in _actionSheetController and only clears it when a row is
+// picked. Closed any other way (Cancel, tapping outside, swiping down) it stays set, and
+// shouldDisplayActionSheet then says no forever: the quality menu never opens again.
+static IMP OriginalOriginalShowMenu;
+static IMP OriginalRedesignedShowMenu;
+
+static BOOL YTKACEAnySheetShowing(void) {
+    for (UIScene *scene in UIApplication.sharedApplication.connectedScenes) {
+        if (![scene isKindOfClass:UIWindowScene.class]) continue;
+        for (UIWindow *window in ((UIWindowScene *)scene).windows) {
+            for (UIViewController *top = window.rootViewController.presentedViewController; top != nil;
+                 top = top.presentedViewController) {
+                if (!top.isBeingDismissed && [NSStringFromClass(top.class) containsString:@"Sheet"]) return YES;
+            }
+        }
+    }
+    return NO;
+}
+
+static void YTKACEClearStaleQualitySheet(id receiver) {
+    Ivar ivar = class_getInstanceVariable(object_getClass(receiver), "_actionSheetController");
+    if (ivar == NULL || object_getIvar(receiver, ivar) == nil || YTKACEAnySheetShowing()) return;
+    object_setIvar(receiver, ivar, nil);
+    YTKACEDebugLog(@"quality", @"cleared a quality sheet that was already closed");
+}
+
+static void YTKACEOriginalShowMenu(id receiver, SEL selector, UIView *view) {
+    YTKACEClearStaleQualitySheet(receiver);
+    if (OriginalOriginalShowMenu != NULL) ((void (*)(id, SEL, id))OriginalOriginalShowMenu)(receiver, selector, view);
+}
+
+static void YTKACERedesignedShowMenu(id receiver, SEL selector, UIView *view) {
+    YTKACEClearStaleQualitySheet(receiver);
+    if (OriginalRedesignedShowMenu != NULL) ((void (*)(id, SEL, id))OriginalRedesignedShowMenu)(receiver, selector, view);
+}
+
 void YTKACEInstallQualityButtonHooks(void) {
+    YTKACEInstallInstanceHook(@"YTVideoQualitySwitchOriginalController", @"showMenuFromView:",
+                              (IMP)YTKACEOriginalShowMenu, &OriginalOriginalShowMenu);
+    YTKACEInstallInstanceHook(@"YTVideoQualitySwitchRedesignedController", @"showMenuFromView:",
+                              (IMP)YTKACERedesignedShowMenu, &OriginalRedesignedShowMenu);
     YTKACEQualityButtons = [NSHashTable weakObjectsHashTable];
     YTKACEInstallInstanceHook(@"YTVideoQualitySwitchRedesignedController", @"singleVideo:didSelectVideoFormat:",
                               (IMP)YTKACERedesignedDidSelectFormat, &OriginalRedesignedDidSelectFormat);

@@ -690,6 +690,8 @@ Oynatma hatalarını yakalar ve oturumunuzu otomatik olarak geri yükler.
 Geçerli olması için YouTube'un yeniden başlatılması gerekir.";
 "%@ downloaded, but its video and audio could not be merged. Try another %@ format.\n%@" = "%@ indirildi ancak video ve ses birleştirilemedi. Başka bir %@ biçimi deneyin.\n%@";
 "VLC" = "VLC";
+"Keep Tab Bar Visible" = "Sekme Çubuğunu Görünür Tut";
+"Don't hide the tab bar while scrolling." = "Kaydırırken sekme çubuğunu gizleme.";
 "Shrink Tab Bar When Scrolling" = "Kaydırırken Sekme Çubuğunu Küçült";
 "Sleep Timer Button" = "Uyku Zamanlayıcısı Düğmesi";
 "Sleep timer" = "Uyku zamanlayıcısı";
