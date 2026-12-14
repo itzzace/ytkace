@@ -304,6 +304,34 @@ static CGFloat YTKACENativeSheetHeight(UIViewController *sheet) {
     return height > 1.0 ? height : 300.0;
 }
 
+// iOS adds the home indicator's room below most native sheets, but not below very short ones
+// (a one-row sheet came out exactly as tall as asked). YouTube's sheet still keeps that room
+// clear inside (its sheetBounds drop the bottom offsets), so the row was cut off. Only when iOS
+// left no room, YouTube's sheet keeps none either.
+static const void *YTKACEAskedHeightAssociation = &YTKACEAskedHeightAssociation;
+static IMP OriginalViewPortBottomOffset;
+static IMP OriginalSheetBottomOffset;
+
+static BOOL YTKACESheetHasNoBottomRoom(UIView *container) {
+    UIResponder *responder = container;
+    while (responder != nil && ![responder isKindOfClass:UIViewController.class]) responder = responder.nextResponder;
+    UIViewController *sheet = (UIViewController *)responder;
+    if (sheet == nil || objc_getAssociatedObject(sheet, YTKACENativeSheetAssociation) == nil) return NO;
+    CGFloat asked = [objc_getAssociatedObject(sheet, YTKACEAskedHeightAssociation) doubleValue];
+    CGFloat shown = CGRectGetHeight(sheet.sheetPresentationController.presentedView.bounds);
+    return asked > 1.0 && shown > 1.0 && fabs(shown - asked) < 1.0;
+}
+
+static CGFloat YTKACEViewPortBottomOffset(UIView *receiver, SEL selector) {
+    if (YTKACESheetHasNoBottomRoom(receiver)) return 0.0;
+    return OriginalViewPortBottomOffset != NULL ? ((CGFloat (*)(id, SEL))OriginalViewPortBottomOffset)(receiver, selector) : 0.0;
+}
+
+static CGFloat YTKACESheetBottomOffset(UIView *receiver, SEL selector) {
+    if (YTKACESheetHasNoBottomRoom(receiver)) return 0.0;
+    return OriginalSheetBottomOffset != NULL ? ((CGFloat (*)(id, SEL))OriginalSheetBottomOffset)(receiver, selector) : 0.0;
+}
+
 static BOOL YTKACEMakeNativeSheet(UIViewController *sheet) {
     // iPhone landscape: iOS makes page sheets full height and they can't be swiped away; keep YouTube's.
     CGRect screen = UIScreen.mainScreen.bounds;
@@ -324,7 +352,9 @@ static BOOL YTKACEMakeNativeSheet(UIViewController *sheet) {
             customDetentWithIdentifier:@"ytkace.fit"
                               resolver:^CGFloat(id<UISheetPresentationControllerDetentResolutionContext> context) {
             UIViewController *strong = weakSheet;
-            return MIN(YTKACENativeSheetHeight(strong), context.maximumDetentValue);
+            CGFloat asked = MIN(YTKACENativeSheetHeight(strong), context.maximumDetentValue);
+            if (strong != nil) objc_setAssociatedObject(strong, YTKACEAskedHeightAssociation, @(asked), OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+            return asked;
         }];
         native.detents = @[fit];
 
@@ -2239,6 +2269,10 @@ __attribute__((constructor)) static void YTKACEInstallNativeMenus(void) {
     if (!YTKACELiquidGlassAvailable()) return;
     YTKACEInstallInstanceHook(@"UIViewController", @"presentViewController:animated:completion:",
                               (IMP)YTKACEPresentController, &OriginalPresentController);
+    YTKACEInstallInstanceHook(@"YTSheetContainerView", @"viewPortBottomOffset",
+                              (IMP)YTKACEViewPortBottomOffset, &OriginalViewPortBottomOffset);
+    YTKACEInstallInstanceHook(@"YTSheetContainerView", @"sheetBottomOffset",
+                              (IMP)YTKACESheetBottomOffset, &OriginalSheetBottomOffset);
     YTKACEInstallInstanceHook(@"UIWindow", @"sendEvent:", (IMP)YTKACESendEvent, &OriginalSendEvent);
     YTKACEInstallInstanceHook(@"UIViewController", @"dismissViewControllerAnimated:completion:",
                               (IMP)YTKACEDismissController, &OriginalDismissController);
