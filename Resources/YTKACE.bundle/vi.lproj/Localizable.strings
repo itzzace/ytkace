@@ -690,6 +690,8 @@ Phát hiện lỗi phát và tự động khôi phục phiên của bạn.
 Cần khởi động lại YouTube để có hiệu lực.";
 "%@ downloaded, but its video and audio could not be merged. Try another %@ format.\n%@" = "Đã tải xuống %@ nhưng không thể ghép video và âm thanh. Hãy thử định dạng %@ khác.\n%@";
 "VLC" = "VLC";
+"Keep Tab Bar Visible" = "Luôn hiện thanh tab";
+"Don't hide the tab bar while scrolling." = "Không ẩn thanh tab khi cuộn.";
 "Shrink Tab Bar When Scrolling" = "Thu nhỏ thanh tab khi cuộn";
 "Sleep Timer Button" = "Nút hẹn giờ ngủ";
 "Sleep timer" = "Hẹn giờ ngủ";

@@ -3870,14 +3870,14 @@ static IMP OriginalHidePivotBarOnScroll;
 static IMP OriginalUpdatePivotBarVisibility;
 
 static BOOL YTKACEHidePivotBarOnScroll(id receiver, SEL selector) {
-    if (YTKACEMinimizeEnabled) return NO;
+    if (YTKACEMinimizeEnabled || YTKACEFeatureEnabled(@"YTKACE.Preference.Tabs.KeepVisible")) return NO;
     return OriginalHidePivotBarOnScroll != NULL &&
         ((BOOL (*)(id, SEL))OriginalHidePivotBarOnScroll)(receiver, selector);
 }
 
 static void YTKACEUpdatePivotBarVisibility(id receiver, SEL selector, UIScrollView *scrollView,
                                            CGFloat offsetY, BOOL atBottom) {
-    if (YTKACEMinimizeEnabled) return;
+    if (YTKACEMinimizeEnabled || YTKACEFeatureEnabled(@"YTKACE.Preference.Tabs.KeepVisible")) return;
     if (OriginalUpdatePivotBarVisibility != NULL) {
         ((void (*)(id, SEL, id, CGFloat, BOOL))OriginalUpdatePivotBarVisibility)(
             receiver, selector, scrollView, offsetY, atBottom);
@@ -4599,19 +4599,20 @@ void YTKACEInstallTabBarHooks(void) {
                               @"pointInside:withEvent:",
                               (IMP)YTKACEPivotBarPointInside,
                               &OriginalPivotBarPointInside);
+    // Keep Tab Bar Visible works with any tab bar; the glass bar's Shrink uses it too.
+    YTKACEInstallInstanceHook(@"YTScrollableNavigationController",
+                              @"hidePivotBarOnScroll",
+                              (IMP)YTKACEHidePivotBarOnScroll,
+                              &OriginalHidePivotBarOnScroll);
+    YTKACEInstallInstanceHook(@"YTScrollableNavigationController",
+                              @"updatePivotBarVisibilityForScrollView:contentOffsetY:isAtBottom:",
+                              (IMP)YTKACEUpdatePivotBarVisibility,
+                              &OriginalUpdatePivotBarVisibility);
     if (YTKACETabBarOwnGlass() && YTKACELiquidGlassAvailable()) {
         YTKACEInstallInstanceHook(@"UIScrollView",
                                   @"setContentOffset:",
                                   (IMP)YTKACEScrollSetContentOffset,
                                   &OriginalScrollSetContentOffset);
-        YTKACEInstallInstanceHook(@"YTScrollableNavigationController",
-                                  @"hidePivotBarOnScroll",
-                                  (IMP)YTKACEHidePivotBarOnScroll,
-                                  &OriginalHidePivotBarOnScroll);
-        YTKACEInstallInstanceHook(@"YTScrollableNavigationController",
-                                  @"updatePivotBarVisibilityForScrollView:contentOffsetY:isAtBottom:",
-                                  (IMP)YTKACEUpdatePivotBarVisibility,
-                                  &OriginalUpdatePivotBarVisibility);
         YTKACEInstallInstanceHook(@"YTSearchResultsViewController",
                                   @"optOutOfFrostedPivotBar",
                                   (IMP)YTKACESearchOptOutFrostedPivot,

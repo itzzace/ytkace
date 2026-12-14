@@ -690,6 +690,8 @@ This requires a YouTube restart to take effect." = "✅ 再生の復帰機能は
 反映するには YouTube の再起動が必要です。";
 "%@ downloaded, but its video and audio could not be merged. Try another %@ format.\n%@" = "%@ はダウンロードできましたが、動画と音声を結合できませんでした。別の %@ 形式をお試しください。\n%@";
 "VLC" = "VLC";
+"Keep Tab Bar Visible" = "タブバーを常に表示";
+"Don't hide the tab bar while scrolling." = "スクロール中にタブバーを隠しません。";
 "Shrink Tab Bar When Scrolling" = "スクロール時にタブバーを縮小";
 "Sleep Timer Button" = "スリープタイマーボタン";
 "Sleep timer" = "スリープタイマー";

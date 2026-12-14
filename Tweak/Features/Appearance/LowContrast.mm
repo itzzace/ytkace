@@ -9,7 +9,8 @@
 // Low Contrast: in dark mode, YouTube's bright text and icons are toned down,
 // either dimmed toward gray or swapped for a color you pick. Covers the color
 // palette (top bar, menus, player, settings), the feed's text and its icons.
-// Pure white is left alone: that's text over thumbnails and video.
+// Pure white is left alone (text over thumbnails and video), except in Shorts:
+// the Shorts player and the Shorts shelf are nearly all white text and icons.
 
 static NSString * const YTKACELowContrastModeKey = @"YTKACE.Preference.Appearance.LowContrastMode";
 static NSString * const YTKACELowContrastLevelKey = @"YTKACE.Preference.Appearance.LowContrastLevel";
@@ -19,6 +20,9 @@ static NSMutableDictionary<NSString *, NSValue *> *YTKACELowContrastOriginals;
 static IMP OriginalTextNodeSetAttributedText;
 static IMP OriginalImageNodeSetTintColor;
 static IMP OriginalPivotBarMoveToWindow;
+static IMP OriginalTextNodeEnterVisible;
+static IMP OriginalImageNodeEnterVisible;
+static const void *YTKACEShortsNodeKey = &YTKACEShortsNodeKey;
 // Whether the app is in dark mode, kept up to date from the palette colors as
 // they resolve (on the main thread), for colors resolved without a trait.
 static BOOL YTKACELowContrastDark;
@@ -154,32 +158,79 @@ static UIColor *YTKACELowContrastColor(id receiver, SEL selector) {
 
 // YouTube's feed and most pages draw text with Texture text nodes, whose colors
 // come in the attributed string.
-static NSAttributedString *YTKACELowContrastText(NSAttributedString *text) {
+static NSAttributedString *YTKACELowContrastText(NSAttributedString *text, BOOL allowWhite) {
     if (text.length == 0 || YTKACELowContrastMode() == 0) return text;
     __block NSMutableAttributedString *copy = nil;
     [text enumerateAttribute:NSForegroundColorAttributeName inRange:NSMakeRange(0, text.length) options:0
                   usingBlock:^(UIColor *color, NSRange range, __unused BOOL *stop) {
         CGFloat red = 0.0, green = 0.0, blue = 0.0, alpha = 0.0;
         if (![color isKindOfClass:UIColor.class] || ![color getRed:&red green:&green blue:&blue alpha:&alpha] ||
-            !YTKACEIsSoftenable(red, green, blue, NO)) return;
+            !YTKACEIsSoftenable(red, green, blue, allowWhite)) return;
         if (copy == nil) copy = [text mutableCopy];
-        [copy addAttribute:NSForegroundColorAttributeName value:YTKACESoftenable(color, NO) range:range];
+        [copy addAttribute:NSForegroundColorAttributeName value:YTKACESoftenable(color, allowWhite) range:range];
     }];
     return copy ?: text;
 }
 
+static BOOL YTKACEIsShortsNode(id node) {
+    return [objc_getAssociatedObject(node, YTKACEShortsNodeKey) boolValue];
+}
+
+// Whether a node on screen sits in the Shorts player or a Shorts shelf item. Most of
+// Shorts' nodes are layer-backed, so walk up to the first node with a view, then up the views.
+static BOOL YTKACENodeInShorts(id node) {
+    SEL supernodeSelector = NSSelectorFromString(@"supernode");
+    SEL loadedSelector = NSSelectorFromString(@"isNodeLoaded");
+    SEL layerBackedSelector = NSSelectorFromString(@"isLayerBacked");
+    UIView *view = nil;
+    for (id current = node; current != nil && view == nil;
+         current = [current respondsToSelector:supernodeSelector] ? ((id (*)(id, SEL))objc_msgSend)(current, supernodeSelector) : nil) {
+        if ([current respondsToSelector:loadedSelector] && ((BOOL (*)(id, SEL))objc_msgSend)(current, loadedSelector) &&
+            [current respondsToSelector:layerBackedSelector] && !((BOOL (*)(id, SEL))objc_msgSend)(current, layerBackedSelector)) {
+            view = [current valueForKey:@"view"];
+        }
+    }
+    for (; view != nil; view = view.superview) {
+        NSString *name = NSStringFromClass(view.class);
+        if ([name hasPrefix:@"YTReel"] || [name hasPrefix:@"YTShorts"] ||
+            [view.accessibilityIdentifier hasPrefix:@"short-item"]) return YES;
+    }
+    return NO;
+}
+
 static void YTKACETextNodeSetAttributedText(id receiver, SEL selector, NSAttributedString *text) {
-    ((void (*)(id, SEL, id))OriginalTextNodeSetAttributedText)(receiver, selector, YTKACELowContrastText(text));
+    ((void (*)(id, SEL, id))OriginalTextNodeSetAttributedText)(receiver, selector,
+        YTKACELowContrastText(text, YTKACEIsShortsNode(receiver)));
+}
+
+// Text is usually set before the node is on screen, so Shorts is only known here.
+static void YTKACETextNodeEnterVisible(id receiver, SEL selector) {
+    ((void (*)(id, SEL))OriginalTextNodeEnterVisible)(receiver, selector);
+    if (YTKACELowContrastMode() == 0 || YTKACEIsShortsNode(receiver) || !YTKACENodeInShorts(receiver)) return;
+    objc_setAssociatedObject(receiver, YTKACEShortsNodeKey, @YES, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    SEL getter = NSSelectorFromString(@"attributedText");
+    NSAttributedString *text = [receiver respondsToSelector:getter] ? ((id (*)(id, SEL))objc_msgSend)(receiver, getter) : nil;
+    if (text.length != 0) YTKACETextNodeSetAttributedText(receiver, NSSelectorFromString(@"setAttributedText:"), text);
 }
 
 // The feed's icons (like, comment, save, more) are tinted image nodes.
 static void YTKACEImageNodeSetTintColor(id receiver, SEL selector, UIColor *color) {
     CGFloat red = 0.0, green = 0.0, blue = 0.0, alpha = 0.0;
     if (YTKACELowContrastMode() != 0 && [color isKindOfClass:UIColor.class] &&
-        [color getRed:&red green:&green blue:&blue alpha:&alpha] && YTKACEIsSoftenable(red, green, blue, NO)) {
-        color = YTKACESoftenable(color, NO);
+        [color getRed:&red green:&green blue:&blue alpha:&alpha] &&
+        YTKACEIsSoftenable(red, green, blue, YTKACEIsShortsNode(receiver))) {
+        color = YTKACESoftenable(color, YTKACEIsShortsNode(receiver));
     }
     ((void (*)(id, SEL, id))OriginalImageNodeSetTintColor)(receiver, selector, color);
+}
+
+static void YTKACEImageNodeEnterVisible(id receiver, SEL selector) {
+    ((void (*)(id, SEL))OriginalImageNodeEnterVisible)(receiver, selector);
+    if (YTKACELowContrastMode() == 0 || YTKACEIsShortsNode(receiver) || !YTKACENodeInShorts(receiver)) return;
+    objc_setAssociatedObject(receiver, YTKACEShortsNodeKey, @YES, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    SEL getter = NSSelectorFromString(@"tintColor");
+    UIColor *tint = [receiver respondsToSelector:getter] ? ((id (*)(id, SEL))objc_msgSend)(receiver, getter) : nil;
+    if (tint != nil) YTKACEImageNodeSetTintColor(receiver, NSSelectorFromString(@"setTintColor:"), tint);
 }
 
 void YTKACEInstallLowContrastHooks(void) {
@@ -193,6 +244,10 @@ void YTKACEInstallLowContrastHooks(void) {
                                   (IMP)YTKACETextNodeSetAttributedText, &OriginalTextNodeSetAttributedText);
         YTKACEInstallInstanceHook(@"ASImageNode", @"setTintColor:",
                                   (IMP)YTKACEImageNodeSetTintColor, &OriginalImageNodeSetTintColor);
+        YTKACEInstallInstanceHook(@"ASTextNode", @"didEnterVisibleState",
+                                  (IMP)YTKACETextNodeEnterVisible, &OriginalTextNodeEnterVisible);
+        YTKACEInstallInstanceHook(@"ASImageNode", @"didEnterVisibleState",
+                                  (IMP)YTKACEImageNodeEnterVisible, &OriginalImageNodeEnterVisible);
         void (^hook)(NSString *, NSString *, BOOL) = ^(NSString *className, NSString *name, BOOL classMethod) {
             IMP original = NULL;
             BOOL installed = classMethod

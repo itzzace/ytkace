@@ -668,6 +668,8 @@
 "✅ Playback recovery hooks will install on next launch.\n\n📍 What this does:\nIntercepts playback failures and restores your session automatically.\n\n💡 Note:\nThis requires a YouTube restart to take effect." = "✅ Хуки відновлення відтворення буде встановлено при наступному запуску.\n\n📍 Що це робить:\nПерехоплює збої відтворення та автоматично відновлює сесію.\n\n💡 Примітка:\nДля набуття чинності потрібен перезапуск YouTube.";
 "%@ downloaded, but its video and audio could not be merged. Try another %@ format.\n%@" = "%@ завантажено, але відео та аудіо неможливо об'єднати. Спробуйте інший формат %@.\n%@";
 "VLC" = "VLC";
+"Keep Tab Bar Visible" = "Не ховати рядок вкладок";
+"Don't hide the tab bar while scrolling." = "Рядок вкладок не ховається під час прокручування.";
 "Shrink Tab Bar When Scrolling" = "Зменшувати рядок вкладок під час прокручування";
 "Sleep Timer Button" = "Кнопка таймера сну";
 "Sleep timer" = "Таймер сну";

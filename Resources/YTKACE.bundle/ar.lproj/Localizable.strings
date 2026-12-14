@@ -690,6 +690,8 @@ This requires a YouTube restart to take effect." = "✅ سيتم تثبيت آل
 يلزم إعادة تشغيل YouTube ليسري ذلك.";
 "%@ downloaded, but its video and audio could not be merged. Try another %@ format.\n%@" = "تم تنزيل %@، لكن تعذّر دمج الفيديو والصوت. جرّب تنسيق %@ آخر.\n%@";
 "VLC" = "VLC";
+"Keep Tab Bar Visible" = "إبقاء شريط علامات التبويب ظاهرًا";
+"Don't hide the tab bar while scrolling." = "لا تُخفِ شريط علامات التبويب أثناء التمرير.";
 "Shrink Tab Bar When Scrolling" = "تصغير شريط علامات التبويب عند التمرير";
 "Sleep Timer Button" = "زر مؤقت النوم";
 "Sleep timer" = "مؤقت النوم";

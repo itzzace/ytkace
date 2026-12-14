@@ -690,6 +690,8 @@ Intercepte les échecs de lecture et rétablit automatiquement votre session.
 YouTube doit être redémarré pour que cela prenne effet.";
 "%@ downloaded, but its video and audio could not be merged. Try another %@ format.\n%@" = "%@ téléchargé, mais impossible de fusionner la vidéo et l’audio. Essayez un autre format %@.\n%@";
 "VLC" = "VLC";
+"Keep Tab Bar Visible" = "Garder la barre d’onglets visible";
+"Don't hide the tab bar while scrolling." = "Ne pas masquer la barre d’onglets au défilement.";
 "Shrink Tab Bar When Scrolling" = "Réduire la barre d’onglets au défilement";
 "Sleep Timer Button" = "Bouton Minuteur de mise en veille";
 "Sleep timer" = "Minuteur de mise en veille";

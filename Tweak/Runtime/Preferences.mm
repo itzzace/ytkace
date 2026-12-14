@@ -176,6 +176,7 @@ void YTKACERegisterDefaults(void) {
         @"YTKACE.Preference.Shorts.LimitCount": @20,
         @"YTKACE.Preference.Tabs.FrostedHidden": @NO,
         @"YTKACE.Preference.Tabs.GlassMinimize": @NO,
+        @"YTKACE.Preference.Tabs.KeepVisible": @NO,
         @"YTKACE.Preference.Tabs.SelectedTint": @0,
         @"YTKACE.Preference.Glass.Menus": @NO,
         @"YTKACE.Preference.Glass.Notices": @NO,

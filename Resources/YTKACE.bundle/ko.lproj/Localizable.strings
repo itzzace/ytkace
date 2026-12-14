@@ -690,6 +690,8 @@ This requires a YouTube restart to take effect." = "✅ 재생 복구 기능이 
 적용하려면 YouTube를 다시 시작해야 합니다.";
 "%@ downloaded, but its video and audio could not be merged. Try another %@ format.\n%@" = "%@ 다운로드는 완료되었지만 동영상과 오디오를 병합하지 못했습니다. 다른 %@ 형식을 시도해 보세요.\n%@";
 "VLC" = "VLC";
+"Keep Tab Bar Visible" = "탭 막대 항상 표시";
+"Don't hide the tab bar while scrolling." = "스크롤할 때 탭 막대를 숨기지 않습니다.";
 "Shrink Tab Bar When Scrolling" = "스크롤 시 탭 막대 축소";
 "Sleep Timer Button" = "취침 타이머 버튼";
 "Sleep timer" = "취침 타이머";

@@ -690,6 +690,8 @@ This requires a YouTube restart to take effect." = "✅ چاککەرەکانی �
 بۆ کارکردن پێویستە YouTube دووبارە بکرێتەوە.";
 "%@ downloaded, but its video and audio could not be merged. Try another %@ format.\n%@" = "%@ داگیرا، بەڵام ڤیدیۆ و دەنگەکەی تێکەڵ نەکران. فۆرماتێکی تری %@ تاقی بکەرەوە.\n%@";
 "VLC" = "VLC";
+"Keep Tab Bar Visible" = "شریتی تاب بە دیاری بهێڵەوە";
+"Don't hide the tab bar while scrolling." = "شریتی تاب لە کاتی سکڕۆڵدا مەشارەوە.";
 "Shrink Tab Bar When Scrolling" = "بچووککردنەوەی شریتی تاب لە کاتی سکڕۆڵ";
 "Sleep Timer Button" = "دوگمەی کاتژمێری خەو";
 "Sleep timer" = "کاتژمێری خەو";

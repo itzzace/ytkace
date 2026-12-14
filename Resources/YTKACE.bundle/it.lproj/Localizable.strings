@@ -690,6 +690,8 @@ Intercetta gli errori di riproduzione e ripristina automaticamente la sessione.
 Richiede il riavvio di YouTube.";
 "%@ downloaded, but its video and audio could not be merged. Try another %@ format.\n%@" = "%@ scaricato, ma non è stato possibile unire video e audio. Prova un altro formato %@.\n%@";
 "VLC" = "VLC";
+"Keep Tab Bar Visible" = "Mantieni visibile la barra schede";
+"Don't hide the tab bar while scrolling." = "Non nascondere la barra schede durante lo scorrimento.";
 "Shrink Tab Bar When Scrolling" = "Riduci barra schede durante lo scorrimento";
 "Sleep Timer Button" = "Pulsante timer di sospensione";
 "Sleep timer" = "Timer di sospensione";

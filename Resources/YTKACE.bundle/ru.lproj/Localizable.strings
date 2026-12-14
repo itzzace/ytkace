@@ -690,6 +690,8 @@ This requires a YouTube restart to take effect." = "✅ Восстановлен
 Чтобы изменения вступили в силу, перезапустите YouTube.";
 "%@ downloaded, but its video and audio could not be merged. Try another %@ format.\n%@" = "%@ загружено, но не удалось объединить видео и аудио. Попробуйте другой формат %@.\n%@";
 "VLC" = "VLC";
+"Keep Tab Bar Visible" = "Не скрывать панель вкладок";
+"Don't hide the tab bar while scrolling." = "Панель вкладок не прячется при прокрутке.";
 "Shrink Tab Bar When Scrolling" = "Сжимать панель вкладок при прокрутке";
 "Sleep Timer Button" = "Кнопка таймера сна";
 "Sleep timer" = "Таймер сна";
