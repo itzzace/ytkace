@@ -1272,3 +1272,9 @@
 "Paused" = "Pausado";
 "Start From Beginning" = "Começar do início";
 "Play downloads from the start instead of where you left off." = "Reproduz downloads do início em vez de onde você parou.";
+"Keep Previews Muted" = "Manter prévias sem som";
+"Volume buttons don't turn on sound for feed previews." = "Os botões de volume não ativam o som das prévias do feed.";
+"Remove Watched from Queue" = "Remover assistidos da fila";
+"Videos leave the queue once they finish." = "Os vídeos saem da fila quando terminam.";
+"Only Add Queued Videos" = "Adicionar só vídeos enfileirados";
+"Videos you open while a queue is going don't join it." = "Vídeos que você abre com uma fila ativa não entram nela.";

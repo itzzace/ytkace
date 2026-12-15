@@ -12,6 +12,8 @@
 #import <objc/runtime.h>
 
 static NSString *const YTKACEQueueKey = @"YTKACE.Preference.Playback.LocalQueue";
+static NSString *const YTKACEQueueRemoveWatchedKey = @"YTKACE.Preference.Playback.QueueRemoveWatched";
+static NSString *const YTKACEQueueExplicitOnlyKey = @"YTKACE.Preference.Playback.QueueExplicitOnly";
 
 static NSString *YTKACEQueueClip(id object, NSUInteger limit);
 static NSUInteger YTKACEQueueIndexOfVideo(NSString *videoID);
@@ -603,6 +605,22 @@ static void YTKACEQueueAdvance(NSString *finishing) {
         YTKACEQueueReplayCurrent();
         return;
     }
+    if (YTKACEFeatureEnabled(YTKACEQueueRemoveWatchedKey)) {
+        // The finished video leaves the queue; whatever followed it moves up.
+        YTKACEQueueRemoveAt(current);
+        YTKACEQueueSave();
+        YTKACEQueueRefreshPanel();
+        NSArray *left = [YTKACEQueue() copy];
+        YTKACEDebugLog(@"queue", @"removed watched %@, %lu left", finishing, (unsigned long)left.count);
+        NSString *videoID = current < left.count ? left[current][@"videoId"]
+            : (loop == 1 ? left.firstObject[@"videoId"] : nil);
+        if (videoID.length == 0) {
+            YTKACEQueueSetFinished(YES);
+            return;
+        }
+        YTKACEQueuePlay(videoID);
+        return;
+    }
     if (current + 1 >= queue.count) {
         if (loop != 1 || queue.count == 0) {
             YTKACEQueueSetFinished(YES);
@@ -880,6 +898,10 @@ static BOOL YTKACEQueueNoteStarted(NSString *videoID) {
         [queue removeAllObjects];
         YTKACEQueueSave();
         return YES;
+    }
+    if (YTKACEFeatureEnabled(YTKACEQueueExplicitOnlyKey)) {
+        YTKACEDebugLog(@"queue", @"%@ opened outside the queue, not added", videoID);
+        return NO;
     }
     NSMutableDictionary *entry = [NSMutableDictionary dictionary];
     entry[@"videoId"] = videoID;

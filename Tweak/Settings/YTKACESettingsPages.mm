@@ -1947,6 +1947,12 @@ static NSDictionary *YTKACEPlayerDefinition(void) {
             YTKACEToggleDetail(@"Local Queue",
                                @"Play next and play last without Premium.",
                                @"YTKACE.Preference.Playback.LocalQueue"),
+            YTKACEToggleDetail(@"Remove Watched from Queue",
+                               @"Videos leave the queue once they finish.",
+                               @"YTKACE.Preference.Playback.QueueRemoveWatched"),
+            YTKACEToggleDetail(@"Only Add Queued Videos",
+                               @"Videos you open while a queue is going don't join it.",
+                               @"YTKACE.Preference.Playback.QueueExplicitOnly"),
             YTKACEPickerDetail(@"Lock Screen Skip",
                 @"Replace next and previous on the lock screen and in Control Center with skip buttons.",
                 @"YTKACE.Preference.Playback.RemoteSkip",
@@ -2143,7 +2149,9 @@ static NSDictionary *YTKACEFeedDefinition(void) {
             YTKACEToggleDetail(@"Remove Filter Chips", @"Hide the filter chips at the top of Home and Subscriptions.",
                                @"YTKACE.Preference.Navigation.TopicsHidden"),
             YTKACEToggleDetail(@"Stop Feed Previews", @"Don't play videos in the feed when you scroll or rest a finger on them.",
-                               @"YTKACE.Preference.Feed.InlinePlaybackDisabled")
+                               @"YTKACE.Preference.Feed.InlinePlaybackDisabled"),
+            YTKACEToggleDetail(@"Keep Previews Muted", @"Volume buttons don't turn on sound for feed previews.",
+                               @"YTKACE.Preference.Feed.PreviewsStayMuted")
         ],
         @[
             YTKACEToggle(@"Remove Shorts Shelves", @"YTKACE.Preference.Shorts.FeedHidden", @"", @""),

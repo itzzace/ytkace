@@ -1271,3 +1271,9 @@
 "Paused" = "Призупинено";
 "Start From Beginning" = "Відтворювати з початку";
 "Play downloads from the start instead of where you left off." = "Відтворювати завантаження з початку, а не з місця зупинки.";
+"Keep Previews Muted" = "Залишати превʼю без звуку";
+"Volume buttons don't turn on sound for feed previews." = "Кнопки гучності не вмикають звук превʼю в стрічці.";
+"Remove Watched from Queue" = "Видаляти переглянуті з черги";
+"Videos leave the queue once they finish." = "Відео зникають із черги, коли закінчуються.";
+"Only Add Queued Videos" = "Додавати лише з черги";
+"Videos you open while a queue is going don't join it." = "Відео, відкриті під час черги, до неї не потрапляють.";
