@@ -1,6 +1,7 @@
 #import "../../YTKACE.h"
 #import "../../Runtime/Hooking.h"
 #import "../../Runtime/Preferences.h"
+#import "../../Runtime/Localization.h"
 #import "../Downloads/DownloadLog.h"
 #import "../Downloads/SABRDownloader.h"
 
@@ -77,7 +78,7 @@ static NSDictionary *YTKACEVisionContext(NSString *visitor) {
         @"osName": YTKACEVisionOSName,
         @"osVersion": YTKACEVisionOSVersion,
         @"userAgent": YTKACEVisionUserAgent,
-        @"hl": @"en",
+        @"hl": YTKACEYouTubeRequestLanguage(),
         @"gl": @"US"
     } mutableCopy];
     if (visitor.length != 0) client[@"visitorData"] = visitor;

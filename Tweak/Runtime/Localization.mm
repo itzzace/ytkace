@@ -94,3 +94,24 @@ NSString *YTKACELocalized(NSString *key) {
     NSString *value = YTKACEActiveStrings[key];
     return value.length != 0 ? value : key;
 }
+
+// The hl YouTube's own requests carry: the language its UI is shown in, in YouTube's codes.
+// YouTube picks a video's default audio track by it (original audio unless a dub is in it).
+NSString *YTKACEYouTubeRequestLanguage(void) {
+    NSString *code = NSBundle.mainBundle.preferredLocalizations.firstObject ?: NSLocale.preferredLanguages.firstObject;
+    code = [code stringByReplacingOccurrencesOfString:@"_" withString:@"-"];
+    if (code.length == 0) return @"en";
+    NSString *language = [code componentsSeparatedByString:@"-"].firstObject.lowercaseString;
+    NSString *rest = code.length > language.length ? [code substringFromIndex:language.length + 1] : @"";
+    if ([language isEqualToString:@"zh"]) {
+        if ([rest containsString:@"HK"]) return @"zh-HK";
+        return [rest containsString:@"Hant"] || [rest containsString:@"TW"] ? @"zh-TW" : @"zh-CN";
+    }
+    if ([language isEqualToString:@"pt"]) return [rest containsString:@"PT"] ? @"pt-PT" : @"pt";
+    if ([language isEqualToString:@"es"]) return rest.length == 0 || [rest containsString:@"ES"] ? @"es" : @"es-419";
+    if ([language isEqualToString:@"en"]) return [rest containsString:@"GB"] ? @"en-GB" : @"en";
+    if ([language isEqualToString:@"fr"]) return [rest containsString:@"CA"] ? @"fr-CA" : @"fr";
+    if ([language isEqualToString:@"he"]) return @"iw";
+    if ([language isEqualToString:@"nb"]) return @"no";
+    return language;
+}

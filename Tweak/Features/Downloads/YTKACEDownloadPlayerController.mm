@@ -2038,6 +2038,8 @@ static BOOL YTKACECanForceOrientation(void) {
         : [effectClass new];
     if (effect == nil) return;
     UIVisualEffectView *glass = [[UIVisualEffectView alloc] initWithEffect:effect];
+    // Dark in light mode too, like YouTube's player buttons, so the white icons read.
+    glass.overrideUserInterfaceStyle = UIUserInterfaceStyleDark;
     glass.userInteractionEnabled = NO;
     glass.clipsToBounds = YES;
     glass.layer.cornerRadius = side * 0.5;

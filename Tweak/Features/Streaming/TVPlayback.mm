@@ -2,6 +2,7 @@
 #import "../../Runtime/Hooking.h"
 #import "../../Runtime/Preferences.h"
 #import "../Downloads/DownloadLog.h"
+#import "../../Runtime/Localization.h"
 
 #import <Foundation/Foundation.h>
 #import <objc/message.h>
@@ -145,6 +146,24 @@ static void YTKACETVSwap(id data) {
     }
     if (!setStreaming || !setConfig) {
         YTKACEDownloadLog(@"tvplay", @"video=%@ swap incomplete streaming=%d config=%d", videoID, setStreaming, setConfig);
+    }
+    // Which audio tracks the TV response has, the one YouTube made default marked with *.
+    NSMutableOrderedSet<NSString *> *tracks = [NSMutableOrderedSet orderedSet];
+    @try {
+        for (id format in YTKACETVGet(tvStreaming, @"adaptiveFormatsArray") ?: @[]) {
+            id track = [format respondsToSelector:NSSelectorFromString(@"hasAudioTrack")] &&
+                ((BOOL (*)(id, SEL))objc_msgSend)(format, NSSelectorFromString(@"hasAudioTrack"))
+                ? [format valueForKey:@"audioTrack"] : nil;
+            if (track == nil) continue;
+            NSString *name = [track valueForKey:@"displayName"];
+            BOOL isDefault = [[track valueForKey:@"audioIsDefault"] boolValue];
+            [tracks addObject:[NSString stringWithFormat:@"%@%@", name ?: @"?", isDefault ? @"*" : @""]];
+        }
+    } @catch (__unused NSException *exception) {
+    }
+    if (tracks.count > 1) {
+        YTKACEDownloadLog(@"tvplay", @"video=%@ hl=%@ audio=%@", videoID, YTKACEYouTubeRequestLanguage(),
+                          [tracks.array componentsJoinedByString:@", "]);
     }
 }
 
