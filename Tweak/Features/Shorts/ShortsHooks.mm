@@ -916,8 +916,56 @@ static void YTKACEPlaceShortsSpeedButton(UIView *bar, NSArray<UIView *> *icons, 
     [bar bringSubviewToFront:button];
 }
 
+static NSString *const YTKACEShortsTopTitleKey = @"YTKACE.Preference.Shorts.TopTitleHidden";
+static NSString *const YTKACEShortsTopAskKey = @"YTKACE.Preference.Shorts.TopAskHidden";
+static NSString *const YTKACEShortsTopMuteKey = @"YTKACE.Preference.Shorts.TopMuteHidden";
+
+// Every piece of the Shorts top bar with its icon name and label, once per new layout.
+static void YTKACELogShortsTopBar(UIView *bar) {
+    YTKACEEnsureElementIconNames();
+    NSMutableArray<NSString *> *parts = [NSMutableArray array];
+    for (UIView *child in bar.subviews) {
+        NSMutableArray<NSString *> *names = [NSMutableArray array];
+        NSMutableArray *stack = [NSMutableArray arrayWithObject:child];
+        while (stack.count && names.count < 12) {
+            UIView *view = stack.lastObject;
+            [stack removeLastObject];
+            NSString *name = YTKACEElementIconName(view).lastPathComponent;
+            if (name.length) [names addObject:name];
+            if (view.accessibilityIdentifier.length) [names addObject:[@"id:" stringByAppendingString:view.accessibilityIdentifier]];
+            if (view.accessibilityLabel.length) [names addObject:[@"label:" stringByAppendingString:view.accessibilityLabel]];
+            if ([view respondsToSelector:@selector(elementRenderer)]) {
+                id renderer = ((id (*)(id, SEL))objc_msgSend)(view, @selector(elementRenderer));
+                NSData *data = [renderer respondsToSelector:@selector(data)]
+                    ? ((NSData *(*)(id, SEL))objc_msgSend)(renderer, @selector(data)) : nil;
+                // Readable runs of 6+ characters in the element's data.
+                NSMutableArray<NSString *> *runs = [NSMutableArray array];
+                const uint8_t *bytes = (const uint8_t *)data.bytes;
+                NSUInteger start = 0;
+                for (NSUInteger i = 0; i <= data.length && runs.count < 12; i++) {
+                    BOOL printable = i < data.length && bytes[i] >= 0x20 && bytes[i] < 0x7f;
+                    if (printable) continue;
+                    if (i - start >= 6) [runs addObject:[[NSString alloc] initWithBytes:bytes + start length:MIN(i - start, 40) encoding:NSASCIIStringEncoding] ?: @""];
+                    start = i + 1;
+                }
+                if (runs.count) [names addObject:[NSString stringWithFormat:@"data:{%@}", [runs componentsJoinedByString:@";"]]];
+            }
+            [stack addObjectsFromArray:view.subviews];
+        }
+        [parts addObject:[NSString stringWithFormat:@"%@ %.0f,%.0f %.0fx%.0f [%@]", NSStringFromClass(child.class),
+            child.frame.origin.x, child.frame.origin.y, child.bounds.size.width, child.bounds.size.height,
+            [names componentsJoinedByString:@" "]]];
+    }
+    static NSString *last;
+    NSString *line = [parts componentsJoinedByString:@" | "];
+    if ([line isEqualToString:last]) return;
+    last = line;
+    YTKACEDebugLog(@"shorts-top", @"%@", line);
+}
+
 extern "C" void YTKACEApplyShortsTopBarView(UIView *bar) {
     if (bar == nil) return;
+    YTKACELogShortsTopBar(bar);
     NSMutableArray<UIView *> *icons = [NSMutableArray array];
     for (UIView *child in bar.subviews) {
         if (child.tag == YTKACEShortsSpeedTag) continue;
@@ -935,13 +983,31 @@ extern "C" void YTKACEApplyShortsTopBarView(UIView *bar) {
         if ([key isEqualToString:@"YTKACE.Preference.Shorts.MoreHidden"]) more = keys.count;
         [keys addObject:key ?: @""];
     }
-    // Icons whose name wasn't caught go by place: search is just left of ⋯,
-    // messages further left.
+    // The "Shorts ▾" title: the wide piece at the far left with no id. It and Mute only show
+    // while a Short is paused, so it also tells the two states apart.
+    UIView *title = nil;
+    for (UIView *child in bar.subviews) {
+        if (child.tag == YTKACEShortsSpeedTag || child.accessibilityIdentifier.length != 0) continue;
+        if (CGRectGetWidth(child.bounds) > 48.0 && CGRectGetMinX(child.frame) < 40.0) title = child;
+    }
+    if (title != nil) YTKACESetShortsHidden(title, YTKACEFeatureEnabled(YTKACEShortsTopTitleKey));
+    // Icons whose name wasn't caught go by place. YouTube's order is Mute (paused only), Ask (✦),
+    // Messages, Search, ⋯: search is just left of ⋯ and messages left of that. Further left,
+    // paused: Mute then Ask; playing: only Ask.
     if (more != NSNotFound) {
+        NSMutableArray<NSNumber *> *further = [NSMutableArray array];
         for (NSUInteger i = 0; i < more; i++) {
             if ([keys[i] length] != 0) continue;
-            keys[i] = i + 1 == more ? @"YTKACE.Preference.Navigation.SearchHidden"
-                                    : @"YTKACE.Preference.Navigation.MessagesHidden";
+            NSUInteger fromMore = more - i;
+            if (fromMore == 1) keys[i] = @"YTKACE.Preference.Navigation.SearchHidden";
+            else if (fromMore == 2) keys[i] = @"YTKACE.Preference.Navigation.MessagesHidden";
+            else [further addObject:@(i)];
+        }
+        if (title != nil) {
+            if (further.count >= 1) keys[further[0].unsignedIntegerValue] = YTKACEShortsTopMuteKey;
+            if (further.count >= 2) keys[further[1].unsignedIntegerValue] = YTKACEShortsTopAskKey;
+        } else if (further.count >= 1) {
+            keys[further.lastObject.unsignedIntegerValue] = YTKACEShortsTopAskKey;
         }
     }
     NSMutableSet<UIView *> *removed = [NSMutableSet set];

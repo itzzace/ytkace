@@ -1398,3 +1398,14 @@ Geçerli olması için YouTube'un yeniden başlatılması gerekir.";
 "The channel membership button under videos and on Shorts." = "Videoların altındaki ve Shorts'taki kanal üyeliği düğmesi.";
 "Disable Hints" = "İpuçlarını kapat";
 "Stop YouTube's tips and tutorial pop-ups." = "YouTube'un ipuçlarını ve eğitim açılırlarını durdur.";
+
+"TOP BAR" = "ÜST ÇUBUK";
+"SIDE BUTTONS" = "YAN DÜĞMELER";
+"VIDEO INFO" = "VİDEO BİLGİLERİ";
+"WHEN PAUSED" = "DURAKLATILINCA";
+"Remove Shorts Title" = "Shorts başlığını kaldır";
+"The Shorts menu at the top left." = "Sol üstteki Shorts menüsü.";
+"Search and Messages are in Top Bar settings." = "Arama ve Mesajlar, Üst Çubuk ayarlarında.";
+"Remove Mute Button" = "Sessiz düğmesini kaldır";
+"The volume button that shows when you pause a Short." = "Bir Short'u duraklatınca çıkan ses düğmesi.";
+"The ✦ button in the top bar." = "Üst çubuktaki ✦ düğmesi.";

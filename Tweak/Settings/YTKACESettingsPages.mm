@@ -2313,9 +2313,6 @@ static NSDictionary *YTKACEShortsOptionsDefinition(void) {
             YTKACEToggleDetail(@"Play Shorts Once",
                                @"Pause at the end instead of replaying.",
                                @"YTKACE.Preference.Shorts.LoopDisabled"),
-            YTKACEToggleDetail(@"Speed Button",
-                               @"Show a speed button in the Shorts top bar.",
-                               @"YTKACE.Preference.Shorts.SpeedButton"),
             YTKACEPickerDetail(@"Shorts Speed",
                                @"Above 2x may skip in HLS Streams mode.",
                                @"YTKACE.Preference.Shorts.PlaybackRate",
@@ -2325,10 +2322,7 @@ static NSDictionary *YTKACEShortsOptionsDefinition(void) {
             YTKACEToggleDetail(@"Pinch to Fullscreen",
                                @"Pinch out in Shorts to hide the overlay and tab bar.",
                                @"YTKACE.Preference.Shorts.PinchFullscreen"),
-            YTKACEToggle(@"Disable PiP for Shorts", @"YTKACE.Preference.Shorts.PiPDisabled", @"", @""),
-            YTKACEPickerDetail(@"Download Button Position", @"Needs Download Button turned on in Downloads.",
-                         @"YTKACE.Preference.Shorts.DownloadPosition",
-                         @[@"Top Corner", @"Action Buttons"], @[@0, @1], 0)
+            YTKACEToggle(@"Disable PiP for Shorts", @"YTKACE.Preference.Shorts.PiPDisabled", @"", @"")
         ],
         @[
             YTKACEToggleDetail(@"Limit Shorts",
@@ -2338,18 +2332,20 @@ static NSDictionary *YTKACEShortsOptionsDefinition(void) {
                                5.0, 200.0, 5.0, 20.0)
         ],
         @[
-            YTKACEToggleDetail(@"Remove Live Shorts",
-                               @"Hide live broadcasts from the Shorts feed.",
-                               @"YTKACE.Preference.Shorts.LiveHidden"),
-            YTKACEToggleDetail(@"Remove Posts from Shorts",
-                               @"Hide community posts shown in the Shorts feed.",
-                               @"YTKACE.Preference.Shorts.PostsHidden"),
-            YTKACEToggleDetail(@"Remove Pause Suggestions", @"Hide the videos shown when you pause a Short.",
-                               @"YTKACE.Preference.Shorts.PauseCardHidden"),
-            YTKACEToggle(@"Remove Sticker Ads", @"YTKACE.Preference.Shorts.StickerAdsHidden", @"", @""),
-            YTKACEToggleDetail(@"Remove Suggestion Pill",
-                               @"Hide the suggestion pill above a Short's title.",
-                               @"YTKACE.Preference.Shorts.SuggestionPillHidden"),
+            YTKACEToggleDetail(@"Remove Top Bar", @"Search and Messages are in Top Bar settings.",
+                               @"YTKACE.Preference.Shorts.TopBarHidden"),
+            YTKACEToggleDetail(@"Remove Shorts Title", @"The Shorts menu at the top left.",
+                               @"YTKACE.Preference.Shorts.TopTitleHidden"),
+            YTKACEToggleDetail(@"Remove Ask Button", @"The ✦ button in the top bar.",
+                               @"YTKACE.Preference.Shorts.TopAskHidden"),
+            YTKACEToggleDetail(@"Remove Mute Button", @"The volume button that shows when you pause a Short.",
+                               @"YTKACE.Preference.Shorts.TopMuteHidden"),
+            YTKACEToggle(@"Remove More Button", @"YTKACE.Preference.Shorts.MoreHidden", @"", @""),
+            YTKACEToggleDetail(@"Speed Button",
+                               @"Show a speed button in the Shorts top bar.",
+                               @"YTKACE.Preference.Shorts.SpeedButton")
+        ],
+        @[
             YTKACEToggle(@"Remove Like", @"YTKACE.Preference.Shorts.LikeHidden", @"", @""),
             YTKACEToggle(@"Remove Comments", @"YTKACE.Preference.Shorts.CommentsHidden", @"", @""),
             YTKACEToggle(@"Remove Share", @"YTKACE.Preference.Shorts.ShareHidden", @"", @""),
@@ -2357,21 +2353,42 @@ static NSDictionary *YTKACEShortsOptionsDefinition(void) {
             YTKACEToggle(@"Remove Remix", @"YTKACE.Preference.Shorts.RemixHidden", @"", @""),
             YTKACEToggle(@"Remove Sound Button", @"YTKACE.Preference.Shorts.SoundHidden", @"", @""),
             YTKACEToggle(@"Remove Ask", @"YTKACE.Preference.Shorts.AskHidden", @"", @""),
-            YTKACEToggleDetail(@"Remove Lens", @"Hide the Lens button that shows when you pause a Short.",
-                               @"YTKACE.Preference.Shorts.LensHidden"),
-            YTKACEToggle(@"Remove Top Bar", @"YTKACE.Preference.Shorts.TopBarHidden", @"", @""),
-            YTKACEToggleDetail(@"Remove Comment Box", @"The \"Add a comment\" box some Shorts show.",
-                               @"YTKACE.Preference.Shorts.CommentBoxHidden"),
-            YTKACEToggle(@"Remove More Button", @"YTKACE.Preference.Shorts.MoreHidden", @"", @""),
+            YTKACEPickerDetail(@"Download Button Position", @"Needs Download Button turned on in Downloads.",
+                         @"YTKACE.Preference.Shorts.DownloadPosition",
+                         @[@"Top Corner", @"Action Buttons"], @[@0, @1], 0)
+        ],
+        @[
             YTKACEToggleDetail(@"Remove Channel", @"The channel picture and name.",
                                @"YTKACE.Preference.Shorts.ChannelHidden"),
             YTKACEToggle(@"Remove Subscribe Button", @"YTKACE.Preference.Shorts.SubscribeHidden", @"", @""),
             YTKACEToggle(@"Remove Title", @"YTKACE.Preference.Shorts.TitleHidden", @"", @""),
             YTKACEToggleDetail(@"Remove Links", @"The video and music links under the title.",
                                @"YTKACE.Preference.Shorts.LinksHidden"),
+            YTKACEToggleDetail(@"Remove Suggestion Pill",
+                               @"Hide the suggestion pill above a Short's title.",
+                               @"YTKACE.Preference.Shorts.SuggestionPillHidden"),
+            YTKACEToggleDetail(@"Remove Comment Box", @"The \"Add a comment\" box some Shorts show.",
+                               @"YTKACE.Preference.Shorts.CommentBoxHidden"),
             YTKACEToggle(@"Remove Progress Bar", @"YTKACE.Preference.Shorts.ProgressHidden", @"", @"")
+        ],
+        @[
+            YTKACEToggleDetail(@"Remove Pause Suggestions", @"Hide the videos shown when you pause a Short.",
+                               @"YTKACE.Preference.Shorts.PauseCardHidden"),
+            YTKACEToggleDetail(@"Remove Lens", @"Hide the Lens button that shows when you pause a Short.",
+                               @"YTKACE.Preference.Shorts.LensHidden")
+        ],
+        @[
+            YTKACEToggleDetail(@"Remove Live Shorts",
+                               @"Hide live broadcasts from the Shorts feed.",
+                               @"YTKACE.Preference.Shorts.LiveHidden"),
+            YTKACEToggleDetail(@"Remove Posts from Shorts",
+                               @"Hide community posts shown in the Shorts feed.",
+                               @"YTKACE.Preference.Shorts.PostsHidden"),
+            YTKACEToggle(@"Remove Sticker Ads", @"YTKACE.Preference.Shorts.StickerAdsHidden", @"", @"")
         ]
-    ], @[YTKACELocalized(@"PLAYBACK"), YTKACELocalized(@"SCREEN TIME"), YTKACELocalized(@"HIDE FROM SHORTS")]);
+    ], @[YTKACELocalized(@"PLAYBACK"), YTKACELocalized(@"SCREEN TIME"), YTKACELocalized(@"TOP BAR"),
+          YTKACELocalized(@"SIDE BUTTONS"), YTKACELocalized(@"VIDEO INFO"), YTKACELocalized(@"WHEN PAUSED"),
+          YTKACELocalized(@"FEED")]);
 }
 
 static NSDictionary *YTKACETopBarDefinition(void) {

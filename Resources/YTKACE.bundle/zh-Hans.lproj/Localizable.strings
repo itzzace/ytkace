@@ -1398,3 +1398,14 @@ This requires a YouTube restart to take effect." = "✅ 播放恢复钩子将在
 "The channel membership button under videos and on Shorts." = "视频下方和 Shorts 中的频道会员按钮。";
 "Disable Hints" = "关闭提示";
 "Stop YouTube's tips and tutorial pop-ups." = "停止 YouTube 的提示和教程弹窗。";
+
+"TOP BAR" = "顶部栏";
+"SIDE BUTTONS" = "侧边按钮";
+"VIDEO INFO" = "视频信息";
+"WHEN PAUSED" = "暂停时";
+"Remove Shorts Title" = "移除 Shorts 标题";
+"The Shorts menu at the top left." = "左上角的 Shorts 菜单。";
+"Search and Messages are in Top Bar settings." = "搜索和消息在顶部栏设置里。";
+"Remove Mute Button" = "移除静音按钮";
+"The volume button that shows when you pause a Short." = "暂停 Short 时出现的音量按钮。";
+"The ✦ button in the top bar." = "顶部栏中的 ✦ 按钮。";
