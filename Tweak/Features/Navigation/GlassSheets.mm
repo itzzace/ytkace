@@ -1344,9 +1344,15 @@ static NSArray<UIAction *> *YTKACEMenuActionsForRows(UIViewController *sheet, NS
         if (dividerBefore > 0.0) objc_setAssociatedObject(item, YTKACEActionDividerAssociation, @(dividerBefore), OBJC_ASSOCIATION_RETAIN_NONATOMIC);
         dividerBefore = 0.0;
         // A grayed-out row (Stable volume when it can't be used): keep YouTube's dimming.
+        // A title's strength is how far it stands from the background: white in dark mode,
+        // black in light mode, so a normal light-mode title isn't taken for a dimmed one.
         CGFloat titleWhite = 1.0, titleAlpha = 1.0;
-        if (titleColor != nil && [titleColor getWhite:&titleWhite alpha:&titleAlpha] && titleWhite * titleAlpha < 0.7) {
-            objc_setAssociatedObject(item, YTKACEActionDimAssociation, @(MAX(0.3, titleWhite * titleAlpha)), OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        if (titleColor != nil && [titleColor getWhite:&titleWhite alpha:&titleAlpha]) {
+            BOOL light = row.traitCollection.userInterfaceStyle == UIUserInterfaceStyleLight;
+            CGFloat strength = (light ? 1.0 - titleWhite : titleWhite) * titleAlpha;
+            if (strength < 0.7) {
+                objc_setAssociatedObject(item, YTKACEActionDimAssociation, @(MAX(0.3, strength)), OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+            }
         }
         if (iconX >= 0.0) objc_setAssociatedObject(item, YTKACEActionIconXAssociation, @(iconX), OBJC_ASSOCIATION_RETAIN_NONATOMIC);
         if (titleX >= 0.0) objc_setAssociatedObject(item, YTKACEActionTitleXAssociation, @(titleX), OBJC_ASSOCIATION_RETAIN_NONATOMIC);

@@ -1,5 +1,6 @@
 #import "../../YTKACE.h"
 #import "../../Runtime/Preferences.h"
+#import "../../Runtime/Localization.h"
 #import "../Downloads/DownloadLog.h"
 #import <objc/runtime.h>
 
@@ -39,7 +40,7 @@ static NSDictionary *YTKACETVContext(NSString *visitor) {
         @"clientName": YTKACETVName, @"clientVersion": YTKACETVVersion,
         @"platform": YTKACETVPlatform, @"deviceMake": YTKACETVDeviceMake,
         @"deviceModel": YTKACETVDeviceModel, @"osName": YTKACETVOSName, @"osVersion": @"",
-        @"hl": @"en-GB", @"gl": @"GB", @"utcOffsetMinutes": @0} mutableCopy];
+        @"hl": YTKACEYouTubeRequestLanguage(), @"gl": @"GB", @"utcOffsetMinutes": @0} mutableCopy];
     if (visitor.length != 0) client[@"visitorData"] = visitor;
     return @{@"client": client, @"request": @{@"useSsl": @YES},
              @"user": @{@"lockedSafetyMode": @NO}};

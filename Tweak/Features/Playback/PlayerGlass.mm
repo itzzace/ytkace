@@ -174,6 +174,8 @@ static void YTKACEWrapOwner(UIView *owner) {
         UIVisualEffect *effect = YTKACEPlayerGlassEffect(YES);
         if (effect == nil) return;
         wrap = [[YTKACEPlayerWrapGlass alloc] initWithEffect:effect];
+        // YouTube's player buttons stay dark in light mode too; light glass would wash out the white icons.
+        wrap.overrideUserInterfaceStyle = UIUserInterfaceStyleDark;
         wrap.userInteractionEnabled = YES;
         wrap.clipsToBounds = NO;
         wrap.layer.cornerCurve = kCACornerCurveContinuous;
@@ -240,6 +242,8 @@ static void YTKACEWrapInside(UIView *owner) {
         UIVisualEffect *effect = YTKACEPlayerGlassEffect(YES);
         if (effect == nil) return;
         wrap = [[UIVisualEffectView alloc] initWithEffect:effect];
+        // YouTube's player buttons stay dark in light mode too; light glass would wash out the white icons.
+        wrap.overrideUserInterfaceStyle = UIUserInterfaceStyleDark;
         wrap.userInteractionEnabled = YES;
         wrap.clipsToBounds = NO;
         wrap.layer.cornerCurve = kCACornerCurveContinuous;
@@ -480,6 +484,8 @@ static void YTKACEWrapPill(UIView *owner) {
         UIVisualEffect *effect = YTKACEPlayerGlassEffect(YES);
         if (effect == nil) return;
         wrap = [[UIVisualEffectView alloc] initWithEffect:effect];
+        // YouTube's player buttons stay dark in light mode too; light glass would wash out the white icons.
+        wrap.overrideUserInterfaceStyle = UIUserInterfaceStyleDark;
         wrap.userInteractionEnabled = YES;
         wrap.clipsToBounds = NO;
         wrap.layer.cornerCurve = kCACornerCurveContinuous;
@@ -556,6 +562,8 @@ static void YTKACEApplyFrostedGlass(UIView *receiver) {
         UIVisualEffect *effect = YTKACEPlayerGlassEffect(NO);
         if (effect == nil) return;
         glass = [[UIVisualEffectView alloc] initWithEffect:effect];
+        // YouTube's player buttons stay dark in light mode too; light glass would wash out the white icons.
+        glass.overrideUserInterfaceStyle = UIUserInterfaceStyleDark;
         glass.userInteractionEnabled = NO;
         glass.layer.cornerCurve = kCACornerCurveContinuous;
         glass.clipsToBounds = YES;
