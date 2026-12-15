@@ -1334,3 +1334,5 @@ This requires a YouTube restart to take effect." = "✅ سيتم تثبيت آل
 "Locked" = "مقفلة";
 "All flags go back to YouTube's values after a restart." = "تعود كل العلامات إلى قيم YouTube بعد إعادة التشغيل.";
 "YTKACE uses this flag, so it can't be changed here." = "يستخدم YTKACE هذه العلامة، لذا لا يمكن تغييرها هنا.";
+"Ads" = "الإعلانات";
+"Glass & Tabs" = "الزجاج وعلامات التبويب";

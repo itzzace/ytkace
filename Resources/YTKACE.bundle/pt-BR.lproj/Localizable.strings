@@ -1292,3 +1292,5 @@
 "Locked" = "Bloqueada";
 "All flags go back to YouTube's values after a restart." = "Todas as flags voltam aos valores do YouTube depois de reiniciar.";
 "YTKACE uses this flag, so it can't be changed here." = "O YTKACE usa esta flag, então ela não pode ser mudada aqui.";
+"Ads" = "Anúncios";
+"Glass & Tabs" = "Vidro e abas";

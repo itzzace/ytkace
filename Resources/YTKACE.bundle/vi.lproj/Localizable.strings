@@ -1334,3 +1334,5 @@ Cần khởi động lại YouTube để có hiệu lực.";
 "Locked" = "Đã khóa";
 "All flags go back to YouTube's values after a restart." = "Tất cả cờ trở về giá trị của YouTube sau khi khởi động lại.";
 "YTKACE uses this flag, so it can't be changed here." = "YTKACE dùng cờ này nên không thể thay đổi ở đây.";
+"Ads" = "Quảng cáo";
+"Glass & Tabs" = "Kính và thẻ";

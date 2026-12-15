@@ -1334,3 +1334,5 @@ YouTube doit être redémarré pour que cela prenne effet.";
 "Locked" = "Verrouillé";
 "All flags go back to YouTube's values after a restart." = "Tous les flags reprennent les valeurs de YouTube après un redémarrage.";
 "YTKACE uses this flag, so it can't be changed here." = "YTKACE utilise ce flag, il ne peut donc pas être modifié ici.";
+"Ads" = "Pubs";
+"Glass & Tabs" = "Verre et onglets";

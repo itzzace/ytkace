@@ -1334,3 +1334,5 @@ Geçerli olması için YouTube'un yeniden başlatılması gerekir.";
 "Locked" = "Kilitli";
 "All flags go back to YouTube's values after a restart." = "Yeniden başlatınca tüm bayraklar YouTube'un değerlerine döner.";
 "YTKACE uses this flag, so it can't be changed here." = "YTKACE bu bayrağı kullanıyor, bu yüzden burada değiştirilemez.";
+"Ads" = "Reklamlar";
+"Glass & Tabs" = "Cam ve sekmeler";

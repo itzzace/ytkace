@@ -1317,3 +1317,5 @@ This requires a YouTube restart to take effect." = "✅ Przywracanie odtwarzania
 "Locked" = "Zablokowane";
 "All flags go back to YouTube's values after a restart." = "Po ponownym uruchomieniu wszystkie flagi wrócą do wartości YouTube.";
 "YTKACE uses this flag, so it can't be changed here." = "YTKACE używa tej flagi, więc nie można jej tu zmienić.";
+"Ads" = "Reklamy";
+"Glass & Tabs" = "Szkło i karty";
