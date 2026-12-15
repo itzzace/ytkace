@@ -60,6 +60,8 @@ static void YTKACEZoomBegin(id self, SEL _cmd, CGPoint point) {
 }
 
 static void YTKACEZoomDidZoom(id self, SEL _cmd, double zoom, BOOL twoFinger) {
+    // Off: pinching does nothing.
+    if (YTKACEZoomMode() == 3) return;
     if (zoom > 1.0 && YTKACEZoomMode() == 1) {
         const double fill = YTKACEZoomFillFactor(self);
         const double current = YTKACEZoomDouble(self, @"videoZoomFactor");

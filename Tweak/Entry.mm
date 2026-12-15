@@ -1,4 +1,6 @@
 #import "Features/Experiments/ExperimentFlags.h"
+#import "Features/Interface/OpenLink.h"
+void YTKACEInstallPlayerExtrasHooks(void);
 #import "YTKACE.h"
 #import "Features/Downloads/SABRDownloader.h"
 #import "Features/Downloads/DownloadLog.h"
@@ -81,6 +83,8 @@ static void YTKACEInstallModules(void) {
     YTKACEInstallReturnDislikeHooks();
     YTKACEInstallSettingsEntryHooks();
     YTKACEInstallNativeSettingsHooks();
+    YTKACEInstallPlayerExtrasHooks();
+    YTKACEWatchCopiedLinks();
     // Last, so it can tell which flags YTKACE already hooks.
     YTKACEInstallExperimentHooks();
 }

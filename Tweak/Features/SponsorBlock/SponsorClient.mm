@@ -69,7 +69,9 @@
         [[NSString alloc] initWithData:categoryData encoding:NSUTF8StringEncoding];
     components.queryItems = @[
         [NSURLQueryItem queryItemWithName:@"videoID" value:videoID],
-        [NSURLQueryItem queryItemWithName:@"categories" value:categoryJSON]
+        [NSURLQueryItem queryItemWithName:@"categories" value:categoryJSON],
+        // Mute segments and whole-video labels come back too, not only skips.
+        [NSURLQueryItem queryItemWithName:@"actionTypes" value:@"[\"skip\",\"mute\",\"full\"]"]
     ];
     NSURL *url = components.URL;
     if (url == nil) {
@@ -102,10 +104,10 @@
                     id category = item[@"category"];
                     id values = item[@"segment"];
                     id actionType = item[@"actionType"];
+                    NSString *action = [actionType isKindOfClass:NSString.class] ? actionType : @"skip";
                     if (![category isKindOfClass:NSString.class] ||
                         ![categories containsObject:category] ||
-                        ([actionType isKindOfClass:NSString.class] &&
-                         ![actionType isEqualToString:@"skip"]) ||
+                        ![@[@"skip", @"mute", @"full"] containsObject:action] ||
                         ![values isKindOfClass:NSArray.class] ||
                         [values count] != 2) {
                         continue;
@@ -118,12 +120,15 @@
                     }
                     double start = [startValue doubleValue];
                     double end = [endValue doubleValue];
-                    if (!isfinite(start) || !isfinite(end) || start < 0.0 || end <= start) {
+                    // A whole-video label has no span of its own.
+                    BOOL full = [action isEqualToString:@"full"];
+                    if (!isfinite(start) || !isfinite(end) || start < 0.0 || (!full && end <= start)) {
                         continue;
                     }
+                    if (full) start = end = 0.0;
                     id uuid = item[@"UUID"];
                     [segments addObject:@{@"start": @(start), @"end": @(end),
-                                          @"category": category,
+                                          @"category": category, @"action": action,
                                           @"uuid": [uuid isKindOfClass:NSString.class] ? uuid : @""}];
                 }
             }

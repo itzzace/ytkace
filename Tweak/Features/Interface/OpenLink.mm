@@ -6,6 +6,7 @@
 #import "../../Runtime/Localization.h"
 #import "../../Runtime/Preferences.h"
 #import "../Downloads/DownloadLog.h"
+#import "../../UI/Notice.h"
 #import <UIKit/UIKit.h>
 #import <objc/message.h>
 #import <objc/runtime.h>
@@ -202,4 +203,54 @@ void YTKACEAttachOpenLink(UIView *searchButton) {
     hold.delegate = YTKACEOpenLinkTarget.shared;
     [searchButton addGestureRecognizer:hold];
     objc_setAssociatedObject(searchButton, YTKACEOpenLinkGestureKey, hold, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+}
+
+// Open Copied Link: when YouTube comes to the front with a new YouTube link
+// on the clipboard, offer to open it. Each link is offered once.
+static NSString *const YTKACECopiedLinkKey = @"YTKACE.OpenCopiedLink.Last";
+
+static UIView *YTKACECopiedLinkHostView(void) {
+    for (UIScene *scene in UIApplication.sharedApplication.connectedScenes) {
+        if (![scene isKindOfClass:UIWindowScene.class]) continue;
+        for (UIWindow *window in ((UIWindowScene *)scene).windows) {
+            if (window.isKeyWindow) return window.rootViewController.view ?: window;
+        }
+    }
+    return nil;
+}
+
+static void YTKACEOfferCopiedLink(void) {
+    UIPasteboard *board = UIPasteboard.generalPasteboard;
+    NSURL *URL = nil;
+    if (board.hasURLs && YTKACEOpenLinkIsYouTubeHost(board.URL.host)) URL = board.URL;
+    if (URL == nil && board.hasStrings) URL = YTKACEOpenLinkURLInText(board.string);
+    if (URL == nil) return;
+    NSUserDefaults *defaults = NSUserDefaults.standardUserDefaults;
+    if ([URL.absoluteString isEqualToString:[defaults stringForKey:YTKACECopiedLinkKey]]) return;
+    [defaults setObject:URL.absoluteString forKey:YTKACECopiedLinkKey];
+    YTKACEDebugLog(@"openlink", @"copied link %@", URL.absoluteString);
+    YTKACEShowYouTubeConfirmation(YTKACELocalized(@"Open Copied Link?"), URL.absoluteString,
+                                  YTKACELocalized(@"Open"), ^{
+        UIView *view = YTKACECopiedLinkHostView();
+        if (view != nil) YTKACEOpenLinkURL(URL, view);
+    });
+}
+
+void YTKACEWatchCopiedLinks(void) {
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{
+        [NSNotificationCenter.defaultCenter addObserverForName:UIApplicationDidBecomeActiveNotification
+                                                        object:nil
+                                                         queue:NSOperationQueue.mainQueue
+                                                    usingBlock:^(__unused NSNotification *note) {
+            if (!YTKACEFeatureEnabled(@"YTKACE.Preference.Navigation.OpenCopiedLink")) return;
+            // Only read the clipboard (which iOS may ask about) when it holds a link.
+            UIPasteboard *board = UIPasteboard.generalPasteboard;
+            NSSet *patterns = [NSSet setWithObject:UIPasteboardDetectionPatternProbableWebURL];
+            [board detectPatternsForPatterns:patterns completionHandler:^(NSSet *found, NSError *error) {
+                if (error != nil || found.count == 0) return;
+                dispatch_async(dispatch_get_main_queue(), ^{ YTKACEOfferCopiedLink(); });
+            }];
+        }];
+    });
 }

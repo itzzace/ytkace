@@ -27,13 +27,17 @@ static UILabel *YTKACEEndDurationLabel(UIView *view) {
 
 static NSString *YTKACEEndClock(NSDate *date) {
     static NSDateFormatter *formatter;
+    static NSDateFormatter *formatter24;
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
         formatter = [NSDateFormatter new];
         formatter.dateStyle = NSDateFormatterNoStyle;
         formatter.timeStyle = NSDateFormatterShortStyle;
+        formatter24 = [NSDateFormatter new];
+        formatter24.dateFormat = @"HH:mm";
     });
-    return [formatter stringFromDate:date];
+    BOOL clock24 = YTKACEFeatureEnabled(@"YTKACE.Preference.Overlay.EndTime24Hour");
+    return [(clock24 ? formatter24 : formatter) stringFromDate:date];
 }
 
 static void YTKACEEndSetText(UIView *view, UILabel *label, NSString *text) {
@@ -45,11 +49,26 @@ static void YTKACEEndSetText(UIView *view, UILabel *label, NSString *text) {
     [view.superview setNeedsLayout];
 }
 
+double YTKACESponsorSkippedSeconds(void);
+
+static NSString *YTKACEEndShortTime(double seconds) {
+    long total = lround(MAX(0.0, seconds));
+    return total >= 3600 ? [NSString stringWithFormat:@"%ld:%02ld:%02ld", total / 3600, (total / 60) % 60, total % 60]
+                         : [NSString stringWithFormat:@"%ld:%02ld", total / 60, total % 60];
+}
+
 static void YTKACEEndUpdate(UIView *view, double current) {
     UILabel *label = YTKACEEndDurationLabel(view);
     NSString *base = objc_getAssociatedObject(view, YTKACEEndBaseTextAssociation);
     if (label == nil || base == nil) return;
     double duration = [objc_getAssociatedObject(view, YTKACEEndDurationAssociation) doubleValue];
+    // Duration Without Segments: the length once SponsorBlock skips, after it.
+    if (duration > 0.0 && YTKACEFeatureEnabled(@"YTKACE.Preference.SponsorBlock.ShowDuration")) {
+        double skipped = YTKACESponsorSkippedSeconds();
+        if (skipped >= 1.0 && skipped < duration) {
+            base = [NSString stringWithFormat:@"%@ (%@)", base, YTKACEEndShortTime(duration - skipped)];
+        }
+    }
     if (!YTKACEFeatureEnabled(YTKACEEndTimeKey) || duration <= 0.0 || current > duration) {
         YTKACEEndSetText(view, label, base);
         return;

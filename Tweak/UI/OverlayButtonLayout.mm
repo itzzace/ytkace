@@ -23,6 +23,9 @@ NSArray<NSDictionary *> *YTKACEOverlayButtonCatalog(void) {
         @{@"id": @"pip", @"title": @"Picture in Picture", @"symbol": @"pip", @"key": YTKACEPiPKey},
         @{@"id": @"transcript", @"title": @"Transcript", @"symbol": @"doc.plaintext",
           @"key": @"YTKACE.Preference.Playback.Transcript"},
+        @{@"id": @"mute", @"title": @"Mute", @"symbol": @"speaker.wave.2.fill", @"key": @"YTKACE.Preference.Player.MuteButton"},
+        @{@"id": @"share", @"title": @"Share", @"symbol": @"square.and.arrow.up", @"key": @"YTKACE.Preference.Player.ShareButton"},
+        @{@"id": @"copylink", @"title": @"Copy Link", @"symbol": @"link", @"key": @"YTKACE.Preference.Player.CopyLinkButton"},
         @{@"id": @"downloads", @"title": @"Download", @"symbol": @"arrow.down.circle"}
     ];
 }

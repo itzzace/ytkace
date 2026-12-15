@@ -435,6 +435,57 @@ static void YTKACEAskToSkipSponsor(id controller, double start, double end,
     });
 }
 
+static const void *YTKACESponsorMutedAssociation = &YTKACESponsorMutedAssociation;
+
+// Mute instead of skip: the video is silent while inside a segment set to
+// Mute, or one the community marked as mute, and comes back after it.
+static void YTKACEApplySponsorMute(id controller, double time, NSArray *segments) {
+    BOOL inside = NO;
+    for (NSDictionary *segment in segments) {
+        NSString *category = [segment[@"category"] isKindOfClass:NSString.class] ? segment[@"category"] : @"sponsor";
+        NSInteger behavior = YTKACESponsorCategoryBehavior(category);
+        if (behavior == 2 || behavior == 3) continue;
+        BOOL mute = behavior == 4 || [segment[@"action"] isEqual:@"mute"];
+        if (!mute) continue;
+        if (time >= [segment[@"start"] doubleValue] && time < [segment[@"end"] doubleValue]) {
+            inside = YES;
+            break;
+        }
+    }
+    BOOL muted = [objc_getAssociatedObject(controller, YTKACESponsorMutedAssociation) boolValue];
+    if (inside == muted) return;
+    SEL setter = NSSelectorFromString(@"setMuted:");
+    if (![controller respondsToSelector:setter]) return;
+    ((void (*)(id, SEL, BOOL))objc_msgSend)(controller, setter, inside);
+    id video = [controller respondsToSelector:NSSelectorFromString(@"activeVideo")]
+        ? [controller valueForKey:@"activeVideo"] : nil;
+    if ([video respondsToSelector:setter]) ((void (*)(id, SEL, BOOL))objc_msgSend)(video, setter, inside);
+    objc_setAssociatedObject(controller, YTKACESponsorMutedAssociation, inside ? @YES : nil,
+                             OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    YTKACEDebugLog(@"sponsor", @"%@ at %.1f", inside ? @"muted" : @"unmuted", time);
+}
+
+// Full Video Label: a notice when the whole video is one category (an ad,
+// exclusive access...). Only for the watch player, not feed previews.
+static void YTKACEShowFullVideoLabel(id controller, NSArray *segments) {
+    if (!YTKACEFeatureEnabled(@"YTKACE.Preference.SponsorBlock.FullVideoLabel")) return;
+    BOOL watch = NO;
+    UIViewController *player = [controller isKindOfClass:UIViewController.class] ? controller : nil;
+    for (UIViewController *parent = player.parentViewController; parent != nil; parent = parent.parentViewController) {
+        if ([NSStringFromClass(parent.class) hasPrefix:@"YTWatch"]) { watch = YES; break; }
+    }
+    if (!watch) return;
+    for (NSDictionary *segment in segments) {
+        if (![segment[@"action"] isEqual:@"full"]) continue;
+        NSString *title = segment[@"category"];
+        for (NSDictionary *definition in YTKACESponsorCategoryDefinitions()) {
+            if ([definition[@"id"] isEqualToString:title]) title = definition[@"title"];
+        }
+        YTKACEShowNotice([NSString stringWithFormat:@"%@: %@", YTKACELocalized(@"Whole video"), title]);
+        return;
+    }
+}
+
 static void YTKACEEvaluateSponsorTime(id controller, double time) {
     if (!YTKACESponsorBlockEnabled()) {
         return;
@@ -442,6 +493,9 @@ static void YTKACEEvaluateSponsorTime(id controller, double time) {
     if ([objc_getAssociatedObject(controller, YTKACESponsorWhitelistedAssociation) boolValue]) {
         return;
     }
+    YTKACEApplySponsorMute(controller,
+                           time,
+                           objc_getAssociatedObject(controller, YTKACESponsorSegmentsAssociation));
 
     NSArray<NSDictionary<NSString *, id> *> *segments =
         objc_getAssociatedObject(controller, YTKACESponsorSegmentsAssociation);
@@ -464,6 +518,8 @@ static void YTKACEEvaluateSponsorTime(id controller, double time) {
                 ? segment[@"category"] : @"sponsor";
             NSInteger behavior = YTKACESponsorCategoryBehavior(category);
             if (behavior == 2 || behavior == 3) return;
+            // Muted, not skipped; whole-video labels are never skipped.
+            if (behavior == 4 || ![segment[@"action"] ?: @"skip" isEqualToString:@"skip"]) return;
             // Segments shorter than the minimum just play.
             if (end - start < minimum) return;
             NSNumber *token = @(index);
@@ -606,6 +662,7 @@ static void YTKACEDidActivateVideo(id receiver,
                                  YTKACESponsorSegmentsAssociation,
                                  segments,
                                  OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        YTKACEShowFullVideoLabel(strongReceiver, segments);
         for (UIView *bar in YTKACESponsorBars.allObjects) {
             [bar setNeedsLayout];
             [bar layoutIfNeeded];
@@ -850,4 +907,23 @@ void YTKACEInstallSponsorBlockHooks(void) {
                               @"layoutSubviews",
                               (IMP)YTKACEMiniplayerBarLayout,
                               &OriginalMiniplayerBarLayout);
+}
+
+// Seconds the auto-skipped segments take out of the current video.
+double YTKACESponsorSkippedSeconds(void) {
+    double total = 0.0;
+    for (NSDictionary *segment in YTKACESponsorActiveSegments()) {
+        NSString *category = [segment[@"category"] isKindOfClass:NSString.class] ? segment[@"category"] : @"sponsor";
+        if (YTKACESponsorCategoryBehavior(category) != 0) continue;
+        if (![segment[@"action"] ?: @"skip" isEqualToString:@"skip"]) continue;
+        total += MAX(0.0, [segment[@"end"] doubleValue] - [segment[@"start"] doubleValue]);
+    }
+    return total;
+}
+
+// Feed previews: segment marks on their progress bar too.
+void YTKACESponsorMarkInlineScrubber(UIView *bar) {
+    if (bar == nil || YTKACESponsorBars == nil) return;
+    [YTKACESponsorBars addObject:bar];
+    YTKACERenderSponsorMarkers(bar, bar, NO);
 }

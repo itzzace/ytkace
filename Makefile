@@ -17,6 +17,7 @@ YTKACE_FILES = \
 	Tweak/UI/OverlayButtonHost.mm \
 	Tweak/UI/OverlayButtonLayout.mm \
 	Tweak/Features/Experiments/ExperimentFlags.mm \
+	Tweak/Features/Playback/PlayerExtras.mm \
 	Tweak/Settings/YTKACEExperimentsController.mm \
 	Tweak/Features/Ads/AdsHooks.mm \
 	Tweak/Features/Ads/PromoHooks.mm \

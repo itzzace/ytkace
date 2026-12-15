@@ -75,79 +75,94 @@ static UIView *YTKACEPlayerForVideo(UIView *video) {
     return nil;
 }
 
-// The camera's area in `view`'s coordinates, from the occlusion regions UIKit
-// reports (iOS 27.1, reached by name), or CGRectNull where there is none over
-// `view`. A region's frame takes in the touch margin around the camera; its
-// margins give the camera itself. With several regions the smallest is the
-// camera: the others are the status items, which fullscreen hides.
-static CGRect YTKACECameraHole(UIView *view) {
+// UIKit's occlusion regions over `view` (iOS 27.1, reached by name), or
+// nothing where the API isn't there.
+static NSArray *YTKACEOcclusionRegions(UIView *view) {
     Class kindClass = NSClassFromString(@"UIViewReservedRegionKind");
     SEL kindSelector = NSSelectorFromString(@"occlusionRegionKind");
     SEL regionsSelector = NSSelectorFromString(@"reservedRegionsOfKind:");
-    SEL marginsSelector = NSSelectorFromString(@"margins");
-    if (view == nil || kindClass == Nil || ![kindClass respondsToSelector:kindSelector] ||
-        ![view respondsToSelector:regionsSelector]) {
-        return CGRectNull;
+    if (view == nil || ![kindClass respondsToSelector:kindSelector] || ![view respondsToSelector:regionsSelector]) {
+        return @[];
     }
     id kind = ((id (*)(id, SEL))objc_msgSend)(kindClass, kindSelector);
-    NSArray *regions = ((NSArray *(*)(id, SEL, id))objc_msgSend)(view, regionsSelector, kind);
-    CGRect hole = CGRectNull;
-    for (id region in regions) {
+    id regions = ((id (*)(id, SEL, id))objc_msgSend)(view, regionsSelector, kind);
+    return [regions isKindOfClass:NSArray.class] ? regions : @[];
+}
+
+// The camera's rectangle in `view`'s coordinates, or CGRectNull. Each region
+// reports a padded frame plus margins; taking the margins off leaves the cut-out
+// itself. Fullscreen hides the status items, so of the regions over the
+// player the camera is the tightest one.
+static CGRect YTKACECameraHole(UIView *view) {
+    SEL marginsSelector = NSSelectorFromString(@"margins");
+    CGRect camera = CGRectNull;
+    CGFloat cameraArea = CGFLOAT_MAX;
+    for (id region in YTKACEOcclusionRegions(view)) {
         if (![region respondsToSelector:@selector(frame)]) continue;
-        CGRect frame = ((CGRect (*)(id, SEL))objc_msgSend)(region, @selector(frame));
+        CGRect cutout = ((CGRect (*)(id, SEL))objc_msgSend)(region, @selector(frame));
         if ([region respondsToSelector:marginsSelector]) {
             UIEdgeInsets margins = ((UIEdgeInsets (*)(id, SEL))objc_msgSend)(region, marginsSelector);
-            CGRect camera = UIEdgeInsetsInsetRect(frame, margins);
-            if (!CGRectIsEmpty(camera)) frame = camera;
+            CGRect inner = UIEdgeInsetsInsetRect(cutout, margins);
+            if (!CGRectIsEmpty(inner)) cutout = inner;
         }
-        if (CGRectIsEmpty(frame) || !CGRectIntersectsRect(frame, view.bounds)) continue;
-        if (CGRectIsNull(hole) || frame.size.width * frame.size.height < hole.size.width * hole.size.height) {
-            hole = frame;
+        if (CGRectIsEmpty(cutout) || !CGRectIntersectsRect(cutout, view.bounds)) continue;
+        CGFloat area = CGRectGetWidth(cutout) * CGRectGetHeight(cutout);
+        if (area < cameraArea) {
+            camera = cutout;
+            cameraArea = area;
         }
     }
-    return hole;
+    return camera;
 }
 
-// The largest picture of `aspect` that fits in `bounds`, in the middle.
-static CGRect YTKACEPictureIn(CGRect bounds, double aspect) {
-    CGFloat width = MIN(bounds.size.width, bounds.size.height * aspect);
-    CGFloat height = width / aspect;
-    return CGRectMake(CGRectGetMidX(bounds) - width / 2.0, CGRectGetMidY(bounds) - height / 2.0, width, height);
+// Slides a picture of `size` from the middle of `bounds` just far enough to
+// clear `hole`, along one axis, taking the shortest slide that stays on
+// screen. NO when no slide works at this size.
+static BOOL YTKACESlideClear(CGRect bounds, CGRect hole, CGSize size, CGRect *result) {
+    CGRect middle = CGRectMake(CGRectGetMidX(bounds) - size.width / 2.0,
+                               CGRectGetMidY(bounds) - size.height / 2.0, size.width, size.height);
+    const CGFloat slides[4][2] = {
+        {CGRectGetMaxX(hole) - CGRectGetMinX(middle), 0.0},
+        {CGRectGetMinX(hole) - CGRectGetMaxX(middle), 0.0},
+        {0.0, CGRectGetMaxY(hole) - CGRectGetMinY(middle)},
+        {0.0, CGRectGetMinY(hole) - CGRectGetMaxY(middle)},
+    };
+    CGFloat shortest = CGFLOAT_MAX;
+    BOOL found = NO;
+    for (int index = 0; index < 4; index++) {
+        CGRect moved = CGRectOffset(middle, slides[index][0], slides[index][1]);
+        CGFloat distance = fabs(slides[index][0]) + fabs(slides[index][1]);
+        if (distance >= shortest || CGRectIntersectsRect(moved, hole)) continue;
+        if (!CGRectContainsRect(CGRectInset(bounds, -0.5, -0.5), moved)) continue;
+        shortest = distance;
+        *result = moved;
+        found = YES;
+    }
+    return found;
 }
 
-// Where the picture goes so that `hole` is not over it: `bounds` when the
-// picture in the middle is already clear, otherwise the largest picture that
-// fits beside, above or below the hole, as near the middle as that part of
-// the screen lets it be. Pure geometry, in one coordinate space.
+// Where the picture goes so the camera isn't over it: `bounds` when the
+// centered picture is already clear; otherwise the full-size picture slid
+// clear, or, when the screen has no room for that, the largest smaller
+// picture that can be. Pure geometry, in one coordinate space.
 static CGRect YTKACEFrameClearOfHole(CGRect bounds, CGRect hole, double aspect) {
     if (CGRectIsNull(hole) || aspect <= 0.0 || CGRectIsEmpty(bounds)) return bounds;
     // A point of room around the camera: right against its edge, rounding
     // lets the picture creep a pixel under it.
     hole = CGRectInset(hole, -1.0, -1.0);
-    CGRect middle = YTKACEPictureIn(bounds, aspect);
-    if (!CGRectIntersectsRect(middle, hole)) return bounds;
-    const CGFloat left = CGRectGetMinX(bounds), right = CGRectGetMaxX(bounds);
-    const CGFloat top = CGRectGetMinY(bounds), bottom = CGRectGetMaxY(bounds);
-    const CGRect parts[4] = {
-        CGRectMake(left, top, CGRectGetMinX(hole) - left, bounds.size.height),
-        CGRectMake(CGRectGetMaxX(hole), top, right - CGRectGetMaxX(hole), bounds.size.height),
-        CGRectMake(left, top, bounds.size.width, CGRectGetMinY(hole) - top),
-        CGRectMake(left, CGRectGetMaxY(hole), bounds.size.width, bottom - CGRectGetMaxY(hole)),
-    };
-    CGRect best = CGRectZero;
-    for (int index = 0; index < 4; index++) {
-        CGRect part = parts[index];
-        if (part.size.width <= 0.0 || part.size.height <= 0.0) continue;
-        CGRect picture = YTKACEPictureIn(part, aspect);
-        if (picture.size.width <= best.size.width) continue;
-        // As near the screen's middle as this part allows.
-        picture.origin.x = MIN(MAX(CGRectGetMidX(bounds) - picture.size.width / 2.0, CGRectGetMinX(part)),
-                               CGRectGetMaxX(part) - picture.size.width);
-        picture.origin.y = MIN(MAX(CGRectGetMidY(bounds) - picture.size.height / 2.0, CGRectGetMinY(part)),
-                               CGRectGetMaxY(part) - picture.size.height);
-        best = picture;
+    CGFloat fullWidth = MIN(CGRectGetWidth(bounds), CGRectGetHeight(bounds) * aspect);
+    CGSize full = CGSizeMake(fullWidth, fullWidth / aspect);
+    CGRect centered = CGRectMake(CGRectGetMidX(bounds) - full.width / 2.0,
+                                 CGRectGetMidY(bounds) - full.height / 2.0, full.width, full.height);
+    if (!CGRectIntersectsRect(centered, hole)) return bounds;
+    for (int step = 0; step <= 70; step++) {
+        CGFloat scale = 1.0 - step * 0.01;
+        CGRect placed;
+        if (YTKACESlideClear(bounds, hole, CGSizeMake(full.width * scale, full.height * scale), &placed)) {
+            return placed;
+        }
     }
-    return CGRectIsEmpty(best) ? bounds : best;
+    return bounds;
 }
 
 // The frame to use instead of the one YouTube gives the video, or the same
