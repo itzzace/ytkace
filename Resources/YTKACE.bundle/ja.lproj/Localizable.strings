@@ -1398,3 +1398,14 @@ This requires a YouTube restart to take effect." = "✅ 再生の復帰機能は
 "The channel membership button under videos and on Shorts." = "動画の下とショートにあるチャンネルメンバーシップのボタン。";
 "Disable Hints" = "ヒントをオフ";
 "Stop YouTube's tips and tutorial pop-ups." = "YouTubeのヒントやチュートリアルを表示しません。";
+
+"TOP BAR" = "トップバー";
+"SIDE BUTTONS" = "サイドボタン";
+"VIDEO INFO" = "動画の情報";
+"WHEN PAUSED" = "一時停止中";
+"Remove Shorts Title" = "Shorts のタイトルを削除";
+"The Shorts menu at the top left." = "左上の Shorts メニュー。";
+"Search and Messages are in Top Bar settings." = "検索とメッセージはトップバーの設定にあります。";
+"Remove Mute Button" = "ミュートボタンを削除";
+"The volume button that shows when you pause a Short." = "Shorts を一時停止すると表示される音量ボタン。";
+"The ✦ button in the top bar." = "トップバーの ✦ ボタン。";

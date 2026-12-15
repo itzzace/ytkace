@@ -134,12 +134,34 @@ static void YTKACELegacyAudioFormatsChanged(id receiver, SEL selector, id video,
 static IMP OriginalReelTopBarMove;
 static IMP OriginalReelTopBarSetHidden;
 
+// What YouTube last asked for, so turning Remove Top Bar off can show the bar again right away.
+static const void *YTKACEReelTopBarWantsHiddenKey = &YTKACEReelTopBarWantsHiddenKey;
+static NSHashTable<UIView *> *YTKACEReelTopBars;
+
+static void YTKACEApplyReelTopBar(UIView *bar) {
+    BOOL wanted = [objc_getAssociatedObject(bar, YTKACEReelTopBarWantsHiddenKey) boolValue];
+    ((void (*)(id, SEL, BOOL))OriginalReelTopBarSetHidden)(bar, @selector(setHidden:),
+                                                           wanted || YTKACEOn(@"Shorts.TopBarHidden"));
+}
+
 static void YTKACEReelTopBarMove(UIView *receiver, SEL selector) {
     ((void (*)(id, SEL))OriginalReelTopBarMove)(receiver, selector);
-    if (YTKACEOn(@"Shorts.TopBarHidden")) receiver.hidden = YES;
+    if (receiver.window == nil) return;
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{
+        YTKACEReelTopBars = [NSHashTable weakObjectsHashTable];
+        [NSNotificationCenter.defaultCenter addObserverForName:YTKACEPreferencesDidChangeNotification object:nil
+                                                         queue:NSOperationQueue.mainQueue usingBlock:^(NSNotification *note) {
+            if (![note.userInfo[@"key"] isEqual:@"YTKACE.Preference.Shorts.TopBarHidden"]) return;
+            for (UIView *bar in YTKACEReelTopBars.allObjects) YTKACEApplyReelTopBar(bar);
+        }];
+    });
+    [YTKACEReelTopBars addObject:receiver];
+    YTKACEApplyReelTopBar(receiver);
 }
 
 static void YTKACEReelTopBarSetHidden(id receiver, SEL selector, BOOL hidden) {
+    objc_setAssociatedObject(receiver, YTKACEReelTopBarWantsHiddenKey, @(hidden), OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     ((void (*)(id, SEL, BOOL))OriginalReelTopBarSetHidden)(receiver, selector,
                                                            hidden || YTKACEOn(@"Shorts.TopBarHidden"));
 }
