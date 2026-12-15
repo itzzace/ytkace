@@ -121,6 +121,9 @@ static CGRect YTKACEPictureIn(CGRect bounds, double aspect) {
 // the screen lets it be. Pure geometry, in one coordinate space.
 static CGRect YTKACEFrameClearOfHole(CGRect bounds, CGRect hole, double aspect) {
     if (CGRectIsNull(hole) || aspect <= 0.0 || CGRectIsEmpty(bounds)) return bounds;
+    // A point of room around the camera: right against its edge, rounding
+    // lets the picture creep a pixel under it.
+    hole = CGRectInset(hole, -1.0, -1.0);
     CGRect middle = YTKACEPictureIn(bounds, aspect);
     if (!CGRectIntersectsRect(middle, hole)) return bounds;
     const CGFloat left = CGRectGetMinX(bounds), right = CGRectGetMaxX(bounds);
