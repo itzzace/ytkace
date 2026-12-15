@@ -1,3 +1,4 @@
+#import "Features/Experiments/ExperimentFlags.h"
 #import "YTKACE.h"
 #import "Features/Downloads/SABRDownloader.h"
 #import "Features/Downloads/DownloadLog.h"
@@ -80,6 +81,8 @@ static void YTKACEInstallModules(void) {
     YTKACEInstallReturnDislikeHooks();
     YTKACEInstallSettingsEntryHooks();
     YTKACEInstallNativeSettingsHooks();
+    // Last, so it can tell which flags YTKACE already hooks.
+    YTKACEInstallExperimentHooks();
 }
 
 __attribute__((constructor))
