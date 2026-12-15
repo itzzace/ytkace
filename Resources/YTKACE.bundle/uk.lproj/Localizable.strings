@@ -1277,3 +1277,17 @@
 "Videos leave the queue once they finish." = "Відео зникають із черги, коли закінчуються.";
 "Only Add Queued Videos" = "Додавати лише з черги";
 "Videos you open while a queue is going don't join it." = "Відео, відкриті під час черги, до неї не потрапляють.";
+"Experiments" = "Експерименти";
+"Turn YouTube's test features on or off" = "Увімкнути або вимкнути тестові функції YouTube";
+"Search flags" = "Пошук прапорців";
+"Changed" = "Змінені";
+"All Flags" = "Усі прапорці";
+"YouTube's test features. Changes apply after YouTube restarts. Flags YTKACE uses are locked." = "Тестові функції YouTube. Зміни діють після перезапуску YouTube. Прапорці, які використовує YTKACE, заблоковано.";
+"Turned off because YouTube didn't open. Tap to turn back on." = "Вимкнено, бо YouTube не відкрився. Торкніться, щоб увімкнути.";
+"Reset All" = "Скинути все";
+"Not in this YouTube version" = "Немає в цій версії YouTube";
+"Used by YTKACE" = "Використовує YTKACE";
+"YouTube" = "YouTube";
+"Locked" = "Заблоковано";
+"All flags go back to YouTube's values after a restart." = "Після перезапуску всі прапорці повернуться до значень YouTube.";
+"YTKACE uses this flag, so it can't be changed here." = "YTKACE використовує цей прапорець, тож його не можна змінити тут.";

@@ -1278,3 +1278,17 @@
 "Videos leave the queue once they finish." = "Os vídeos saem da fila quando terminam.";
 "Only Add Queued Videos" = "Adicionar só vídeos enfileirados";
 "Videos you open while a queue is going don't join it." = "Vídeos que você abre com uma fila ativa não entram nela.";
+"Experiments" = "Experimentos";
+"Turn YouTube's test features on or off" = "Ativar ou desativar recursos de teste do YouTube";
+"Search flags" = "Buscar flags";
+"Changed" = "Alterados";
+"All Flags" = "Todas as flags";
+"YouTube's test features. Changes apply after YouTube restarts. Flags YTKACE uses are locked." = "Recursos de teste do YouTube. As mudanças valem depois que o YouTube reiniciar. Flags usadas pelo YTKACE ficam bloqueadas.";
+"Turned off because YouTube didn't open. Tap to turn back on." = "Desativado porque o YouTube não abriu. Toque para reativar.";
+"Reset All" = "Redefinir tudo";
+"Not in this YouTube version" = "Não existe nesta versão do YouTube";
+"Used by YTKACE" = "Usada pelo YTKACE";
+"YouTube" = "YouTube";
+"Locked" = "Bloqueada";
+"All flags go back to YouTube's values after a restart." = "Todas as flags voltam aos valores do YouTube depois de reiniciar.";
+"YTKACE uses this flag, so it can't be changed here." = "O YTKACE usa esta flag, então ela não pode ser mudada aqui.";
