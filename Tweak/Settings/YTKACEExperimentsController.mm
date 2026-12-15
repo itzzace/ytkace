@@ -22,7 +22,33 @@ typedef NS_ENUM(NSInteger, YTKACEExperimentSection) {
 @property(nonatomic, strong) NSArray<NSDictionary *> *changed;
 @property(nonatomic, strong) NSMutableDictionary<NSString *, id> *youtubeValues;
 @property(nonatomic, strong) UISearchController *search;
+@property(nonatomic) NSUInteger topic;
+@property(nonatomic, strong) NSArray<UIButton *> *chips;
 @end
+
+// Topic chips over the list. A flag belongs to a topic when its name has one
+// of the words.
+static NSArray<NSDictionary *> *YTKACEExperimentTopics(void) {
+    return @[
+        @{@"title": @"All", @"words": @[]},
+        @{@"title": @"Shorts", @"words": @[@"shorts", @"reel"]},
+        @{@"title": @"Player", @"words": @[@"player", @"playback", @"watch", @"video", @"pip", @"caption",
+                                           @"quality", @"miniplayer", @"fullscreen", @"scrub", @"autoplay"]},
+        @{@"title": @"Home & Feed", @"words": @[@"home", @"feed", @"browse", @"shelf", @"guide"]},
+        @{@"title": @"Search", @"words": @[@"search"]},
+        @{@"title": @"Comments", @"words": @[@"comment"]},
+        @{@"title": @"Ads", @"words": @[@"ads", @"advert", @"promo", @"sponsor"]},
+        @{@"title": @"Glass & Tabs", @"words": @[@"glass", @"floaty", @"pivotbar", @"tabbar", @"navigationbar"]},
+    ];
+}
+
+static BOOL YTKACENameHasAny(NSString *name, NSArray<NSString *> *words) {
+    if (words.count == 0) return YES;
+    for (NSString *word in words) {
+        if ([name containsString:word]) return YES;
+    }
+    return NO;
+}
 
 @implementation YTKACEExperimentsController
 
@@ -58,6 +84,7 @@ typedef NS_ENUM(NSInteger, YTKACEExperimentSection) {
         ((void (*)(id, SEL, BOOL))objc_msgSend)(self.navigationItem, toolbar, NO);
     }
     self.definesPresentationContext = YES;
+    [self buildChips];
     [self reload];
 }
 
@@ -67,6 +94,46 @@ typedef NS_ENUM(NSInteger, YTKACEExperimentSection) {
     YTKACEApplyAppearance(self);
     self.tableView.backgroundColor = YTKACEInterfaceBackgroundColor(self.traitCollection);
     [self.tableView reloadData];
+}
+
+- (void)buildChips {
+    UIScrollView *scroll = [[UIScrollView alloc] initWithFrame:CGRectMake(0, 0, 320, 48)];
+    scroll.showsHorizontalScrollIndicator = NO;
+    scroll.contentInset = UIEdgeInsetsMake(0, 16, 0, 16);
+    NSMutableArray *chips = [NSMutableArray array];
+    CGFloat x = 0.0;
+    NSArray *topics = YTKACEExperimentTopics();
+    for (NSUInteger index = 0; index < topics.count; index++) {
+        UIButton *chip = [UIButton buttonWithType:UIButtonTypeCustom];
+        [chip setTitle:YTKACELocalized(topics[index][@"title"]) forState:UIControlStateNormal];
+        chip.titleLabel.font = [UIFont systemFontOfSize:14.0 weight:UIFontWeightMedium];
+        chip.layer.cornerRadius = 15.0;
+        chip.tag = (NSInteger)index;
+        [chip addTarget:self action:@selector(chipTapped:) forControlEvents:UIControlEventTouchUpInside];
+        CGFloat width = ceil([chip.titleLabel.text sizeWithAttributes:@{NSFontAttributeName: chip.titleLabel.font}].width) + 28.0;
+        chip.frame = CGRectMake(x, 9.0, width, 30.0);
+        x += CGRectGetWidth(chip.bounds) + 8.0;
+        [scroll addSubview:chip];
+        [chips addObject:chip];
+    }
+    scroll.contentSize = CGSizeMake(x - 8.0, 48.0);
+    self.chips = chips;
+    self.tableView.tableHeaderView = scroll;
+    [self styleChips];
+}
+
+- (void)styleChips {
+    for (UIButton *chip in self.chips) {
+        BOOL on = (NSUInteger)chip.tag == self.topic;
+        chip.backgroundColor = on ? UIColor.labelColor : UIColor.tertiarySystemFillColor;
+        [chip setTitleColor:on ? UIColor.systemBackgroundColor : UIColor.labelColor forState:UIControlStateNormal];
+    }
+}
+
+- (void)chipTapped:(UIButton *)chip {
+    self.topic = (NSUInteger)chip.tag;
+    [self styleChips];
+    [self reload];
 }
 
 - (void)reload {
@@ -84,22 +151,26 @@ typedef NS_ENUM(NSInteger, YTKACEExperimentSection) {
     }
     self.changed = changed;
     NSString *query = [self.search.searchBar.text stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceCharacterSet];
-    if (query.length == 0) {
-        self.shown = self.flags;
-    } else {
-        // Words in any order, so "tab glass" finds ...LiquidGlass...Tab...
-        NSArray *words = [query.lowercaseString componentsSeparatedByCharactersInSet:NSCharacterSet.whitespaceCharacterSet];
-        NSMutableArray *matches = [NSMutableArray array];
-        for (NSDictionary *flag in self.flags) {
-            NSString *name = [flag[@"name"] lowercaseString];
-            BOOL all = YES;
-            for (NSString *word in words) {
-                if (word.length && ![name containsString:word]) { all = NO; break; }
-            }
-            if (all) [matches addObject:flag];
+    // Words in any order, so "tab glass" finds ...LiquidGlass...Tab...
+    NSArray *words = [query.lowercaseString componentsSeparatedByCharactersInSet:NSCharacterSet.whitespaceCharacterSet];
+    NSArray *topicWords = YTKACEExperimentTopics()[self.topic][@"words"];
+    NSMutableArray *matches = [NSMutableArray array];
+    for (NSDictionary *flag in self.flags) {
+        NSString *name = [flag[@"name"] lowercaseString];
+        // Android-only flags do nothing on iPhone; ones that also name iOS stay.
+        NSString *original = flag[@"name"];
+        if ([name containsString:@"android"] && ![original containsString:@"Ios"] &&
+            ![original containsString:@"IOS"] && ![original hasPrefix:@"ios"]) {
+            continue;
         }
-        self.shown = matches;
+        if (!YTKACENameHasAny(name, topicWords)) continue;
+        BOOL all = YES;
+        for (NSString *word in words) {
+            if (word.length && ![name containsString:word]) { all = NO; break; }
+        }
+        if (all) [matches addObject:flag];
     }
+    self.shown = matches;
     [self.tableView reloadData];
 }
 
@@ -144,7 +215,8 @@ typedef NS_ENUM(NSInteger, YTKACEExperimentSection) {
         return YTKACELocalized(@"Changed");
     }
     if (section == YTKACEExperimentSectionAll) {
-        return [NSString stringWithFormat:@"%@ (%lu)", YTKACELocalized(@"All Flags"), (unsigned long)self.shown.count];
+        NSString *title = self.topic == 0 ? @"All Flags" : YTKACEExperimentTopics()[self.topic][@"title"];
+        return [NSString stringWithFormat:@"%@ (%lu)", YTKACELocalized(title), (unsigned long)self.shown.count];
     }
     return nil;
 }

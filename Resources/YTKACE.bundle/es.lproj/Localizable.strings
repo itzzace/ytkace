@@ -1317,3 +1317,5 @@ This requires a YouTube restart to take effect." = "✅ Los hooks de recuperaci�
 "Locked" = "Bloqueado";
 "All flags go back to YouTube's values after a restart." = "Todos los flags vuelven a los valores de YouTube al reiniciar.";
 "YTKACE uses this flag, so it can't be changed here." = "YTKACE usa este flag, así que no se puede cambiar aquí.";
+"Ads" = "Anuncios";
+"Glass & Tabs" = "Cristal y pestañas";

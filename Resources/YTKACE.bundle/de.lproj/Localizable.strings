@@ -1334,3 +1334,5 @@ Wird erst nach einem Neustart von YouTube wirksam.";
 "Locked" = "Gesperrt";
 "All flags go back to YouTube's values after a restart." = "Alle Flags gehen nach einem Neustart auf die Werte von YouTube zurück.";
 "YTKACE uses this flag, so it can't be changed here." = "YTKACE nutzt dieses Flag, daher kann es hier nicht geändert werden.";
+"Ads" = "Werbung";
+"Glass & Tabs" = "Glas & Tabs";

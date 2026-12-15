@@ -1334,3 +1334,5 @@ This requires a YouTube restart to take effect." = "✅ 再生の復帰機能は
 "Locked" = "ロック中";
 "All flags go back to YouTube's values after a restart." = "再起動後、すべてのフラグがYouTubeの値に戻ります。";
 "YTKACE uses this flag, so it can't be changed here." = "YTKACEがこのフラグを使っているため、ここでは変更できません。";
+"Ads" = "広告";
+"Glass & Tabs" = "ガラスとタブ";

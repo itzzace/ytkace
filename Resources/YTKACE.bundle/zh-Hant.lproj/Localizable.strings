@@ -1334,3 +1334,5 @@ This requires a YouTube restart to take effect." = "✅ 播放復原功能將於
 "Locked" = "已鎖定";
 "All flags go back to YouTube's values after a restart." = "重新啟動後所有旗標會恢復為 YouTube 的值。";
 "YTKACE uses this flag, so it can't be changed here." = "YTKACE 使用此旗標，因此無法在此變更。";
+"Ads" = "廣告";
+"Glass & Tabs" = "玻璃與分頁";

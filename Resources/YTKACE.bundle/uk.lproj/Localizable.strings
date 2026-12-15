@@ -1291,3 +1291,5 @@
 "Locked" = "Заблоковано";
 "All flags go back to YouTube's values after a restart." = "Після перезапуску всі прапорці повернуться до значень YouTube.";
 "YTKACE uses this flag, so it can't be changed here." = "YTKACE використовує цей прапорець, тож його не можна змінити тут.";
+"Ads" = "Реклама";
+"Glass & Tabs" = "Скло та вкладки";
