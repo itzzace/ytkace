@@ -168,6 +168,10 @@ static NSString *YTKACEPlaylistIDFromText(NSString *text) {
         [self tab:@"history" title:YTKACELocalized(@"History") symbol:@"clock.arrow.circlepath" key:@"YTKACE.Preference.Tabs.Hidden.History"],
         [self tab:@"notifications" title:YTKACELocalized(@"Notifs") symbol:@"bell" key:@"YTKACE.Preference.Tabs.Hidden.Notifs"],
         [self tab:@"watchlater" title:YTKACELocalized(@"WLater") symbol:@"clock" key:@"YTKACE.Preference.Tabs.Hidden.WatchLater"],
+        [self tab:@"movies" title:YTKACELocalized(@"Movies") symbol:@"film" key:@"YTKACE.Preference.Tabs.Hidden.Movies"],
+        [self tab:@"courses" title:YTKACELocalized(@"Courses") symbol:@"book.closed" key:@"YTKACE.Preference.Tabs.Hidden.Courses"],
+        [self tab:@"playables" title:YTKACELocalized(@"Playables") symbol:@"puzzlepiece" key:@"YTKACE.Preference.Tabs.Hidden.Playables"],
+        [self tab:@"hype" title:YTKACELocalized(@"Charts") symbol:@"chart.bar" key:@"YTKACE.Preference.Tabs.Hidden.Hype"],
         [self tab:@"customplaylist" title:YTKACELocalized(@"Playlist") symbol:@"list.bullet.rectangle" key:@"YTKACE.Preference.Tabs.Hidden.CustomPlaylist"]
     ];
     self.activeTabs = [NSMutableArray array];
@@ -176,7 +180,8 @@ static NSString *YTKACEPlaylistIDFromText(NSString *text) {
         BOOL initiallyInactive = [@[
             @"create", @"music", @"live", @"gaming", @"news", @"sports",
             @"learning", @"fashion", @"playlists", @"history",
-            @"notifications", @"watchlater", @"customplaylist"
+            @"notifications", @"watchlater", @"customplaylist",
+            @"movies", @"courses", @"playables", @"hype"
         ] containsObject:tab[@"token"]];
         id stored = YTKACEPreferenceObject(tab[@"key"]);
         BOOL hidden = [stored respondsToSelector:@selector(boolValue)] ? [stored boolValue] : initiallyInactive;

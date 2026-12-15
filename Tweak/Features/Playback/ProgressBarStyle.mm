@@ -379,6 +379,16 @@ static void YTKACEModularBarLayout(UIView *receiver, SEL selector) {
     if (OriginalModularBarLayout != NULL) {
         ((void (*)(id, SEL))OriginalModularBarLayout)(receiver, selector);
     }
+    // Remove Progress Bar in Shorts. Shorts' bar sits on the tab bar, the
+    // only place a player bar is attached to it.
+    if (YTKACEFeatureEnabled(@"YTKACE.Preference.Shorts.ProgressHidden")) {
+        for (UIView *node = receiver.superview; node != nil; node = node.superview) {
+            if ([NSStringFromClass(node.class) isEqualToString:@"YTPivotBarView"]) {
+                receiver.hidden = YES;
+                return;
+            }
+        }
+    }
     if (YTKACEProgressStyle() == 0) return;
     YTKACEPaintLayers(receiver.layer, YTKACEPlayedColor(), YTKACEScrubberColor(), 0);
     UIView *node = receiver;
@@ -746,10 +756,13 @@ static void YTKACETintInlineSliders(UIView *view, NSUInteger depth) {
     }
 }
 
+void YTKACESponsorMarkInlineScrubber(UIView *bar);
+
 static void YTKACEInlineScrubberLayout(UIView *receiver, SEL selector) {
     if (OriginalInlineScrubberLayout != NULL) {
         ((void (*)(id, SEL))OriginalInlineScrubberLayout)(receiver, selector);
     }
+    YTKACESponsorMarkInlineScrubber(receiver);
     if (YTKACEProgressStyle() == 0) return;
     YTKACETintInlineSliders(receiver, 0);
 }

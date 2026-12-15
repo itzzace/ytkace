@@ -418,6 +418,10 @@ static NSString *YTKACEHideKeyForToken(NSString *token) {
         [token containsString:@"playlist_aggregation"]) {
         return @"YTKACE.Preference.Tabs.Hidden.Playlists";
     }
+    if ([token containsString:@"festorefront"]) return @"YTKACE.Preference.Tabs.Hidden.Movies";
+    if ([token containsString:@"fecourses"]) return @"YTKACE.Preference.Tabs.Hidden.Courses";
+    if ([token containsString:@"femini_app_destination"]) return @"YTKACE.Preference.Tabs.Hidden.Playables";
+    if ([token containsString:@"fehype_leaderboard"]) return @"YTKACE.Preference.Tabs.Hidden.Hype";
     if ([token containsString:@"fehistory"] ||
         [token isEqualToString:@"history"]) {
         return @"YTKACE.Preference.Tabs.Hidden.History";
@@ -492,6 +496,10 @@ static NSString *YTKACECanonicalTabToken(NSString *token) {
         [token containsString:@"playlist_aggregation"]) {
         return @"playlists";
     }
+    if ([token containsString:@"festorefront"]) return @"movies";
+    if ([token containsString:@"fecourses"]) return @"courses";
+    if ([token containsString:@"femini_app_destination"]) return @"playables";
+    if ([token containsString:@"fehype_leaderboard"]) return @"hype";
     if ([token containsString:@"fehistory"] ||
         [token isEqualToString:@"history"]) {
         return @"history";
@@ -754,6 +762,14 @@ static void YTKACESetPivotRenderer(id receiver, SEL selector, id renderer) {
                   @"title": @"WLater", @"key": @"YTKACE.Preference.Tabs.Hidden.WatchLater", @"icon": @1011},
                 @{@"token": @"posts", @"id": @"FEpost_home",
                   @"title": @"Posts", @"key": @"YTKACE.Preference.Tabs.Hidden.Posts", @"icon": @1012},
+                @{@"token": @"movies", @"id": @"FEstorefront",
+                  @"title": @"Movies", @"key": @"YTKACE.Preference.Tabs.Hidden.Movies", @"icon": @1015},
+                @{@"token": @"courses", @"id": @"FEcourses_destination",
+                  @"title": @"Courses", @"key": @"YTKACE.Preference.Tabs.Hidden.Courses", @"icon": @1016},
+                @{@"token": @"playables", @"id": @"FEmini_app_destination",
+                  @"title": @"Playables", @"key": @"YTKACE.Preference.Tabs.Hidden.Playables", @"icon": @1017},
+                @{@"token": @"hype", @"id": @"FEhype_leaderboard",
+                  @"title": @"Charts", @"key": @"YTKACE.Preference.Tabs.Hidden.Hype", @"icon": @1018},
                 @{@"token": @"subscriptions", @"id": @"FEsubscriptions",
                   @"title": YTKACELocalized(@"Subscriptions"),
                   @"key": @"YTKACE.Preference.Tabs.Hidden.Subscriptions",
@@ -1324,6 +1340,10 @@ static NSDictionary *YTKACEExtraTabIcon(NSString *token) {
             @"posts": @[@"", @"",
                          @"bubble.left.and.bubble.right",
                          @"bubble.left.and.bubble.right.fill"],
+            @"movies": @[@"", @"", @"film", @"film.fill"],
+            @"courses": @[@"", @"", @"book.closed", @"book.closed.fill"],
+            @"playables": @[@"", @"", @"puzzlepiece", @"puzzlepiece.fill"],
+            @"hype": @[@"", @"", @"chart.bar", @"chart.bar.fill"],
             @"subscriptions": @[@"youtube_outline/subscriptions_cairo_24pt", @"youtube_fill/subscriptions_cairo_24pt",
                                  @"rectangle.stack", @"rectangle.stack.fill"]
         };
@@ -1391,7 +1411,11 @@ static void YTKACEApplyExtraTabIcon(UIView *view) {
             @"history": @[@"history"],
             @"notifications": @[@"notifs", @"notifications"],
             @"watchlater": @[@"wlater", @"watch later"],
-            @"posts": @[@"posts", @"post"]
+            @"posts": @[@"posts", @"post"],
+            @"movies": @[@"movies", @"storefront"],
+            @"courses": @[@"courses"],
+            @"playables": @[@"playables", @"mini_app"],
+            @"hype": @[@"hype", @"charts"]
         };
         for (NSString *candidate in aliases) {
             for (NSString *alias in aliases[candidate]) {

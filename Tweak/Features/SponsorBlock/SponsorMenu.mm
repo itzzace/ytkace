@@ -23,7 +23,7 @@ static NSString * const YTKACESponsorButtonKey = @"YTKACE.Preference.SponsorBloc
 static NSString * const YTKACESponsorWhitelistKey = @"YTKACE.Preference.SponsorBlock.Whitelist";
 static NSString * const YTKACESponsorUserIDKey = @"YTKACE.SponsorBlock.UserID";
 
-static NSString *YTKACESponsorUserID(void) {
+NSString *YTKACESponsorUserID(void) {
     NSUserDefaults *defaults = NSUserDefaults.standardUserDefaults;
     NSString *stored = [defaults stringForKey:YTKACESponsorUserIDKey];
     if (stored.length >= 30) return stored;

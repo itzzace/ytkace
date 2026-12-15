@@ -316,3 +316,8 @@ void YTKACEInstallNativeShareHooks(void) {
                               (IMP)YTKACEShareEntityExecute,
                               &OriginalShareEntityExecute);
 }
+
+// The player's Share button: the iOS share sheet for this link.
+void YTKACEShareLinkNatively(NSURL *URL, UIView *source) {
+    YTKACEPresentNativeShare(URL, source);
+}

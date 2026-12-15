@@ -2747,6 +2747,12 @@ static BOOL YTKACEContentShouldHide(UIView *view, BOOL *hideSuperview) {
         [identifier isEqualToString:@"id_ui_comments_entry_point_teaser"]) {
         return YES;
     }
+    // The channel membership "Join" button, under videos and on Shorts.
+    if (YTKACEFeatureEnabled(@"YTKACE.Preference.Overlay.JoinHidden") &&
+        ([identifier isEqualToString:@"id_sponsor_button"] ||
+         [identifier isEqualToString:@"eml_reel_sponsor_button"])) {
+        return YES;
+    }
     if (YTKACEShortsSuggestionPillHidden() &&
         [identifier isEqualToString:
             @"id_elements_components_suggested_action"] &&
