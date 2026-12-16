@@ -1089,6 +1089,8 @@ This requires a YouTube restart to take effect." = "✅ سيتم تثبيت آل
 
 "Remove Live Videos from Home" = "إزالة البث المباشر من الصفحة الرئيسية";
 "Removes live streams from the Home feed. Subscriptions, search and channels keep them." = "يزيل البث المباشر من خلاصة الصفحة الرئيسية. تبقى في الاشتراكات والبحث والقنوات.";
+"Remove Upcoming Streams" = "إزالة البث المجدول";
+"Removes scheduled streams and premieres from Home and Subscriptions." = "يزيل البث المجدول والعروض الأولى من الصفحة الرئيسية والاشتراكات.";
 
 "iPhone Duo System Tab Bar" = "شريط علامات التبويب في iPhone Duo";
 "Shows the tabs in the iPhone Duo's own tab bar: the vertical bar, which expands with labels when held, or the floating bar at the bottom when unfolded upright." = "يعرض علامات التبويب في شريط iPhone Duo الخاص: الشريط العمودي الذي يتوسع مع التسميات عند الضغط عليه، أو الشريط العائم في الأسفل عند فتحه عموديًا.";

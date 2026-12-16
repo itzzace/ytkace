@@ -1089,6 +1089,8 @@ This requires a YouTube restart to take effect." = "✅ چاککەرەکانی �
 
 "Remove Live Videos from Home" = "لابردنی ڤیدیۆی ڕاستەوخۆ لە سەرەکی";
 "Removes live streams from the Home feed. Subscriptions, search and channels keep them." = "پەخشی ڕاستەوخۆ لە فیدی سەرەکی لادەبات. بەشداربوونەکان و گەڕان و کەناڵەکان دەیانهێڵنەوە.";
+"Remove Upcoming Streams" = "لابردنی پەخشە داهاتووەکان";
+"Removes scheduled streams and premieres from Home and Subscriptions." = "پەخشە خشتەکراوەکان و نمایشە یەکەمەکان لە سەرەکی و بەشداربوونەکان لادەبات.";
 
 "iPhone Duo System Tab Bar" = "شریتی تابی سیستەمی iPhone Duo";
 "Shows the tabs in the iPhone Duo's own tab bar: the vertical bar, which expands with labels when held, or the floating bar at the bottom when unfolded upright." = "تابەکان لە شریتی تایبەتی iPhone Duo پیشان دەدات: شریتی ستوونی کە بە ڕاگرتن لەگەڵ ناونیشانەکان فراوان دەبێت، یان شریتی خوارەوە کاتێک بە ڕاستی کراوەیە.";

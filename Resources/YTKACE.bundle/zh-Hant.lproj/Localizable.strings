@@ -1089,6 +1089,8 @@ This requires a YouTube restart to take effect." = "✅ 播放復原功能將於
 
 "Remove Live Videos from Home" = "從首頁移除直播影片";
 "Removes live streams from the Home feed. Subscriptions, search and channels keep them." = "從首頁動態中移除直播。訂閱內容、搜尋和頻道仍會顯示。";
+"Remove Upcoming Streams" = "移除即將開始的直播";
+"Removes scheduled streams and premieres from Home and Subscriptions." = "從首頁和訂閱內容中移除已排定的直播和首播。";
 
 "iPhone Duo System Tab Bar" = "iPhone Duo 系統標籤列";
 "Shows the tabs in the iPhone Duo's own tab bar: the vertical bar, which expands with labels when held, or the floating bar at the bottom when unfolded upright." = "在 iPhone Duo 內建的標籤列中顯示標籤：按住時展開顯示名稱的直立列，或直立展開時底部的浮動列。";

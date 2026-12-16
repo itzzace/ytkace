@@ -1089,6 +1089,8 @@ This requires a YouTube restart to take effect." = "✅ 재생 복구 기능이 
 
 "Remove Live Videos from Home" = "홈에서 라이브 동영상 삭제";
 "Removes live streams from the Home feed. Subscriptions, search and channels keep them." = "홈 피드에서 라이브 스트림을 삭제합니다. 구독, 검색, 채널에는 계속 표시됩니다.";
+"Remove Upcoming Streams" = "예정된 스트림 삭제";
+"Removes scheduled streams and premieres from Home and Subscriptions." = "예정된 실시간 스트림과 최초 공개를 홈과 구독에서 삭제합니다.";
 
 "iPhone Duo System Tab Bar" = "iPhone Duo 시스템 탭 막대";
 "Shows the tabs in the iPhone Duo's own tab bar: the vertical bar, which expands with labels when held, or the floating bar at the bottom when unfolded upright." = "iPhone Duo 자체 탭 막대에 탭을 표시합니다. 길게 누르면 레이블과 함께 펼쳐지는 세로 막대, 또는 세로로 펼쳤을 때 하단의 플로팅 막대입니다.";

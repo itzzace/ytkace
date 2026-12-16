@@ -1102,6 +1102,8 @@ This requires a YouTube restart to take effect.";
 
 "Remove Live Videos from Home" = "Remove Live Videos from Home";
 "Removes live streams from the Home feed. Subscriptions, search and channels keep them." = "Removes live streams from the Home feed. Subscriptions, search and channels keep them.";
+"Remove Upcoming Streams" = "Remove Upcoming Streams";
+"Removes scheduled streams and premieres from Home and Subscriptions." = "Removes scheduled streams and premieres from Home and Subscriptions.";
 
 "Remove Live Shorts" = "Remove Live Shorts";
 "Hide live broadcasts from the Shorts feed." = "Hide live broadcasts from the Shorts feed.";

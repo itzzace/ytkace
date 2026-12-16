@@ -1089,6 +1089,8 @@ Wird erst nach einem Neustart von YouTube wirksam.";
 
 "Remove Live Videos from Home" = "Livevideos von der Startseite entfernen";
 "Removes live streams from the Home feed. Subscriptions, search and channels keep them." = "Entfernt Livestreams aus dem Startseiten-Feed. Abos, Suche und Kanäle behalten sie.";
+"Remove Upcoming Streams" = "Geplante Streams entfernen";
+"Removes scheduled streams and premieres from Home and Subscriptions." = "Entfernt geplante Streams und Premieren von der Startseite und aus den Abos.";
 
 "iPhone Duo System Tab Bar" = "iPhone Duo-System-Tableiste";
 "Shows the tabs in the iPhone Duo's own tab bar: the vertical bar, which expands with labels when held, or the floating bar at the bottom when unfolded upright." = "Zeigt die Tabs in der eigenen Tableiste des iPhone Duo: die vertikale Leiste, die beim Halten mit Beschriftungen aufklappt, oder die schwebende Leiste unten, wenn es aufgeklappt aufrecht steht.";

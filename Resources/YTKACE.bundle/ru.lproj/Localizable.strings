@@ -1089,6 +1089,8 @@ This requires a YouTube restart to take effect." = "✅ Восстановлен
 
 "Remove Live Videos from Home" = "Убрать прямые эфиры с главной";
 "Removes live streams from the Home feed. Subscriptions, search and channels keep them." = "Убирает прямые трансляции из ленты на главной. В подписках, поиске и на каналах они остаются.";
+"Remove Upcoming Streams" = "Убрать запланированные трансляции";
+"Removes scheduled streams and premieres from Home and Subscriptions." = "Убирает запланированные трансляции и премьеры с главной и из подписок.";
 
 "iPhone Duo System Tab Bar" = "Системная панель вкладок iPhone Duo";
 "Shows the tabs in the iPhone Duo's own tab bar: the vertical bar, which expands with labels when held, or the floating bar at the bottom when unfolded upright." = "Показывает вкладки на собственной панели iPhone Duo: вертикальной панели, которая раскрывается с подписями при удержании, или плавающей панели внизу, когда он разложен вертикально.";

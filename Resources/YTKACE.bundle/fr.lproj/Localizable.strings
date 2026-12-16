@@ -1089,6 +1089,8 @@ YouTube doit être redémarré pour que cela prenne effet.";
 
 "Remove Live Videos from Home" = "Retirer les vidéos en direct de l’accueil";
 "Removes live streams from the Home feed. Subscriptions, search and channels keep them." = "Retire les diffusions en direct du flux d’accueil. Abonnements, recherche et chaînes les gardent.";
+"Remove Upcoming Streams" = "Retirer les diffusions à venir";
+"Removes scheduled streams and premieres from Home and Subscriptions." = "Retire les diffusions programmées et les premières de l’accueil et des abonnements.";
 
 "iPhone Duo System Tab Bar" = "Barre d’onglets système de l’iPhone Duo";
 "Shows the tabs in the iPhone Duo's own tab bar: the vertical bar, which expands with labels when held, or the floating bar at the bottom when unfolded upright." = "Affiche les onglets dans la barre propre à l’iPhone Duo : la barre verticale, qui s’étend avec les libellés quand on la maintient, ou la barre flottante en bas quand il est déplié à la verticale.";

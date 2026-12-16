@@ -1072,6 +1072,8 @@ This requires a YouTube restart to take effect." = "✅ Los hooks de recuperaci�
 
 "Remove Live Videos from Home" = "Quitar vídeos en directo de Inicio";
 "Removes live streams from the Home feed. Subscriptions, search and channels keep them." = "Quita las emisiones en directo del feed de Inicio. Suscripciones, búsqueda y canales las mantienen.";
+"Remove Upcoming Streams" = "Quitar emisiones programadas";
+"Removes scheduled streams and premieres from Home and Subscriptions." = "Quita las emisiones programadas y los estrenos de Inicio y Suscripciones.";
 
 "iPhone Duo System Tab Bar" = "Barra de pestañas del sistema del iPhone Duo";
 "Shows the tabs in the iPhone Duo's own tab bar: the vertical bar, which expands with labels when held, or the floating bar at the bottom when unfolded upright." = "Muestra las pestañas en la barra propia del iPhone Duo: la barra vertical, que se amplía con etiquetas al mantenerla pulsada, o la barra flotante inferior cuando está desplegado y en vertical.";

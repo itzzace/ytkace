@@ -1045,6 +1045,8 @@
 "Still show Shorts on channel pages when shelves are removed." = "Показувати Shorts на сторінках каналів, навіть якщо полиці приховані.";
 "Remove Live Videos from Home" = "Видалити прямі трансляції з Головної";
 "Removes live streams from the Home feed. Subscriptions, search and channels keep them." = "Видаляє прямі трансляції зі стрічки Головної. Підписки, пошук і канали їх зберігають.";
+"Remove Upcoming Streams" = "Прибрати заплановані трансляції";
+"Removes scheduled streams and premieres from Home and Subscriptions." = "Прибирає заплановані трансляції та прем’єри з головної та з підписок.";
 "Remove Live Shorts" = "Видалити прямі Shorts";
 "Hide live broadcasts from the Shorts feed." = "Приховує прямі трансляції зі стрічки Shorts.";
 "Remove Posts from Shorts" = "Видалити дописи з Shorts";
