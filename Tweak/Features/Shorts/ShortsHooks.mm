@@ -1430,20 +1430,31 @@ static void YTKACEShortsTimeChanged(NSNotification *notification) {
     // start when the Short loops.
     const BOOL ended = time >= duration - 0.08 ||
         (previous >= duration - 1.0 && time < 1.0);
+    // Each Short has its own controller but they share one player, so the last time
+    // updates of a Short that just ended can arrive for the next Short's controller and
+    // advance again (skipping 2-3). Remember the video we left, app-wide.
+    SEL currentVideo = NSSelectorFromString(@"currentVideoID");
+    id playingID = [player respondsToSelector:currentVideo]
+        ? ((id (*)(id, SEL))objc_msgSend)(player, currentVideo) : nil;
+    static id leftVideoID;
     if (!ended) {
         if (time < duration * 0.5 && time >= 1.0) {
             objc_setAssociatedObject(shorts, YTKACEShortsSkipAssociation, nil,
                                      OBJC_ASSOCIATION_RETAIN_NONATOMIC);
         }
+        // The next Short is really playing: coming back to the one we left can advance again.
+        if (time >= 2.0 && leftVideoID != nil && playingID != nil && ![playingID isEqual:leftVideoID]) leftVideoID = nil;
         return;
     }
     if ([objc_getAssociatedObject(shorts, YTKACEShortsSkipAssociation) boolValue]) {
         return;
     }
+    if (playingID != nil && [playingID isEqual:leftVideoID]) return;
     // Hold off while comments are open; the next loop end tries again.
     if (YTKACEShortsPanelOpen(shorts)) return;
     objc_setAssociatedObject(shorts, YTKACEShortsSkipAssociation, @YES,
                              OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    if (playingID != nil) leftVideoID = playingID;
     id delayValue = YTKACEPreferenceObject(@"YTKACE.Preference.Shorts.AutoScrollDelay");
     const double delay = [delayValue respondsToSelector:@selector(doubleValue)]
         ? MAX(0.0, MIN([delayValue doubleValue], 5.0)) : 0.0;
@@ -1451,6 +1462,7 @@ static void YTKACEShortsTimeChanged(NSNotification *notification) {
         if (!YTKACEAdvanceShort(shorts, player)) {
             objc_setAssociatedObject(shorts, YTKACEShortsSkipAssociation, nil,
                                      OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+            leftVideoID = nil;
         }
         return;
     }
@@ -1474,11 +1486,13 @@ static void YTKACEShortsTimeChanged(NSNotification *notification) {
         if (YTKACEShortsPanelOpen(strongShorts)) {
             objc_setAssociatedObject(strongShorts, YTKACEShortsSkipAssociation, nil,
                                      OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+            leftVideoID = nil;
             return;
         }
         if (!YTKACEAdvanceShort(strongShorts, strongPlayer)) {
             objc_setAssociatedObject(strongShorts, YTKACEShortsSkipAssociation, nil,
                                      OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+            leftVideoID = nil;
         }
     });
 }

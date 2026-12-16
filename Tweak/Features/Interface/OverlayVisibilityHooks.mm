@@ -1287,6 +1287,22 @@ static BOOL YTKACEFullscreenIsPill(id group) {
     return NO;
 }
 
+// Some bars have no Like button (iPad, some videos: just ⋯ and chat). Then the pill is the
+// first group holding any of YouTube's bar buttons.
+static BOOL YTKACEFullscreenHasBarButton(id group) {
+    static NSSet<NSString *> *ids;
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{
+        ids = [NSSet setWithArray:@[@"id.video.like.button", @"id.video.dislike.button", @"id.video.add_to.button",
+                                    @"id.video.share.button", @"id.player.chat.toggle.button", @"id.elements.button"]];
+    });
+    for (id slot in YTKACEFullscreenChildren(group)) {
+        NSString *identifier = YTKACEFullscreenID(YTKACEFullscreenButton(slot));
+        if (identifier != nil && [ids containsObject:identifier]) return YES;
+    }
+    return NO;
+}
+
 static const void *YTKACEFullscreenNameKey = &YTKACEFullscreenNameKey;
 
 // YTKACE's buttons in the fullscreen zone, as [{id, width}] in their own
@@ -1499,6 +1515,10 @@ static void YTKACEApplyFullscreenBar(UIView *bar) {
     id pill = nil;
     for (id group in groups) {
         if (YTKACEFullscreenIsPill(group)) pill = group;
+    }
+    for (id group in groups) {
+        if (pill != nil) break;
+        if (YTKACEFullscreenHasBarButton(group)) pill = group;
     }
     if (pill == nil) return;
     BOOL changed = NO;
