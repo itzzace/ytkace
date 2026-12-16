@@ -1089,6 +1089,8 @@ Geçerli olması için YouTube'un yeniden başlatılması gerekir.";
 
 "Remove Live Videos from Home" = "Ana sayfadan canlı videoları kaldır";
 "Removes live streams from the Home feed. Subscriptions, search and channels keep them." = "Ana sayfa akışından canlı yayınları kaldırır. Abonelikler, arama ve kanallar bunları gösterir.";
+"Remove Upcoming Streams" = "Planlanmış yayınları kaldır";
+"Removes scheduled streams and premieres from Home and Subscriptions." = "Planlanmış yayınları ve galaları Ana Sayfa'dan ve Abonelikler'den kaldırır.";
 
 "iPhone Duo System Tab Bar" = "iPhone Duo sistem sekme çubuğu";
 "Shows the tabs in the iPhone Duo's own tab bar: the vertical bar, which expands with labels when held, or the floating bar at the bottom when unfolded upright." = "Sekmeleri iPhone Duo’nun kendi sekme çubuğunda gösterir: basılı tutunca etiketlerle genişleyen dikey çubuk ya da dik açıkken alttaki yüzen çubuk.";

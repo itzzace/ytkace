@@ -1089,6 +1089,8 @@ This requires a YouTube restart to take effect." = "✅ 再生の復帰機能は
 
 "Remove Live Videos from Home" = "ホームからライブ動画を削除";
 "Removes live streams from the Home feed. Subscriptions, search and channels keep them." = "ホームのフィードからライブ配信を削除します。登録チャンネル、検索、チャンネルには表示されます。";
+"Remove Upcoming Streams" = "予定のライブ配信を削除";
+"Removes scheduled streams and premieres from Home and Subscriptions." = "予定されているライブ配信とプレミア公開をホームと登録チャンネルから削除します。";
 
 "iPhone Duo System Tab Bar" = "iPhone Duoのシステムタブバー";
 "Shows the tabs in the iPhone Duo's own tab bar: the vertical bar, which expands with labels when held, or the floating bar at the bottom when unfolded upright." = "タブをiPhone Duo独自のタブバーに表示します。長押しでラベル付きに広がる縦のバー、または縦向きで開いたときの下部のフローティングバーです。";

@@ -1067,6 +1067,8 @@ This requires a YouTube restart to take effect." = "✅ Przywracanie odtwarzania
 
 "Remove Live Videos from Home" = "Usuń transmisje na żywo z głównej";
 "Removes live streams from the Home feed. Subscriptions, search and channels keep them." = "Usuwa transmisje na żywo z kanału głównego. Subskrypcje, wyszukiwanie i kanały je zachowują.";
+"Remove Upcoming Streams" = "Usuń zaplanowane transmisje";
+"Removes scheduled streams and premieres from Home and Subscriptions." = "Usuwa zaplanowane transmisje i premiery ze strony głównej i subskrypcji.";
 
 "Remove Live Shorts" = "Usuń transmisje na żywo w Shorts";
 "Hide live broadcasts from the Shorts feed." = "Ukrywa transmisje na żywo w feedzie Shorts.";

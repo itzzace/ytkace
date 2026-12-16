@@ -1631,6 +1631,7 @@ static _Atomic BOOL YTKACEFeedHideCommunity = NO;
 static _Atomic BOOL YTKACEFeedHideHorizontalShelves = NO;
 static _Atomic BOOL YTKACEFeedHideMixes = NO;
 static _Atomic BOOL YTKACEFeedHideHomeLive = NO;
+static _Atomic BOOL YTKACEFeedHideUpcoming = NO;
 static _Atomic BOOL YTKACEFeedHidePlayables = NO;
 static _Atomic BOOL YTKACEFeedHideAIBlock = NO;
 static _Atomic BOOL YTKACEFeedHideAIWarn = NO;
@@ -1653,10 +1654,11 @@ static void YTKACEFeedRefreshFlags(void) {
         YTKACEFeatureEnabled(@"YTKACE.Preference.Feed.HomeLiveHidden");
     BOOL hidePlayables =
         YTKACEFeatureEnabled(@"YTKACE.Preference.Feed.PlayablesHidden");
+    BOOL hideUpcoming = YTKACEFeatureEnabled(@"YTKACE.Preference.Feed.UpcomingHidden");
     BOOL hideAIBlock = YTKACEFeatureEnabled(@"YTKACE.Preference.Feed.AIChannelsHidden");
     BOOL hideAIWarn = YTKACEFeatureEnabled(@"YTKACE.Preference.Feed.SuspectedAIChannelsHidden");
     if (hideAIBlock || hideAIWarn) YTKACEAiSListRefreshIfStale();
-    BOOL hideAny = (hideShorts || hideProducts || hideHomeLive ||
+    BOOL hideAny = (hideShorts || hideProducts || hideHomeLive || hideUpcoming ||
         hideCommunity || hideHorizontalShelves || hideMixes || hidePlayables || hideAIBlock || hideAIWarn);
     BOOL actionHideAny = YTKACEAnyActionPreferenceEnabled();
     BOOL contentHideAny = (hideAny ||
@@ -1688,6 +1690,7 @@ static void YTKACEFeedRefreshFlags(void) {
     atomic_store(&YTKACEFeedHideHorizontalShelves, hideHorizontalShelves);
     atomic_store(&YTKACEFeedHideMixes, hideMixes);
     atomic_store(&YTKACEFeedHideHomeLive, hideHomeLive);
+    atomic_store(&YTKACEFeedHideUpcoming, hideUpcoming);
     atomic_store(&YTKACEFeedHidePlayables, hidePlayables);
     atomic_store(&YTKACEFeedHideAIBlock, hideAIBlock);
     atomic_store(&YTKACEFeedHideAIWarn, hideAIWarn);
@@ -1879,6 +1882,7 @@ typedef NS_OPTIONS(NSUInteger, YTKACEFeedKind) {
     YTKACEFeedKindPlayable  = 1 << 3,
     YTKACEFeedKindHorizontalShelves = 1 << 4,
     YTKACEFeedKindLive      = 1 << 5,
+    YTKACEFeedKindUpcoming  = 1 << 6,
 };
 
 static NSArray<NSString *> *YTKACEShortsClasses(void) {
@@ -2294,6 +2298,19 @@ static NSArray<NSString *> *YTKACELiveBytesMarkers(void) {
     return v;
 }
 
+// Scheduled streams and premieres have a Notify me button whose command is the
+// reminder endpoint, field 123790168 (key bytes c2 b5 9c d8 03). Nothing else
+// in a feed carries it, and it's the same in every language.
+static BOOL YTKACEBytesHaveReminder(NSData *bytes) {
+    static NSData *key;
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{
+        const unsigned char raw[] = {0xc2, 0xb5, 0x9c, 0xd8, 0x03};
+        key = [NSData dataWithBytes:raw length:sizeof(raw)];
+    });
+    return bytes.length != 0 && [bytes rangeOfData:key options:0 range:NSMakeRange(0, bytes.length)].location != NSNotFound;
+}
+
 static NSArray<NSString *> *YTKACEHorizontalShelfBytesMarkers(void) {
     static NSArray<NSString *> *v;
     static dispatch_once_t t;
@@ -2323,7 +2340,7 @@ static YTKACEFeedKind YTKACEFeedKindForSection(id section,
     }
     BOOL truncated = NO;
     YTKACEFeedKind structural = YTKACEFeedKindStructural(
-        section, wanted & ~(YTKACEFeedKindHorizontalShelves | YTKACEFeedKindLive), &truncated);
+        section, wanted & ~(YTKACEFeedKindHorizontalShelves | YTKACEFeedKindLive | YTKACEFeedKindUpcoming), &truncated);
     if ((wanted & YTKACEFeedKindShorts) &&
         !(structural & YTKACEFeedKindShorts)) {
         if (YTKACEFastAllChildrenReel(section)) {
@@ -2355,6 +2372,10 @@ static YTKACEFeedKind YTKACEFeedKindForSection(id section,
                 YTKACEBytesContain(bytes, YTKACELiveBytesMarkers())) {
                 structural |= YTKACEFeedKindLive;
             }
+            if ((missing & YTKACEFeedKindUpcoming) && YTKACEBytesHaveReminder(bytes)) {
+                structural |= YTKACEFeedKindUpcoming;
+            }
+
             if ((missing & YTKACEFeedKindHorizontalShelves) &&
                 YTKACEBytesContain(bytes,
                                    YTKACEHorizontalShelfBytesMarkers())) {
@@ -2658,7 +2679,11 @@ static NSArray *YTKACEFilteredFeedSections(id receiver, NSArray *sections) {
         YTKACEShortsSurface(receiver) == YTKACEFeedSurfaceHome;
     // The Live tab or chip on Home is a page of live streams the user opened.
     if (hideLive && YTKACEOnHomeLivePage(receiver)) hideLive = NO;
+    const YTKACEFeedSurface surface = YTKACEShortsSurface(receiver);
+    BOOL hideUpcoming = atomic_load(&YTKACEFeedHideUpcoming) &&
+        (surface == YTKACEFeedSurfaceHome || surface == YTKACEFeedSurfaceSubscriptions);
     YTKACEFeedKind wanted = 0;
+    if (hideUpcoming) wanted |= YTKACEFeedKindUpcoming;
     if (hideShorts) wanted |= YTKACEFeedKindShorts;
     if (hideProducts) wanted |= YTKACEFeedKindProducts;
     if (hideCommunity) wanted |= YTKACEFeedKindCommunity;
@@ -2699,6 +2724,7 @@ static NSArray *YTKACEFilteredFeedSections(id receiver, NSArray *sections) {
         else if (hideCommunity && (kind & YTKACEFeedKindCommunity)) cut = @"community";
         else if (hidePlayables && (kind & YTKACEFeedKindPlayable)) cut = @"playables";
         else if (hideLive && (kind & YTKACEFeedKindLive)) cut = @"live";
+        else if (hideUpcoming && (kind & YTKACEFeedKindUpcoming)) cut = @"upcoming";
         else if (hideHorizontalShelves &&
             (kind & YTKACEFeedKindHorizontalShelves)) cut = @"shelves";
         if (cut != nil) {

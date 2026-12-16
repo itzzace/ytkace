@@ -1047,6 +1047,8 @@
 
 "Remove Live Videos from Home" = "Remover vídeos ao vivo do Início";
 "Removes live streams from the Home feed. Subscriptions, search and channels keep them." = "Remove transmissões ao vivo do feed do Início. Inscrições, pesquisa e canais continuam mostrando.";
+"Remove Upcoming Streams" = "Remover transmissões agendadas";
+"Removes scheduled streams and premieres from Home and Subscriptions." = "Remove transmissões agendadas e estreias do Início e das Inscrições.";
 
 "iPhone Duo System Tab Bar" = "Barra de abas do sistema do iPhone Duo";
 "Shows the tabs in the iPhone Duo's own tab bar: the vertical bar, which expands with labels when held, or the floating bar at the bottom when unfolded upright." = "Mostra as abas na barra própria do iPhone Duo: a barra vertical, que se expande com rótulos ao ser pressionada, ou a barra flutuante embaixo quando aberto na vertical.";

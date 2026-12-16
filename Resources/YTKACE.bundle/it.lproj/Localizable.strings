@@ -1089,6 +1089,8 @@ Richiede il riavvio di YouTube.";
 
 "Remove Live Videos from Home" = "Rimuovi video dal vivo dalla Home";
 "Removes live streams from the Home feed. Subscriptions, search and channels keep them." = "Rimuove le dirette dal feed della Home. Iscrizioni, ricerca e canali le mantengono.";
+"Remove Upcoming Streams" = "Rimuovi live in programma";
+"Removes scheduled streams and premieres from Home and Subscriptions." = "Rimuove le live in programma e le anteprime dalla Home e dalle Iscrizioni.";
 
 "iPhone Duo System Tab Bar" = "Barra dei pannelli di sistema di iPhone Duo";
 "Shows the tabs in the iPhone Duo's own tab bar: the vertical bar, which expands with labels when held, or the floating bar at the bottom when unfolded upright." = "Mostra i pannelli nella barra di iPhone Duo: la barra verticale, che si espande con le etichette quando la tieni premuta, o la barra mobile in basso quando è aperto in verticale.";

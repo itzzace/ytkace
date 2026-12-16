@@ -125,6 +125,7 @@ void YTKACERegisterDefaults(void) {
         @"YTKACE.Preference.Feed.HorizontalShelvesHidden": @NO,
         @"YTKACE.Preference.Feed.MixesHidden": @NO,
         @"YTKACE.Preference.Feed.HomeLiveHidden": @NO,
+        @"YTKACE.Preference.Feed.UpcomingHidden": @NO,
         @"YTKACE.Preference.Feed.PlayablesHidden": @NO,
         @"YTKACE.Preference.Navigation.MessagesHidden": @NO,
         @"YTKACE.Preference.Navigation.HoldSearchOpenLink": @NO,

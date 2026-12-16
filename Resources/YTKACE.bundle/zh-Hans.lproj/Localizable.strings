@@ -1089,6 +1089,8 @@ This requires a YouTube restart to take effect." = "✅ 播放恢复钩子将在
 
 "Remove Live Videos from Home" = "从首页移除直播视频";
 "Removes live streams from the Home feed. Subscriptions, search and channels keep them." = "从首页 Feed 中移除直播。订阅、搜索和频道中仍会显示。";
+"Remove Upcoming Streams" = "移除即将开始的直播";
+"Removes scheduled streams and premieres from Home and Subscriptions." = "从首页和订阅中移除已预定的直播和首播。";
 
 "iPhone Duo System Tab Bar" = "iPhone Duo 系统标签栏";
 "Shows the tabs in the iPhone Duo's own tab bar: the vertical bar, which expands with labels when held, or the floating bar at the bottom when unfolded upright." = "在 iPhone Duo 自带的标签栏中显示标签：按住时展开显示名称的竖直栏，或竖直展开时底部的浮动栏。";
