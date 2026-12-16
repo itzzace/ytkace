@@ -118,6 +118,9 @@ static int YTKACETransitionInt(id transition, NSString *name) {
 
 
 
+// When the user last touched the screen (any window), for telling their own actions apart.
+CFTimeInterval YTKACELastUserTouchTime(void) { return YTKACELastTouchTime; }
+
 static void YTKACESendEvent(id receiver, SEL selector, UIEvent *event) {
     if (event.type == UIEventTypeTouches) {
         YTKACELastTouchTime = CACurrentMediaTime();

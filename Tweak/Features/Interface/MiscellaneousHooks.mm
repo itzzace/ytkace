@@ -241,6 +241,8 @@ NSInteger YTKACECaptionsMode(void) {
     return 0;
 }
 
+CFTimeInterval YTKACELastUserTouchTime(void);
+
 static BOOL YTKACECaptionValue(id receiver, SEL selector) {
     NSString *name = NSStringFromSelector(selector).lowercaseString;
     BOOL negative = [name containsString:@"disabled"] ||
@@ -731,6 +733,25 @@ static void YTKACEDiscoverMiscHooks(void) {
     });
 }
 
+static IMP OriginalActiveCaptionTrackDidChange;
+
+// YouTube tells the player when the active caption track changes, and why.
+// Always Off: YouTube turns captions on by itself for some videos (reason 2,
+// e.g. auto-generated or translated captions). Turn them back off with
+// YouTube's own CC toggle so its state stays right and the CC button works.
+static void YTKACEActiveCaptionTrackDidChange(id receiver, SEL selector, id video, id track, long long reason) {
+    ((void (*)(id, SEL, id, id, long long))OriginalActiveCaptionTrackDidChange)(receiver, selector, video, track, reason);
+    if (track == nil || reason != 2 || YTKACECaptionsMode() != 2) return;
+    if (CACurrentMediaTime() - YTKACELastUserTouchTime() <= 2.0) return;
+    SEL toggle = NSSelectorFromString(@"toggleClosedCaptions");
+    if (![receiver respondsToSelector:toggle]) return;
+    __weak id weakPlayer = receiver;
+    dispatch_async(dispatch_get_main_queue(), ^{
+        id player = weakPlayer;
+        if (player != nil) ((void (*)(id, SEL))objc_msgSend)(player, toggle);
+    });
+}
+
 void YTKACEInstallMiscellaneousHooks(void) {
     NSUserDefaults *defaults = NSUserDefaults.standardUserDefaults;
     if ([defaults objectForKey:@"YTKACE.Preference.Playback.CaptionsMode"] == nil) {
@@ -738,6 +759,8 @@ void YTKACEInstallMiscellaneousHooks(void) {
             : ([defaults boolForKey:@"YTKACE.Preference.Playback.CaptionsAlwaysOn"] ? 1 : 0);
         if (legacy != 0) [defaults setInteger:legacy forKey:@"YTKACE.Preference.Playback.CaptionsMode"];
     }
+    YTKACEInstallInstanceHook(@"YTMainAppVideoPlayerOverlayViewController", @"singleVideo:activeCaptionTrackDidChange:reason:",
+                              (IMP)YTKACEActiveCaptionTrackDidChange, &OriginalActiveCaptionTrackDidChange);
     if (YTKACEMiscOriginals == nil) {
         YTKACEMiscOriginals = [NSMutableDictionary dictionary];
         YTKACECaptionControllers = [NSHashTable weakObjectsHashTable];
