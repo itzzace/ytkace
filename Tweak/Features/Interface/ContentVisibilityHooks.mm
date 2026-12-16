@@ -2601,6 +2601,31 @@ static NSArray *YTKACEMixFilteredFeedSections(NSArray *sections) {
     return kept;
 }
 
+BOOL YTKACEHomeLiveFilterActive(void);
+BOOL YTKACEHomeTabsLayoutActive(void);
+
+// Home tabs: each tab is a YTTabViewController whose tab renderer names its
+// filter. Without tabs, the Live chip's request says it's the Live filter.
+static BOOL YTKACEOnHomeLivePage(id receiver) {
+    // Without Home tabs, the Live chip reloads the same list, so go by the
+    // last Home request.
+    if (!YTKACEHomeTabsLayoutActive()) return YTKACEHomeLiveFilterActive();
+    id controller = receiver;
+    for (NSInteger i = 0; i < 8 && controller != nil; i++) {
+        if ([NSStringFromClass([controller class]) isEqualToString:@"YTTabViewController"]) {
+            Ivar ivar = class_getInstanceVariable([controller class], "_model");
+            id model = ivar != NULL ? object_getIvar(controller, ivar) : nil;
+            NSString *identifier = [model respondsToSelector:@selector(tabIdentifier)]
+                ? ((id (*)(id, SEL))objc_msgSend)(model, @selector(tabIdentifier)) : nil;
+            return [identifier isKindOfClass:NSString.class] &&
+                [identifier isEqualToString:@"ATTRIBUTE_FILTER_TYPE_LIVE"];
+        }
+        controller = [controller respondsToSelector:@selector(parentViewController)]
+            ? [controller parentViewController] : nil;
+    }
+    return NO;
+}
+
 static NSArray *YTKACEFilteredFeedSections(id receiver, NSArray *sections) {
     YTKACEFeedEnsureFlagObserver();
     NSArray *adFiltered = YTKACEMixFilteredFeedSections(
@@ -2631,17 +2656,8 @@ static NSArray *YTKACEFilteredFeedSections(id receiver, NSArray *sections) {
     BOOL hidePlayables = atomic_load(&YTKACEFeedHidePlayables);
     BOOL hideLive = atomic_load(&YTKACEFeedHideHomeLive) &&
         YTKACEShortsSurface(receiver) == YTKACEFeedSurfaceHome;
-    if (hideLive) {
-        // Home's "Live" chip loads a page of live streams under Home's browse
-        // ID, which the user opened on purpose. Its batches are half live
-        // streams (the other sections aren't videos), while regular Home
-        // batches have one or two, so a batch that is at least half live is kept.
-        NSUInteger live = 0;
-        for (id section in adFiltered) {
-            if (YTKACEFeedKindForSection(section, YTKACEFeedKindLive) & YTKACEFeedKindLive) live++;
-        }
-        if (live >= 3 && live * 2 >= adFiltered.count) hideLive = NO;
-    }
+    // The Live tab or chip on Home is a page of live streams the user opened.
+    if (hideLive && YTKACEOnHomeLivePage(receiver)) hideLive = NO;
     YTKACEFeedKind wanted = 0;
     if (hideShorts) wanted |= YTKACEFeedKindShorts;
     if (hideProducts) wanted |= YTKACEFeedKindProducts;
