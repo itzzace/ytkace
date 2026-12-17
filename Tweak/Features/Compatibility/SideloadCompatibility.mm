@@ -271,9 +271,14 @@ static void YTKACEApplicationSetDelegate(UIApplication *receiver,
 
 static void YTKACESetAlternateIcon(UIApplication *receiver, SEL selector, NSString *name, void (^completion)(NSError *)) {
     atomic_fetch_add(&YTKACERealIdentifierDepth, 1);
-    __block atomic_flag released = ATOMIC_FLAG_INIT;
+    // Released once: by iOS's callback or the timeout, whichever comes first.
+    NSMutableArray *pending = [NSMutableArray arrayWithObject:@YES];
     void (^release)(void) = ^{
-        if (!atomic_flag_test_and_set(&released)) atomic_fetch_sub(&YTKACERealIdentifierDepth, 1);
+        @synchronized (pending) {
+            if (pending.count == 0) return;
+            [pending removeAllObjects];
+        }
+        atomic_fetch_sub(&YTKACERealIdentifierDepth, 1);
     };
     // In case iOS never calls back.
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(5 * NSEC_PER_SEC)), dispatch_get_main_queue(), release);
