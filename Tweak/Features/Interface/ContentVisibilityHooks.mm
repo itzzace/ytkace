@@ -2736,10 +2736,22 @@ static NSArray *YTKACEFilteredFeedSections(id receiver, NSArray *sections) {
     return filtered;
 }
 
+// YouTube inserts some ad sections into the middle of a feed later on. Removing only the
+// ad inside them left YouTube's own list showing a row that vanished on the next page,
+// which made the feed jump. The whole section comes out of YouTube's list here instead.
+static void YTKACEDropInsertedAdSections(NSArray *sections) {
+    if (![sections isKindOfClass:NSMutableArray.class] || sections.count == 0) return;
+    NSIndexSet *ads = [sections indexesOfObjectsPassingTest:^BOOL(id section, __unused NSUInteger index, __unused BOOL *stop) {
+        return YTKACESectionIsAllAds(section);
+    }];
+    if (ads.count != 0) [(NSMutableArray *)sections removeObjectsAtIndexes:ads];
+}
+
 static id YTKACESectionControllers(id receiver, SEL selector,
                                    NSArray *sections, id reloadMap) {
     if (OriginalSectionControllers == NULL) return nil;
     YTKACEEnsureStructuralActionHook();
+    YTKACEDropInsertedAdSections(sections);
     NSArray *filtered = YTKACEFilteredFeedSections(receiver, sections);
     return ((id (*)(id, SEL, id, id))OriginalSectionControllers)(
         receiver, selector, filtered, reloadMap);

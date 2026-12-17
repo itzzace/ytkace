@@ -6,6 +6,7 @@
 #import <UIKit/UIKit.h>
 #import <objc/message.h>
 #import <objc/runtime.h>
+#import <stdatomic.h>
 
 static NSString * const YTKACEYouTubeIdentifier = @"com.google.ios.youtube";
 static NSString * const YTKACEYouTubeName = @"YouTube";
@@ -18,6 +19,15 @@ static IMP OriginalSSOSetTemporary;
 static IMP OriginalSSOConfigurationInit;
 static IMP OriginalGroupContainerURL;
 static IMP OriginalApplicationSetDelegate;
+static IMP OriginalSetAlternateIcon, OriginalAlternateIconName, OriginalSupportsAlternateIcons;
+
+// While iOS changes or reads the app icon it needs the real bundle id; with YouTube's
+// id it asks about an app that isn't installed and gets a permission error (-54).
+static atomic_int YTKACERealIdentifierDepth;
+
+static BOOL YTKACEUseRealIdentifier(void) {
+    return atomic_load(&YTKACERealIdentifierDepth) > 0;
+}
 
 static BOOL YTKACEIsSideloaded(void) {
     NSURL *receiptURL = NSBundle.mainBundle.appStoreReceiptURL;
@@ -83,7 +93,7 @@ static NSBundle *YTKACEBundleWithIdentifier(id receiver,
 }
 
 static NSString *YTKACEBundleIdentifier(NSBundle *receiver, SEL selector) {
-    if (receiver == NSBundle.mainBundle) {
+    if (receiver == NSBundle.mainBundle && !YTKACEUseRealIdentifier()) {
         return YTKACEYouTubeIdentifier;
     }
     return OriginalBundleIdentifier == NULL
@@ -95,7 +105,7 @@ static NSDictionary *YTKACEInfoDictionary(NSBundle *receiver, SEL selector) {
     NSDictionary *info = OriginalInfoDictionary == NULL
         ? nil
         : ((id (*)(id, SEL))OriginalInfoDictionary)(receiver, selector);
-    if (receiver != NSBundle.mainBundle || info == nil) {
+    if (receiver != NSBundle.mainBundle || info == nil || YTKACEUseRealIdentifier()) {
         return info;
     }
     NSMutableDictionary *updated = [info mutableCopy];
@@ -108,7 +118,7 @@ static NSDictionary *YTKACEInfoDictionary(NSBundle *receiver, SEL selector) {
 static id YTKACEInfoValue(NSBundle *receiver,
                           SEL selector,
                           NSString *key) {
-    if (receiver == NSBundle.mainBundle) {
+    if (receiver == NSBundle.mainBundle && !YTKACEUseRealIdentifier()) {
         if ([key isEqualToString:@"CFBundleIdentifier"]) {
             return YTKACEYouTubeIdentifier;
         }
@@ -259,6 +269,34 @@ static void YTKACEApplicationSetDelegate(UIApplication *receiver,
     }
 }
 
+static void YTKACESetAlternateIcon(UIApplication *receiver, SEL selector, NSString *name, void (^completion)(NSError *)) {
+    atomic_fetch_add(&YTKACERealIdentifierDepth, 1);
+    __block atomic_flag released = ATOMIC_FLAG_INIT;
+    void (^release)(void) = ^{
+        if (!atomic_flag_test_and_set(&released)) atomic_fetch_sub(&YTKACERealIdentifierDepth, 1);
+    };
+    // In case iOS never calls back.
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(5 * NSEC_PER_SEC)), dispatch_get_main_queue(), release);
+    ((void (*)(id, SEL, id, id))OriginalSetAlternateIcon)(receiver, selector, name, ^(NSError *error) {
+        release();
+        if (completion != nil) completion(error);
+    });
+}
+
+static NSString *YTKACEAlternateIconName(UIApplication *receiver, SEL selector) {
+    atomic_fetch_add(&YTKACERealIdentifierDepth, 1);
+    NSString *name = ((id (*)(id, SEL))OriginalAlternateIconName)(receiver, selector);
+    atomic_fetch_sub(&YTKACERealIdentifierDepth, 1);
+    return name;
+}
+
+static BOOL YTKACESupportsAlternateIcons(UIApplication *receiver, SEL selector) {
+    atomic_fetch_add(&YTKACERealIdentifierDepth, 1);
+    BOOL supported = ((BOOL (*)(id, SEL))OriginalSupportsAlternateIcons)(receiver, selector);
+    atomic_fetch_sub(&YTKACERealIdentifierDepth, 1);
+    return supported;
+}
+
 void YTKACEInstallSideloadCompatibilityHooks(void) {
     if (!YTKACEIsSideloaded()) {
         return;
@@ -283,6 +321,12 @@ void YTKACEInstallSideloadCompatibilityHooks(void) {
         YTKACEInstallInstanceHook(@"NSBundle", @"objectForInfoDictionaryKey:",
                                   (IMP)YTKACEInfoValue,
                                   &OriginalInfoValue);
+        YTKACEInstallInstanceHook(@"UIApplication", @"setAlternateIconName:completionHandler:",
+                                  (IMP)YTKACESetAlternateIcon, &OriginalSetAlternateIcon);
+        YTKACEInstallInstanceHook(@"UIApplication", @"alternateIconName",
+                                  (IMP)YTKACEAlternateIconName, &OriginalAlternateIconName);
+        YTKACEInstallInstanceHook(@"UIApplication", @"supportsAlternateIcons",
+                                  (IMP)YTKACESupportsAlternateIcons, &OriginalSupportsAlternateIcons);
     }
 
     YTKACEInstallClassHook(@"YTVersionUtils", @"appName",

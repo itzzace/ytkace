@@ -529,6 +529,19 @@ static id YTKACEReelContentModel(id receiver, SEL selector, id entry) {
     );
 }
 
+// A feed section whose every item is an ad (or that is an ad itself).
+BOOL YTKACESectionIsAllAds(id section) {
+    if (section == nil || !YTKACEFeatureEnabled(YTKACENoAdsKey)) return NO;
+    SEL contentsSelector = @selector(contentsArray);
+    NSArray *contents = [section respondsToSelector:contentsSelector]
+        ? ((id (*)(id, SEL))objc_msgSend)(section, contentsSelector) : nil;
+    if (![contents isKindOfClass:NSArray.class] || contents.count == 0) return YTKACEObjectHasAd(section);
+    for (id item in contents) {
+        if (!YTKACEObjectHasAd(item)) return NO;
+    }
+    return YES;
+}
+
 NSArray *YTKACEFilterAdSections(NSArray *sections) {
     if (!YTKACEFeatureEnabled(YTKACENoAdsKey) ||
         ![sections isKindOfClass:NSArray.class] || sections.count == 0) {

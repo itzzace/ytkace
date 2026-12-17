@@ -264,6 +264,11 @@ static BOOL YTKACEIsNavigationIcon(UIView *view) {
         [token containsString:@"avatar"] ||
         [token containsString:@"profile"] ||
         [token containsString:@"logo"]) return NO;
+    // Tab bar items (like a Notifications tab) aren't top bar buttons.
+    if ([token containsString:@"pivotbar"]) return NO;
+    for (UIView *ancestor = view.superview; ancestor != nil; ancestor = ancestor.superview) {
+        if ([NSStringFromClass(ancestor.class) containsString:@"PivotBar"]) return NO;
+    }
     if ([token containsString:@"notification"] ||
         [token containsString:@"bell"] ||
         [token containsString:@"search"] ||

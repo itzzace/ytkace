@@ -209,7 +209,32 @@ static void YTKACEShowSurvey(id receiver, SEL selector, id renderer, id responde
     if (OriginalShowSurvey != NULL) ((void (*)(id, SEL, id, id))OriginalShowSurvey)(receiver, selector, renderer, responder);
 }
 
+// Mealbars YouTube shows straight from the player response (like "Jump ahead with
+// YouTube Premium"). These skip YTMealbarPromoController.
+static IMP OriginalWatchFirstMealbar, OriginalWatchElementsMealbar, OriginalWatchMealbarAfterAd;
+
+static void YTKACEWatchFirstMealbar(id receiver, SEL selector, id response, int condition) {
+    if (YTKACEHidePromos() || OriginalWatchFirstMealbar == NULL) return;
+    ((void (*)(id, SEL, id, int))OriginalWatchFirstMealbar)(receiver, selector, response, condition);
+}
+
+static void YTKACEWatchElementsMealbar(id receiver, SEL selector, id response, int condition) {
+    if (YTKACEHidePromos() || OriginalWatchElementsMealbar == NULL) return;
+    ((void (*)(id, SEL, id, int))OriginalWatchElementsMealbar)(receiver, selector, response, condition);
+}
+
+static void YTKACEWatchMealbarAfterAd(id receiver, SEL selector) {
+    if (YTKACEHidePromos() || OriginalWatchMealbarAfterAd == NULL) return;
+    ((void (*)(id, SEL))OriginalWatchMealbarAfterAd)(receiver, selector);
+}
+
 void YTKACEInstallPromoHooks(void) {
+    YTKACEInstallInstanceHook(@"YTWatchController", @"displayFirstMealbarInPlayerResponse:withTriggerCondition:",
+                              (IMP)YTKACEWatchFirstMealbar, &OriginalWatchFirstMealbar);
+    YTKACEInstallInstanceHook(@"YTWatchController", @"displayElementsMealbarInPlayerResponse:withTriggerCondition:",
+                              (IMP)YTKACEWatchElementsMealbar, &OriginalWatchElementsMealbar);
+    YTKACEInstallInstanceHook(@"YTWatchController", @"displayMealbarAfterAd",
+                              (IMP)YTKACEWatchMealbarAfterAd, &OriginalWatchMealbarAfterAd);
     YTKACEInstallInstanceHook(@"YTCommerceEventGroupHandler", @"addEventHandlers",
                               (IMP)YTKACECommerceHandlers, &OriginalCommerceHandlers);
     YTKACEInstallInstanceHook(@"YTInterstitialPromoEventGroupHandler", @"addEventHandlers",
