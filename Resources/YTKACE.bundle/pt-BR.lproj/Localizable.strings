@@ -911,6 +911,8 @@
 "Stop Feed Previews" = "Parar prévias do feed";
 "Don't play videos in the feed when you scroll or rest a finger on them." = "Não reproduzir vídeos no feed ao rolar ou deixar o dedo sobre eles.";
 "Hide the filter chips at the top of Home and Subscriptions." = "Oculta os filtros no topo do Início e de Inscrições.";
+"Remove Channel List" = "Ocultar lista de canais";
+"Hide the list of channels on Subscriptions." = "Oculta a lista de canais em Inscrições.";
 "Play Shorts Once" = "Reproduzir Shorts uma vez";
 "Pause at the end instead of replaying." = "Pausa no final em vez de repetir.";
 "Needs Download Button turned on in Downloads." = "Requer o Botão de download ativado em Downloads.";

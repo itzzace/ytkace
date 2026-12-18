@@ -953,6 +953,8 @@ Cần khởi động lại YouTube để có hiệu lực.";
 "Stop Feed Previews" = "Dừng xem trước trong bảng tin";
 "Don't play videos in the feed when you scroll or rest a finger on them." = "Không phát video trong bảng tin khi cuộn hoặc đặt ngón tay lên.";
 "Hide the filter chips at the top of Home and Subscriptions." = "Ẩn các thẻ lọc ở đầu Trang chủ và Kênh đăng ký.";
+"Remove Channel List" = "Ẩn danh sách kênh";
+"Hide the list of channels on Subscriptions." = "Ẩn danh sách kênh trong Kênh đăng ký.";
 "Play Shorts Once" = "Phát Shorts một lần";
 "Pause at the end instead of replaying." = "Tạm dừng ở cuối thay vì phát lại.";
 "Needs Download Button turned on in Downloads." = "Cần bật Nút tải xuống trong Tải xuống.";

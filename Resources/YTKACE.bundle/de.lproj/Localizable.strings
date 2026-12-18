@@ -953,6 +953,8 @@ Wird erst nach einem Neustart von YouTube wirksam.";
 "Stop Feed Previews" = "Feed-Vorschauen stoppen";
 "Don't play videos in the feed when you scroll or rest a finger on them." = "Videos im Feed nicht abspielen, wenn du scrollst oder einen Finger darauf lässt.";
 "Hide the filter chips at the top of Home and Subscriptions." = "Blendet die Filter oben auf der Startseite und in den Abos aus.";
+"Remove Channel List" = "Kanalliste ausblenden";
+"Hide the list of channels on Subscriptions." = "Blendet die Kanalliste in den Abos aus.";
 "Play Shorts Once" = "Shorts nur einmal abspielen";
 "Pause at the end instead of replaying." = "Hält am Ende an, statt zu wiederholen.";
 "Needs Download Button turned on in Downloads." = "Erfordert die aktivierte Download-Taste unter Downloads.";

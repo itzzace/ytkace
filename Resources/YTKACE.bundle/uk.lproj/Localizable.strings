@@ -927,6 +927,8 @@
 "Stop Feed Previews" = "Зупинити попередній перегляд стрічки";
 "Don't play videos in the feed when you scroll or rest a finger on them." = "Не відтворювати відео у стрічці при прокручуванні або торканні.";
 "Hide the filter chips at the top of Home and Subscriptions." = "Приховує фільтри у верхній частині Головної та Підписок.";
+"Remove Channel List" = "Видалити список каналів";
+"Hide the list of channels on Subscriptions." = "Приховує список каналів у Підписках.";
 "Play Shorts Once" = "Відтворити Shorts один раз";
 "Pause at the end instead of replaying." = "Ставити на паузу в кінці замість повторення.";
 "Needs Download Button turned on in Downloads." = "Потрібна увімкнена кнопка завантаження в Завантаженнях.";

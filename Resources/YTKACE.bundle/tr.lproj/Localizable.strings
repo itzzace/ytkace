@@ -953,6 +953,8 @@ Geçerli olması için YouTube'un yeniden başlatılması gerekir.";
 "Stop Feed Previews" = "Akış Önizlemelerini Durdur";
 "Don't play videos in the feed when you scroll or rest a finger on them." = "Kaydırırken veya parmağını üzerinde tutarken akıştaki videoları oynatma.";
 "Hide the filter chips at the top of Home and Subscriptions." = "Ana Sayfa ve Abonelikler'in üstündeki filtreleri gizler.";
+"Remove Channel List" = "Kanal Listesini Gizle";
+"Hide the list of channels on Subscriptions." = "Abonelikler'deki kanal listesini gizler.";
 "Play Shorts Once" = "Shorts'u Bir Kez Oynat";
 "Pause at the end instead of replaying." = "Tekrar oynatmak yerine sonda duraklatır.";
 "Needs Download Button turned on in Downloads." = "İndirilenler'de İndirme Düğmesi'nin açık olması gerekir.";
