@@ -953,6 +953,8 @@ YouTube doit être redémarré pour que cela prenne effet.";
 "Stop Feed Previews" = "Arrêter les aperçus du fil";
 "Don't play videos in the feed when you scroll or rest a finger on them." = "Ne pas lire les vidéos du fil quand tu défiles ou poses un doigt dessus.";
 "Hide the filter chips at the top of Home and Subscriptions." = "Masque les filtres en haut d’Accueil et d’Abonnements.";
+"Remove Channel List" = "Masquer la liste des chaînes";
+"Hide the list of channels on Subscriptions." = "Masque la liste des chaînes dans Abonnements.";
 "Play Shorts Once" = "Lire les Shorts une fois";
 "Pause at the end instead of replaying." = "Met en pause à la fin au lieu de relancer.";
 "Needs Download Button turned on in Downloads." = "Nécessite Bouton Télécharger activé dans Téléchargements.";
