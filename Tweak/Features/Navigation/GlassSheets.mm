@@ -993,6 +993,22 @@ static __weak id YTKACEReadSwitchNode;
 static __weak id YTKACEReadTitleNode;
 static __weak id YTKACEReadIconNode;
 
+// A picture loaded from the web (an account's photo) is shown as YouTube shows it: in
+// its own colours, in a circle. Tinting it like an icon turns it into a solid square.
+static UIImage *YTKACEPhotoIconIfNeeded(id node, UIImage *image) {
+    SEL urlSel = NSSelectorFromString(@"URL");
+    NSURL *url = [node respondsToSelector:urlSel] ? ((id (*)(id, SEL))objc_msgSend)(node, urlSel) : nil;
+    if (![url isKindOfClass:NSURL.class] || ![url.scheme.lowercaseString hasPrefix:@"http"]) return image;
+    const CGFloat side = 28.0;
+    UIGraphicsImageRenderer *renderer = [[UIGraphicsImageRenderer alloc] initWithSize:CGSizeMake(side, side)];
+    UIImage *round = [renderer imageWithActions:^(__unused UIGraphicsImageRendererContext *context) {
+        CGRect frame = CGRectMake(0.0, 0.0, side, side);
+        [[UIBezierPath bezierPathWithOvalInRect:frame] addClip];
+        [image drawInRect:frame];
+    }];
+    return [round imageWithRenderingMode:UIImageRenderingModeAlwaysOriginal];
+}
+
 static void YTKACEReadNode(id node, NSMutableArray<NSString *> *texts, UIImage **icon, NSInteger depth) {
     if (node == nil || depth > 12) return;
     if ([NSStringFromClass([node class]) isEqualToString:@"ELMAnimatedVectorNode"]) YTKACEReadSwitchNode = node;
@@ -1017,7 +1033,7 @@ static void YTKACEReadNode(id node, NSMutableArray<NSString *> *texts, UIImage *
         id image = ((id (*)(id, SEL))objc_msgSend)(node, @selector(image));
         if ([image isKindOfClass:UIImage.class] && [(UIImage *)image size].width <= 40.0) {
             YTKACEReadImageCount++;
-            if (*icon == nil) { *icon = image; YTKACEReadIconNode = node; }
+            if (*icon == nil) { *icon = YTKACEPhotoIconIfNeeded(node, image); YTKACEReadIconNode = node; }
         }
     }
     SEL subnodes = NSSelectorFromString(@"subnodes");

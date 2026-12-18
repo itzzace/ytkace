@@ -32,6 +32,7 @@ static const void *YTKACEHeaderTouchedAssociation = &YTKACEHeaderTouchedAssociat
 static const void *YTKACESettingsTouchedAssociation = &YTKACESettingsTouchedAssociation;
 static const void *YTKACEPillGlassAssociation = &YTKACEPillGlassAssociation;
 static const void *YTKACELeftGlassAssociation = &YTKACELeftGlassAssociation;
+static const void *YTKACELeftRestGlassAssociation = &YTKACELeftRestGlassAssociation;
 static const void *YTKACEWrapGlassAssociation = &YTKACEWrapGlassAssociation;
 static const void *YTKACESideGlassAssociation = &YTKACESideGlassAssociation;
 static const void *YTKACESideButtonsAssociation = &YTKACESideButtonsAssociation;
@@ -384,6 +385,82 @@ static void YTKACECollectHeaderButtons(UIView *view, NSMutableArray<UIButton *> 
     }
 }
 
+// A pushed page's left row holds a back button and, on You, the Accounts pill. One glass
+// around both drew the pill inside a wider pill, so each gets its own glass, the way iOS
+// separates bar items.
+static UIVisualEffectView *YTKACEInteractiveRowGlass(UIView *row, const void *key) {
+    UIVisualEffectView *glass = YTKACEChromeGlass(row, key);
+    if (glass.superview != row) {
+        [glass removeFromSuperview];
+        SEL interactive = NSSelectorFromString(@"setInteractive:");
+        if ([glass.effect respondsToSelector:interactive]) {
+            UIVisualEffect *copy = [glass.effect copy];
+            ((void (*)(id, SEL, BOOL))objc_msgSend)(copy, interactive, YES);
+            glass.effect = copy;
+        }
+        [row insertSubview:glass atIndex:0];
+    }
+    glass.userInteractionEnabled = YES;
+    glass.clipsToBounds = NO;
+    return glass;
+}
+
+static void YTKACEFitRowGlass(UIVisualEffectView *glass, NSArray<UIView *> *items) {
+    CGRect target = CGRectNull;
+    for (UIView *item in items) {
+        if (item.superview != glass.contentView) {
+            CGRect frame = [item.superview convertRect:item.frame toView:glass.superview];
+            [glass.contentView addSubview:item];
+            item.frame = frame;
+        }
+        target = CGRectUnion(target, item.frame);
+    }
+    if (CGRectIsNull(target)) return;
+    glass.frame = target;
+    glass.layer.cornerRadius = CGRectGetHeight(target) * 0.5;
+    CGRect content = glass.contentView.bounds;
+    content.origin = target.origin;
+    glass.contentView.bounds = content;
+    YTKACEQuietButtonsIn(glass.contentView);
+}
+
+// YES when the row was split; NO leaves it to the single glass.
+static BOOL YTKACEApplySplitLeftGlass(UIView *row) {
+    UIVisualEffectView *first = objc_getAssociatedObject(row, YTKACELeftGlassAssociation);
+    UIVisualEffectView *rest = objc_getAssociatedObject(row, YTKACELeftRestGlassAssociation);
+    NSMutableArray<UIView *> *items = [NSMutableArray array];
+    for (UIView *host in @[row, first.contentView ?: row, rest.contentView ?: row]) {
+        if (host == row && [items count] != 0) continue;
+        for (UIView *subview in host.subviews) {
+            if (subview == first || subview == rest || subview.tag == 0x59544B51) continue;
+            if (![items containsObject:subview]) [items addObject:subview];
+        }
+    }
+    UIView *back = nil;
+    NSMutableArray<UIView *> *others = [NSMutableArray array];
+    for (UIView *item in items) {
+        if (item.hidden || item.alpha <= 0.01 || CGRectIsEmpty(item.bounds)) continue;
+        if (back == nil && [item.accessibilityIdentifier containsString:@"back.button"]) back = item;
+        else [others addObject:item];
+    }
+    if (back == nil || others.count == 0) {
+        // Not a back button plus more: put the second glass's items back for the single glass.
+        if (rest.superview == row) {
+            for (UIView *subview in rest.contentView.subviews.copy) {
+                CGRect frame = [rest.contentView convertRect:subview.frame toView:row];
+                [row addSubview:subview];
+                subview.frame = frame;
+            }
+            [rest removeFromSuperview];
+        }
+        return NO;
+    }
+    YTKACEFitRowGlass(YTKACEInteractiveRowGlass(row, YTKACELeftGlassAssociation), @[back]);
+    YTKACEFitRowGlass(YTKACEInteractiveRowGlass(row, YTKACELeftRestGlassAssociation), others);
+    row.backgroundColor = UIColor.clearColor;
+    return YES;
+}
+
 static void YTKACEUpdateHeader(UIView *header) {
     UIVisualEffectView *existing = objc_getAssociatedObject(header, YTKACEHeaderGlassAssociation);
     if (!YTKACEGlassChromeEnabled() || header.window == nil || CGRectIsEmpty(header.bounds)) {
@@ -401,6 +478,8 @@ static void YTKACEUpdateHeader(UIView *header) {
         for (UIView *row in rows) {
             YTKACERestoreButtonsForKey(row, YTKACELeftGlassAssociation);
             YTKACERemoveChromeGlass(row, YTKACELeftGlassAssociation);
+            YTKACERestoreButtonsForKey(row, YTKACELeftRestGlassAssociation);
+            YTKACERemoveChromeGlass(row, YTKACELeftRestGlassAssociation);
         }
         return;
     }
@@ -428,7 +507,7 @@ static void YTKACEUpdateHeader(UIView *header) {
     }
     if (YTKACENativeButtons() && row != nil && row != header) {
         [existing removeFromSuperview];
-        YTKACEApplyNativeGlass(row, YTKACELeftGlassAssociation);
+        if (!YTKACEApplySplitLeftGlass(row)) YTKACEApplyNativeGlass(row, YTKACELeftGlassAssociation);
         return;
     }
     YTKACEPlaceCircle(header, YTKACEHeaderGlassAssociation, best, header);
