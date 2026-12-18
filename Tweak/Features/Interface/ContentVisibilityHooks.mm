@@ -3376,6 +3376,123 @@ static IMP OriginalSubsLoadElement;
 static IMP OriginalSubsHeaderSize;
 static IMP OriginalSubsHeaderLayout;
 
+// The list of channels on Subscriptions. On a narrow screen it's a row of
+// avatars in the same header, above the chips; on a wide one YouTube hides
+// that row and shows the list as a panel beside the feed instead.
+static char YTKACESubsChannelRowKey;
+static char YTKACESubsChannelPanelKey;
+static IMP OriginalSubsHideView;
+static IMP OriginalParentChildLayout;
+static NSString *const YTKACESubsChannelsMarker = @"subscriptions_channel_bar";
+
+static BOOL YTKACEHideSubsChannels(void) {
+    return YTKACEFeatureEnabled(@"YTKACE.Preference.Feed.SubscriptionsChannelsHidden");
+}
+
+// The avatar row can only be told apart once its contents are there, which
+// is after the header's height was measured; measure it again.
+static void YTKACESubsRefreshHeaderHeight(UIResponder *from) {
+    dispatch_async(dispatch_get_main_queue(), ^{
+        for (UIResponder *r = from; r != nil; r = r.nextResponder) {
+            SEL refresh = NSSelectorFromString(@"refreshHeaderHeight");
+            if ([r respondsToSelector:refresh]) {
+                ((void (*)(id, SEL))objc_msgSend)(r, refresh);
+                break;
+            }
+        }
+    });
+}
+
+// Views to lay out again when the setting is switched while they're showing.
+static void YTKACESubsChannelsTrack(UIView *view) {
+    static NSHashTable<UIView *> *views;
+    static BOOL last;
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{
+        views = [NSHashTable weakObjectsHashTable];
+        last = YTKACEHideSubsChannels();
+        [NSNotificationCenter.defaultCenter addObserverForName:YTKACEPreferencesDidChangeNotification
+                                                        object:nil
+                                                         queue:NSOperationQueue.mainQueue
+                                                    usingBlock:^(__unused NSNotification *note) {
+            BOOL now = YTKACEHideSubsChannels();
+            if (now == last) return;
+            last = now;
+            for (UIView *each in views.allObjects) {
+                [each setNeedsLayout];
+                if ([each respondsToSelector:NSSelectorFromString(@"hideView:")]) YTKACESubsRefreshHeaderHeight(each);
+            }
+        }];
+    });
+    [views addObject:view];
+}
+
+static BOOL YTKACEIsSubsChannelRow(UIView *row) {
+    if (objc_getAssociatedObject(row, &YTKACESubsChannelRowKey) != nil) return YES;
+    for (UIView *child in row.subviews) {
+        if (![child.accessibilityIdentifier containsString:YTKACESubsChannelsMarker]) continue;
+        objc_setAssociatedObject(row, &YTKACESubsChannelRowKey, @YES, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        YTKACEDebugLog(@"subs", @"channel row found by its contents");
+        [row.superview setNeedsLayout];
+        YTKACESubsRefreshHeaderHeight(row);
+        return YES;
+    }
+    return NO;
+}
+
+// YouTube asks this for each row when it measures and lays out the header,
+// and leaves out the rows it gets a yes for.
+static BOOL YTKACESubsHideView(id receiver, SEL selector, UIView *view) {
+    if ([receiver isKindOfClass:UIView.class]) YTKACESubsChannelsTrack(receiver);
+    if (YTKACEHideSubsChannels() && [view isKindOfClass:UIView.class] && YTKACEIsSubsChannelRow(view)) return YES;
+    return OriginalSubsHideView != NULL && ((BOOL (*)(id, SEL, id))OriginalSubsHideView)(receiver, selector, view);
+}
+
+static BOOL YTKACEViewHasSubsChannels(UIView *view, NSUInteger depth) {
+    if ([view.accessibilityIdentifier containsString:YTKACESubsChannelsMarker]) return YES;
+    if (depth >= 5) return NO;
+    for (UIView *child in view.subviews) {
+        if (YTKACEViewHasSubsChannels(child, depth + 1)) return YES;
+    }
+    return NO;
+}
+
+// The panel beside the feed. YouTube lays the two out by frame and hides the
+// panel itself on a narrow screen, so the panel is faded out rather than
+// hidden, and the feed is given the panel's room.
+static void YTKACEParentChildLayout(UIView *receiver, SEL selector) {
+    if (OriginalParentChildLayout != NULL) {
+        ((void (*)(id, SEL))OriginalParentChildLayout)(receiver, selector);
+    }
+    SEL primarySel = NSSelectorFromString(@"primaryView");
+    SEL secondarySel = NSSelectorFromString(@"secondaryView");
+    if (![receiver respondsToSelector:primarySel] || ![receiver respondsToSelector:secondarySel]) return;
+    UIView *panel = ((id (*)(id, SEL))objc_msgSend)(receiver, primarySel);
+    UIView *feed = ((id (*)(id, SEL))objc_msgSend)(receiver, secondarySel);
+    if (![panel isKindOfClass:UIView.class] || ![feed isKindOfClass:UIView.class]) return;
+    YTKACESubsChannelsTrack(receiver);
+    BOOL faded = objc_getAssociatedObject(panel, &YTKACESubsChannelPanelKey) != nil;
+    if (!YTKACEHideSubsChannels()) {
+        if (faded) {
+            panel.alpha = 1.0;
+            objc_setAssociatedObject(panel, &YTKACESubsChannelPanelKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        }
+        return;
+    }
+    if (!faded) {
+        id browse = YTKACESurfaceAncestor(receiver.nextResponder, @"YTBrowseViewController");
+        if (![YTKACEBrowseID(browse) isEqualToString:@"FEsubscriptions"] &&
+            !YTKACEViewHasSubsChannels(panel, 0)) {
+            return;
+        }
+        panel.alpha = 0.0;
+        objc_setAssociatedObject(panel, &YTKACESubsChannelPanelKey, @YES, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        YTKACEDebugLog(@"subs", @"channel panel %@ faded out, feed %@ -> %@", NSStringFromCGRect(panel.frame),
+                       NSStringFromCGRect(feed.frame), NSStringFromCGRect(receiver.bounds));
+    }
+    if (!panel.hidden && !CGRectEqualToRect(feed.frame, receiver.bounds)) feed.frame = receiver.bounds;
+}
+
 static NSArray *YTKACESubsElementViews(id header) {
     Ivar ivar = header != nil ? class_getInstanceVariable(object_getClass(header), "_elementViews") : NULL;
     id views = ivar != NULL ? object_getIvar(header, ivar) : nil;
@@ -3449,15 +3566,7 @@ static void YTKACESubsHeaderLayout(id receiver, SEL selector) {
     }
     if (!found) return;
     // The header's height was measured with the chips; measure it again.
-    dispatch_async(dispatch_get_main_queue(), ^{
-        for (UIResponder *r = receiver; r != nil; r = r.nextResponder) {
-            SEL refresh = NSSelectorFromString(@"refreshHeaderHeight");
-            if ([r respondsToSelector:refresh]) {
-                ((void (*)(id, SEL))objc_msgSend)(r, refresh);
-                break;
-            }
-        }
-    });
+    YTKACESubsRefreshHeaderHeight(receiver);
 }
 
 // Voice search: the mic next to search in the top bar and in the search bar.
@@ -3891,6 +4000,10 @@ void YTKACEInstallContentVisibilityHooks(void) {
                               (IMP)YTKACESubsHeaderSize, &OriginalSubsHeaderSize);
     YTKACEInstallInstanceHook(@"YTMySubsFilterHeaderView", @"layoutSubviews",
                               (IMP)YTKACESubsHeaderLayout, &OriginalSubsHeaderLayout);
+    YTKACEInstallInstanceHook(@"YTMySubsFilterHeaderView", @"hideView:",
+                              (IMP)YTKACESubsHideView, &OriginalSubsHideView);
+    YTKACEInstallInstanceHook(@"YTParentChildView", @"layoutSubviews",
+                              (IMP)YTKACEParentChildLayout, &OriginalParentChildLayout);
     YTKACEInstallInstanceHook(@"YTMySubsFilterHeaderView",
                               @"setChipFilterView:",
                               (IMP)YTKACESubsSetChipFilterView,

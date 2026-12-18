@@ -982,6 +982,8 @@ This requires a YouTube restart to take effect.";
 "Stop Feed Previews" = "Stop Feed Previews";
 "Don't play videos in the feed when you scroll or rest a finger on them." = "Don't play videos in the feed when you scroll or rest a finger on them.";
 "Hide the filter chips at the top of Home and Subscriptions." = "Hide the filter chips at the top of Home and Subscriptions.";
+"Remove Channel List" = "Remove Channel List";
+"Hide the list of channels on Subscriptions." = "Hide the list of channels on Subscriptions.";
 "Play Shorts Once" = "Play Shorts Once";
 "Pause at the end instead of replaying." = "Pause at the end instead of replaying.";
 "Needs Download Button turned on in Downloads." = "Needs Download Button turned on in Downloads.";
