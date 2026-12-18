@@ -1733,7 +1733,7 @@ static void YTKACEAddMenuRows(id sheet, UIView *source) {
                 [YTKACEMenuButtonFor(identifier) sendActionsForControlEvents:UIControlEventTouchUpInside];
             });
         };
-        NSString *title = YTKACELocalized(entry[@"title"]);
+        NSString *title = YTKACEOverlayButtonName(identifier, YTKACELocalized(entry[@"title"]));
         // Buttons that show a value (quality, speed) keep it in the row.
         NSString *value = [YTKACEMenuButtonFor(identifier).currentTitle
             stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];

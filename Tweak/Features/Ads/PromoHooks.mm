@@ -2,6 +2,7 @@
 #import "../Downloads/DownloadLog.h"
 #import "../../Runtime/Hooking.h"
 #import "../../Runtime/Preferences.h"
+#import "../../UI/OverlayButtonLayout.h"
 
 #import <Foundation/Foundation.h>
 #import <objc/message.h>
@@ -328,8 +329,15 @@ static NSData *YTKACEPBDropPremium(NSData *data, NSData *needle, NSUInteger dept
 
 // Elements read their template through elementData, so the trimmed bytes go there and
 // YouTube's own objects stay as they are.
+static NSData *YTKACEMenuRowRenamed(id receiver, NSData *data);
+static NSData *YTKACEPremiumTrimmed(id receiver, NSData *data);
+
 static id YTKACEElementData(id receiver, SEL selector) {
     NSData *data = OriginalPageHeaderContent != NULL ? ((id (*)(id, SEL))OriginalPageHeaderContent)(receiver, selector) : nil;
+    return YTKACEMenuRowRenamed(receiver, YTKACEPremiumTrimmed(receiver, data));
+}
+
+static NSData *YTKACEPremiumTrimmed(id receiver, NSData *data) {
     if (!YTKACEHidePromos() || ![data isKindOfClass:NSData.class] || data.length == 0) return data;
     id cached = objc_getAssociatedObject(receiver, YTKACEPageHeaderCleanKey);
     if (cached != nil) return cached == (id)kCFNull ? data : cached;
@@ -349,6 +357,77 @@ static id YTKACEElementData(id receiver, SEL selector) {
     }
     objc_setAssociatedObject(receiver, YTKACEPageHeaderCleanKey, trimmed ?: (id)kCFNull, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     return trimmed ?: data;
+}
+
+// YouTube's own ⋯ rows (Report, Remix, Thanks) are Elements rows whose label is the
+// field right after the row's icon name. A custom name from the button editor replaces it.
+static NSData *YTKACEPBRenameAfterIcon(NSData *data, NSData *icon, NSData *label, NSUInteger depth) {
+    if (depth > 40) return nil;
+    NSMutableData *table = [NSMutableData data];
+    if (!YTKACEPBFields(data, table)) return nil;
+    const YTKACEPBField *fields = (const YTKACEPBField *)table.bytes;
+    NSUInteger count = table.length / sizeof(YTKACEPBField);
+    for (NSUInteger index = 0; index < count; index++) {
+        YTKACEPBField field = fields[index];
+        if (!field.delimited || !YTKACEPBContains(data, field.payload, icon)) continue;
+        NSRange target = {NSNotFound, 0};
+        NSData *replacement = nil;
+        // the icon name itself, followed by a short text field: that's the label
+        NSData *payload = [data subdataWithRange:field.payload];
+        if (field.payload.length < 120 && [payload rangeOfData:icon options:NSDataSearchAnchored | NSDataSearchBackwards
+                                                         range:NSMakeRange(0, payload.length)].location != NSNotFound) {
+            if (index + 1 < count && fields[index + 1].delimited && fields[index + 1].key == 0x1a &&
+                fields[index + 1].payload.length != 0 && fields[index + 1].payload.length < 80) {
+                target = fields[index + 1].whole;
+                replacement = label;
+            }
+        } else {
+            replacement = YTKACEPBRenameAfterIcon(payload, icon, label, depth + 1);
+            if (replacement != nil) target = field.whole;
+        }
+        if (replacement == nil) continue;
+        NSMutableData *out = [[data subdataWithRange:NSMakeRange(0, target.location)] mutableCopy];
+        YTKACEPBAppendVarint(out, target.location == field.whole.location ? field.key : 0x1a);
+        YTKACEPBAppendVarint(out, replacement.length);
+        [out appendData:replacement];
+        [out appendData:[data subdataWithRange:NSMakeRange(NSMaxRange(target), data.length - NSMaxRange(target))]];
+        return out;
+    }
+    return nil;
+}
+
+static const void *YTKACEMenuRowNameKey = &YTKACEMenuRowNameKey;
+
+static NSData *YTKACEMenuRowRenamed(id receiver, NSData *data) {
+    if (![data isKindOfClass:NSData.class] || data.length == 0) return data;
+    NSDictionary *names = [NSUserDefaults.standardUserDefaults dictionaryForKey:YTKACEOverlayNamesKey];
+    if (names.count == 0) return data;
+    static NSData *marker;
+    static NSDictionary<NSString *, NSData *> *icons;
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{
+        marker = [@"overflow_menu" dataUsingEncoding:NSASCIIStringEncoding];
+        icons = @{@"yt.menu.Report": [@"/flag_24pt" dataUsingEncoding:NSASCIIStringEncoding],
+                  @"yt.menu.Remix": [@"/remix_24pt" dataUsingEncoding:NSASCIIStringEncoding],
+                  @"yt.menu.Thanks": [@"/dollar_sign_heart_24pt" dataUsingEncoding:NSASCIIStringEncoding]};
+    });
+    NSRange head = NSMakeRange(0, MIN(data.length, (NSUInteger)80));
+    if ([data rangeOfData:marker options:0 range:head].location == NSNotFound) return data;
+    NSArray *cached = objc_getAssociatedObject(receiver, YTKACEMenuRowNameKey);
+    if (cached.count == 3 && cached[0] == data && [cached[1] isEqual:names]) return cached[2];
+    NSData *result = data;
+    for (NSString *identifier in icons) {
+        NSString *name = names[identifier];
+        if (![name isKindOfClass:NSString.class] || name.length == 0) continue;
+        NSData *renamed = YTKACEPBRenameAfterIcon(result, icons[identifier], [name dataUsingEncoding:NSUTF8StringEncoding], 0);
+        if (renamed != nil) {
+            YTKACEDebugLog(@"menurename", @"%@ row renamed to %@", identifier, name);
+            result = renamed;
+            break;
+        }
+    }
+    objc_setAssociatedObject(receiver, YTKACEMenuRowNameKey, @[data, names, result], OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    return result;
 }
 
 void YTKACEInstallPromoHooks(void) {

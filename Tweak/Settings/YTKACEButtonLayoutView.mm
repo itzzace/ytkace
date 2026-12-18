@@ -227,8 +227,9 @@ static BOOL YTKACESpeedChipIsMenu(void) {
     self = [super initWithFrame:CGRectZero];
     if (self == nil) return nil;
     self.identifier = button[@"id"];
-    self.title = YTKACELocalized(button[@"title"]);
     self.kind = YTKACEKindOf(self.identifier);
+    self.title = (self.kind == YTKACEItemOurs || self.kind == YTKACEItemMenuOnly)
+        ? YTKACEOverlayButtonName(self.identifier, YTKACELocalized(button[@"title"])) : YTKACELocalized(button[@"title"]);
     self.layer.cornerRadius = YTKACEChipHeight * 0.5;
     self.layer.cornerCurve = kCACornerCurveContinuous;
     self.isAccessibilityElement = YES;
@@ -459,6 +460,12 @@ static BOOL YTKACESpeedChipIsMenu(void) {
         press.minimumPressDuration = 0.15;
         press.allowableMovement = CGFLOAT_MAX;
         [chip addGestureRecognizer:press];
+        // A quick tap on one of ours renames it (its name shows in the ⋯ menu).
+        if (chip.kind == YTKACEItemOurs || chip.kind == YTKACEItemMenuOnly) {
+            UITapGestureRecognizer *tap = [[UITapGestureRecognizer alloc] initWithTarget:self action:@selector(renameChip:)];
+            [tap requireGestureRecognizerToFail:press];
+            [chip addGestureRecognizer:tap];
+        }
         self.chips[chip.identifier] = chip;
         [self addSubview:chip];
     }
@@ -721,7 +728,7 @@ static BOOL YTKACESpeedChipIsMenu(void) {
 #pragma mark - Layout
 
 - (void)setHint:(NSString *)title {
-    self.hintLabel.text = title ?: YTKACELocalized(@"Hold any button and drag it where you want it. Drag it off the player to hide it.");
+    self.hintLabel.text = title ?: YTKACELocalized(@"Hold and drag a button to move or hide it. Tap a YTKACE button to rename it.");
     self.hintLabel.font = title != nil ? [UIFont systemFontOfSize:15.0 weight:UIFontWeightSemibold]
                                        : [UIFont systemFontOfSize:14.0];
     self.hintLabel.textColor = title != nil ? UIColor.labelColor : UIColor.secondaryLabelColor;
@@ -1137,6 +1144,47 @@ static BOOL YTKACESpeedChipIsMenu(void) {
     self.zoneHighlight.layer.borderColor = [UIColor colorWithWhite:1.0 alpha:0.35].CGColor;
     self.zoneHighlight.backgroundColor = [UIColor colorWithWhite:1.0 alpha:0.05];
     self.zoneHighlight.alpha = 1.0;
+}
+
+- (void)renameChip:(UITapGestureRecognizer *)recognizer {
+    YTKACELayoutChip *chip = (YTKACELayoutChip *)recognizer.view;
+    UIResponder *responder = self;
+    while (responder != nil && ![responder isKindOfClass:UIViewController.class]) responder = responder.nextResponder;
+    UIViewController *controller = (UIViewController *)responder;
+    if (controller == nil || chip.identifier.length == 0) return;
+    NSString *defaultName = nil;
+    for (NSDictionary *button in YTKACEOverlayButtonCatalog()) {
+        if ([button[@"id"] isEqualToString:chip.identifier]) defaultName = YTKACELocalized(button[@"title"]);
+    }
+    NSDictionary *names = [NSUserDefaults.standardUserDefaults dictionaryForKey:YTKACEOverlayNamesKey];
+    UIAlertController *alert = [UIAlertController alertControllerWithTitle:YTKACELocalized(@"Rename Button")
+        message:YTKACELocalized(@"Leave blank to restore the default name.") preferredStyle:UIAlertControllerStyleAlert];
+    [alert addTextFieldWithConfigurationHandler:^(UITextField *field) {
+        field.placeholder = defaultName;
+        field.text = names[chip.identifier];
+        field.clearButtonMode = UITextFieldViewModeWhileEditing;
+    }];
+    [alert addAction:[UIAlertAction actionWithTitle:YTKACELocalized(@"Cancel") style:UIAlertActionStyleCancel handler:nil]];
+    __weak YTKACELayoutChip *weakChip = chip;
+    [alert addAction:[UIAlertAction actionWithTitle:YTKACELocalized(@"Save") style:UIAlertActionStyleDefault
+        handler:^(__unused UIAlertAction *action) {
+            NSMutableDictionary *updated = [names mutableCopy] ?: [NSMutableDictionary dictionary];
+            NSString *value = [alert.textFields.firstObject.text
+                stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
+            if (value.length == 0) [updated removeObjectForKey:chip.identifier];
+            else updated[chip.identifier] = value;
+            [NSUserDefaults.standardUserDefaults setObject:updated forKey:YTKACEOverlayNamesKey];
+            NSString *oldTitle = weakChip.title;
+            weakChip.title = YTKACEOverlayButtonName(chip.identifier, defaultName);
+            weakChip.accessibilityLabel = weakChip.title;
+            // Buttons drawn as their name (no icon) show the new one.
+            if ([weakChip.label.text isEqualToString:oldTitle]) {
+                weakChip.label.text = weakChip.title;
+                [self setNeedsLayout];
+            }
+            [self setHint:weakChip.title];
+        }]];
+    [controller presentViewController:alert animated:YES completion:nil];
 }
 
 - (void)handleDrag:(UILongPressGestureRecognizer *)recognizer {

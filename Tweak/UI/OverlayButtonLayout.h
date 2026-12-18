@@ -16,6 +16,9 @@ FOUNDATION_EXPORT NSString *const YTKACEOverlayZoneMenu;
 
 // Each entry: id (the overlay configurator id), title, symbol, optional text.
 FOUNDATION_EXPORT NSArray<NSDictionary *> *YTKACEOverlayButtonCatalog(void);
+FOUNDATION_EXPORT NSString *const YTKACEOverlayNamesKey;
+// The name the user gave one of YTKACE's player buttons, or the fallback.
+FOUNDATION_EXPORT NSString *YTKACEOverlayButtonName(NSString *identifier, NSString *fallback);
 
 FOUNDATION_EXPORT NSArray<NSString *> *YTKACEOverlayZones(void);
 FOUNDATION_EXPORT NSString *YTKACEOverlayButtonZone(NSString *identifier);
