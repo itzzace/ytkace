@@ -11,6 +11,14 @@ NSString *const YTKACEOverlayZoneMenu = @"menu";
 static NSString *const YTKACEOverlayLayoutKey = @"YTKACE.Preference.Player.ButtonLayout";
 static NSString *const YTKACEDownloadPlacementKey = @"YTKACE.Preference.Downloads.Placement";
 
+NSString *const YTKACEOverlayNamesKey = @"YTKACE.Preference.Overlay.Names";
+
+NSString *YTKACEOverlayButtonName(NSString *identifier, NSString *fallback) {
+    NSDictionary *names = [NSUserDefaults.standardUserDefaults dictionaryForKey:YTKACEOverlayNamesKey];
+    NSString *name = identifier.length != 0 ? names[identifier] : nil;
+    return [name isKindOfClass:NSString.class] && name.length != 0 ? name : fallback;
+}
+
 NSArray<NSDictionary *> *YTKACEOverlayButtonCatalog(void) {
     return @[
         @{@"id": @"loop", @"title": @"Loop", @"symbol": @"repeat", @"key": YTKACELoopKey},

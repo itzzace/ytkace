@@ -234,6 +234,8 @@
 
 "Rename" = "Перейменувати";
 "Rename Tab" = "Перейменувати вкладку";
+"Rename Button" = "Перейменувати кнопку";
+"Hold and drag a button to move or hide it. Tap a YTKACE button to rename it." = "Утримуйте й перетягніть кнопку, щоб перемістити або приховати її. Торкніться кнопки YTKACE, щоб перейменувати.";
 "Replace clickbait thumbnails with community-picked frames from DeArrow. Videos without a submission are left untouched." = "Замінює клікбейтні мініатюри на кадри, обрані спільнотою через DeArrow. Відео без поданих варіантів залишаються без змін.";
 "Replace clickbait titles with community-written ones from DeArrow. Videos without a submission keep their original title." = "Замінює клікбейтні назви на написані спільнотою через DeArrow. Відео без поданих варіантів зберігають оригінальну назву.";
 "Right Side" = "Права сторона";
@@ -1126,6 +1128,10 @@
 "While holding, swipe up or down to change the speed." = "Утримуючи, проведіть вгору або вниз для зміни швидкості.";
 "Wait While Reading Comments" = "Чекати під час читання коментарів";
 "Don't auto-scroll while comments are open." = "Не прокручувати автоматично, поки коментарі відкриті.";
+"Swipe With Comments Open" = "Гортати з відкритими коментарями";
+"Swipe to the next Short while comments are open." = "Перехід до наступного Shorts, поки відкриті коментарі.";
+"Close Comments" = "Закривати коментарі";
+"Keep Comments" = "Залишати коментарі";
 "Return YouTube Dislike" = "Return YouTube Dislike";
 "Show dislike counts from returnyoutubedislike.com." = "Показувати кількість дизлайків з returnyoutubedislike.com.";
 "Shorts Dislike Count" = "Лічильник дизлайків Shorts";
@@ -1149,7 +1155,6 @@
 "Like" = "Лайк";
 "Comments" = "Коментарі";
 "⋯ Button" = "Кнопка ⋯";
-"Hold any button and drag it where you want it. Drag it off the player to hide it." = "Утримуйте будь-яку кнопку та перетягніть її туди, де вона потрібна. Перетягніть за межі програвача, щоб приховати.";
 "Action Bar" = "Панель дій";
 "Clip" = "Кліп";
 "Remix" = "Remix";

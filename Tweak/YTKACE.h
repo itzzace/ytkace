@@ -76,6 +76,7 @@ void YTKACEConfigureTapToSeek(UIView *view);
 void YTKACEInstallShortsLimitHooks(void);
 void YTKACEInstallShortsStartupHooks(void);
 void YTKACEInstallShortsPinchHooks(void);
+void YTKACEInstallShortsCommentsSwipeHooks(void);
 void YTKACEInstallShortsPiPHooks(void);
 void YTKACESetShortsOverlayFullscreen(UIView *overlay, BOOL fullscreen);
 void YTKACESetShortsElementsFullscreen(UIView *container, BOOL fullscreen);

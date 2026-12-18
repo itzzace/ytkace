@@ -222,6 +222,8 @@
 "Removes the Messages button." = "Remove o botão de mensagens.";
 "Rename" = "Renomear";
 "Rename Tab" = "Renomear aba";
+"Rename Button" = "Renomear botão";
+"Hold and drag a button to move or hide it. Tap a YTKACE button to rename it." = "Segure e arraste um botão para mover ou ocultar. Toque em um botão do YTKACE para renomear.";
 "Replace clickbait thumbnails with community-picked frames from DeArrow. Videos without a submission are left untouched." = "Troca miniaturas caça-cliques por quadros escolhidos pela comunidade do DeArrow. Vídeos sem envio não são alterados.";
 "Replace clickbait titles with community-written ones from DeArrow. Videos without a submission keep their original title." = "Troca títulos caça-cliques por títulos escritos pela comunidade do DeArrow. Vídeos sem envio mantêm o título original.";
 "Right Side" = "Lado direito";
@@ -1100,7 +1102,6 @@
 "Whitelist a channel from the shield button in the player." = "Coloque um canal na lista de permissões pelo escudo no player.";
 "Wait While Reading Comments" = "Esperar ao ler comentários";
 "Whitelisted Channels" = "Canais na lista de permissões";
-"Hold any button and drag it where you want it. Drag it off the player to hide it." = "Segure um botão e arraste para onde quiser. Arraste para fora do player para ocultar.";
 "Whole Video" = "Vídeo inteiro";
 "Channels where segments aren't skipped." = "Canais em que os trechos não são pulados.";
 "Low Power Mode" = "Modo Pouca Energia";
@@ -1139,6 +1140,10 @@
 "More videos" = "Mais vídeos";
 "Autoplay Switch" = "Botão de reprodução automática";
 "Don't auto-scroll while comments are open." = "Não rolar sozinho com os comentários abertos.";
+"Swipe With Comments Open" = "Deslizar com comentários abertos";
+"Swipe to the next Short while comments are open." = "Vá para o próximo Short com os comentários abertos.";
+"Close Comments" = "Fechar comentários";
+"Keep Comments" = "Manter comentários";
 "AirPlay on Wi-Fi" = "AirPlay no Wi‑Fi";
 "Quality Button Style" = "Estilo do botão de qualidade";
 "Hide the whole row under the progress bar in fullscreen." = "Oculta toda a linha abaixo da barra de progresso na tela cheia.";
