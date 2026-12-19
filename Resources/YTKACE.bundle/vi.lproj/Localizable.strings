@@ -1098,8 +1098,12 @@ Cần khởi động lại YouTube để có hiệu lực.";
 
 "iPhone Duo System Tab Bar" = "Thanh tab hệ thống của iPhone Duo";
 "Shows the tabs in the iPhone Duo's own tab bar: the vertical bar, which expands with labels when held, or the floating bar at the bottom when unfolded upright." = "Hiển thị các tab trên thanh tab riêng của iPhone Duo: thanh dọc mở rộng kèm nhãn khi nhấn giữ, hoặc thanh nổi ở dưới khi mở dựng đứng.";
+"Captions in PiP" = "Phụ đề trong PiP";
+"Show captions in picture in picture when they're on." = "Hiện phụ đề trong ảnh trong ảnh khi phụ đề đang bật.";
 "iPhone Duo Laptop Layout" = "Bố cục máy tính xách tay của iPhone Duo";
 "Half open like a laptop, full-screen video plays above the crease with the controls below." = "Khi mở một nửa như máy tính xách tay, video toàn màn hình phát phía trên nếp gập và các nút điều khiển ở dưới.";
+"iPhone Duo Laptop OLED Black" = "Màu đen OLED ở bố cục máy tính xách tay của iPhone Duo";
+"No glass or reflection under the video, just black with buttons." = "Không có kính hay phản chiếu dưới video, chỉ nền đen với các nút.";
 "iPhone Duo Status Bar Over Video" = "Thanh trạng thái trên video của iPhone Duo";
 "Hide the clock and status icons while the watch page's video is under them." = "Ẩn đồng hồ và biểu tượng trạng thái khi video của trang xem nằm bên dưới.";
 "Quality Button" = "Nút chất lượng";

@@ -1098,8 +1098,12 @@ This requires a YouTube restart to take effect." = "✅ چاککەرەکانی �
 
 "iPhone Duo System Tab Bar" = "شریتی تابی سیستەمی iPhone Duo";
 "Shows the tabs in the iPhone Duo's own tab bar: the vertical bar, which expands with labels when held, or the floating bar at the bottom when unfolded upright." = "تابەکان لە شریتی تایبەتی iPhone Duo پیشان دەدات: شریتی ستوونی کە بە ڕاگرتن لەگەڵ ناونیشانەکان فراوان دەبێت، یان شریتی خوارەوە کاتێک بە ڕاستی کراوەیە.";
+"Captions in PiP" = "ژێرنووس لە وێنە لەناو وێنە";
+"Show captions in picture in picture when they're on." = "ژێرنووس لە وێنە لەناو وێنە پیشان بدە کاتێک چالاکن.";
 "iPhone Duo Laptop Layout" = "شێوازی لاپتۆپی iPhone Duo";
 "Half open like a laptop, full-screen video plays above the crease with the controls below." = "کاتێک وەک لاپتۆپ نیوە کراوەیە، ڤیدیۆی پڕشاشە لە سەرووی چەماوەکە لێدەدرێت و کۆنترۆڵەکان لە خوارەوەن.";
+"iPhone Duo Laptop OLED Black" = "ڕەشی OLED بۆ شێوازی لاپتۆپی iPhone Duo";
+"No glass or reflection under the video, just black with buttons." = "بێ شووشە یان ڕەنگدانەوە لە ژێر ڤیدیۆکە، تەنها ڕەش لەگەڵ دوگمەکان.";
 "iPhone Duo Status Bar Over Video" = "شریتی دۆخ لەسەر ڤیدیۆ لە iPhone Duo";
 "Hide the clock and status icons while the watch page's video is under them." = "کاتژمێر و ئایکۆنەکانی دۆخ بشارەوە کاتێک ڤیدیۆی پەڕەی سەیرکردن لە ژێریانە.";
 "Quality Button" = "دوگمەی کوالیتی";

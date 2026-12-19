@@ -1098,8 +1098,12 @@ This requires a YouTube restart to take effect." = "✅ 播放復原功能將於
 
 "iPhone Duo System Tab Bar" = "iPhone Duo 系統標籤列";
 "Shows the tabs in the iPhone Duo's own tab bar: the vertical bar, which expands with labels when held, or the floating bar at the bottom when unfolded upright." = "在 iPhone Duo 內建的標籤列中顯示標籤：按住時展開顯示名稱的直立列，或直立展開時底部的浮動列。";
+"Captions in PiP" = "子母畫面顯示字幕";
+"Show captions in picture in picture when they're on." = "字幕開啟時，在子母畫面中也顯示字幕。";
 "iPhone Duo Laptop Layout" = "iPhone Duo 筆電佈局";
 "Half open like a laptop, full-screen video plays above the crease with the controls below." = "像筆電一樣半開時，全螢幕影片在折痕上方播放，控制項位於下方。";
+"iPhone Duo Laptop OLED Black" = "iPhone Duo 筆電 OLED 純黑";
+"No glass or reflection under the video, just black with buttons." = "影片下方不顯示玻璃和倒影，只有黑色背景和按鈕。";
 "iPhone Duo Status Bar Over Video" = "iPhone Duo 影片上的狀態列";
 "Hide the clock and status icons while the watch page's video is under them." = "當觀看頁面的影片位於下方時，隱藏時鐘和狀態圖示。";
 "Quality Button" = "畫質按鈕";

@@ -1081,8 +1081,12 @@ This requires a YouTube restart to take effect." = "✅ Los hooks de recuperaci�
 
 "iPhone Duo System Tab Bar" = "Barra de pestañas del sistema del iPhone Duo";
 "Shows the tabs in the iPhone Duo's own tab bar: the vertical bar, which expands with labels when held, or the floating bar at the bottom when unfolded upright." = "Muestra las pestañas en la barra propia del iPhone Duo: la barra vertical, que se amplía con etiquetas al mantenerla pulsada, o la barra flotante inferior cuando está desplegado y en vertical.";
+"Captions in PiP" = "Subtítulos en PiP";
+"Show captions in picture in picture when they're on." = "Muestra los subtítulos en imagen en imagen cuando están activados.";
 "iPhone Duo Laptop Layout" = "Diseño de portátil del iPhone Duo";
 "Half open like a laptop, full-screen video plays above the crease with the controls below." = "Medio abierto como un portátil, el vídeo a pantalla completa se ve sobre el pliegue y los controles debajo.";
+"iPhone Duo Laptop OLED Black" = "Negro OLED en modo portátil del iPhone Duo";
+"No glass or reflection under the video, just black with buttons." = "Sin cristal ni reflejo bajo el video, solo negro con botones.";
 "iPhone Duo Status Bar Over Video" = "Barra de estado sobre el vídeo en el iPhone Duo";
 "Hide the clock and status icons while the watch page's video is under them." = "Oculta el reloj y los iconos de estado mientras el vídeo de la página de reproducción está debajo.";
 "Quality Button" = "Botón de calidad";

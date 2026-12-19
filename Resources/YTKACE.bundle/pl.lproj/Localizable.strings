@@ -1081,8 +1081,12 @@ This requires a YouTube restart to take effect." = "✅ Przywracanie odtwarzania
 
 "iPhone Duo System Tab Bar" = "Systemowy pasek kart iPhone Duo";
 "Shows the tabs in the iPhone Duo's own tab bar: the vertical bar, which expands with labels when held, or the floating bar at the bottom when unfolded upright." = "Pokazuje karty na własnym pasku iPhone Duo: pionowym pasku, który po przytrzymaniu rozwija się z etykietami, lub pływającym pasku na dole po rozłożeniu w pionie.";
+"Captions in PiP" = "Napisy w PiP";
+"Show captions in picture in picture when they're on." = "Pokazuj napisy w obrazie w obrazie, gdy są włączone.";
 "iPhone Duo Laptop Layout" = "Układ laptopa na iPhone Duo";
 "Half open like a laptop, full-screen video plays above the crease with the controls below." = "Po rozłożeniu do połowy jak laptop film na pełnym ekranie jest nad zgięciem, a sterowanie pod nim.";
+"iPhone Duo Laptop OLED Black" = "Czerń OLED w układzie laptopa na iPhone Duo";
+"No glass or reflection under the video, just black with buttons." = "Bez szkła i odbicia pod filmem, tylko czerń z przyciskami.";
 "iPhone Duo Status Bar Over Video" = "Pasek stanu nad filmem na iPhone Duo";
 "Hide the clock and status icons while the watch page's video is under them." = "Ukrywa zegar i ikony stanu, gdy film na stronie odtwarzania jest pod nimi.";
 "Quality Button" = "Przycisk jakości";

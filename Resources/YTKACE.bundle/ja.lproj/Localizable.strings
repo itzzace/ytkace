@@ -1098,8 +1098,12 @@ This requires a YouTube restart to take effect." = "✅ 再生の復帰機能は
 
 "iPhone Duo System Tab Bar" = "iPhone Duoのシステムタブバー";
 "Shows the tabs in the iPhone Duo's own tab bar: the vertical bar, which expands with labels when held, or the floating bar at the bottom when unfolded upright." = "タブをiPhone Duo独自のタブバーに表示します。長押しでラベル付きに広がる縦のバー、または縦向きで開いたときの下部のフローティングバーです。";
+"Captions in PiP" = "PiPで字幕を表示";
+"Show captions in picture in picture when they're on." = "字幕がオンのとき、ピクチャ・イン・ピクチャにも表示します。";
 "iPhone Duo Laptop Layout" = "iPhone Duoのノートパソコンレイアウト";
 "Half open like a laptop, full-screen video plays above the crease with the controls below." = "ノートパソコンのように半分開くと、フルスクリーン動画を折り目の上に、コントロールを下に表示します。";
+"iPhone Duo Laptop OLED Black" = "iPhone Duoのノートパソコンレイアウトを黒に";
+"No glass or reflection under the video, just black with buttons." = "動画の下にガラスや反射を使わず、黒の背景にボタンだけを表示します。";
 "iPhone Duo Status Bar Over Video" = "iPhone Duoの動画上のステータスバー";
 "Hide the clock and status icons while the watch page's video is under them." = "再生ページの動画が下にある間、時計とステータスアイコンを非表示にします。";
 "Quality Button" = "画質ボタン";

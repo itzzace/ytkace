@@ -1098,8 +1098,12 @@ This requires a YouTube restart to take effect." = "✅ سيتم تثبيت آل
 
 "iPhone Duo System Tab Bar" = "شريط علامات التبويب في iPhone Duo";
 "Shows the tabs in the iPhone Duo's own tab bar: the vertical bar, which expands with labels when held, or the floating bar at the bottom when unfolded upright." = "يعرض علامات التبويب في شريط iPhone Duo الخاص: الشريط العمودي الذي يتوسع مع التسميات عند الضغط عليه، أو الشريط العائم في الأسفل عند فتحه عموديًا.";
+"Captions in PiP" = "الترجمة في صورة داخل صورة";
+"Show captions in picture in picture when they're on." = "اعرض الترجمة في وضع صورة داخل صورة عند تشغيلها.";
 "iPhone Duo Laptop Layout" = "تخطيط الحاسوب المحمول في iPhone Duo";
 "Half open like a laptop, full-screen video plays above the crease with the controls below." = "عند فتحه نصف فتحة كالحاسوب المحمول، يُعرض الفيديو بملء الشاشة فوق الطية وتكون عناصر التحكم أسفلها.";
+"iPhone Duo Laptop OLED Black" = "أسود OLED لوضع الحاسوب المحمول في iPhone Duo";
+"No glass or reflection under the video, just black with buttons." = "بدون زجاج أو انعكاس أسفل الفيديو، فقط أسود مع الأزرار.";
 "iPhone Duo Status Bar Over Video" = "شريط الحالة فوق الفيديو في iPhone Duo";
 "Hide the clock and status icons while the watch page's video is under them." = "إخفاء الساعة وأيقونات الحالة عندما يكون فيديو صفحة المشاهدة تحتها.";
 "Quality Button" = "زر الجودة";

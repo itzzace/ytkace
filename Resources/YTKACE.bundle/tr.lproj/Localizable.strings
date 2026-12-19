@@ -1098,8 +1098,12 @@ Geçerli olması için YouTube'un yeniden başlatılması gerekir.";
 
 "iPhone Duo System Tab Bar" = "iPhone Duo sistem sekme çubuğu";
 "Shows the tabs in the iPhone Duo's own tab bar: the vertical bar, which expands with labels when held, or the floating bar at the bottom when unfolded upright." = "Sekmeleri iPhone Duo’nun kendi sekme çubuğunda gösterir: basılı tutunca etiketlerle genişleyen dikey çubuk ya da dik açıkken alttaki yüzen çubuk.";
+"Captions in PiP" = "PiP'te altyazılar";
+"Show captions in picture in picture when they're on." = "Altyazılar açıkken resim içinde resimde de göster.";
 "iPhone Duo Laptop Layout" = "iPhone Duo dizüstü düzeni";
 "Half open like a laptop, full-screen video plays above the crease with the controls below." = "Dizüstü gibi yarı açıkken tam ekran video katlama yerinin üstünde, kontroller altında oynar.";
+"iPhone Duo Laptop OLED Black" = "iPhone Duo dizüstü OLED siyah";
+"No glass or reflection under the video, just black with buttons." = "Videonun altında cam veya yansıma yok, sadece siyah ve düğmeler.";
 "iPhone Duo Status Bar Over Video" = "iPhone Duo’da video üzerindeki durum çubuğu";
 "Hide the clock and status icons while the watch page's video is under them." = "İzleme sayfasındaki video altlarındayken saati ve durum simgelerini gizler.";
 "Quality Button" = "Kalite düğmesi";

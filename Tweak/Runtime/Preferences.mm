@@ -65,6 +65,7 @@ void YTKACERegisterDefaults(void) {
         YTKACEBackgroundPlaybackKey: @YES,
         YTKACEPiPKey: @NO,
         YTKACEPiPButtonOnlyKey: @NO,
+        @"YTKACE.Preference.Player.PiPCaptions": @NO,
         YTKACESpeedKey: @NO,
         YTKACELoopKey: @NO,
         @"YTKACE.Preference.Player.QualityButton": @NO,

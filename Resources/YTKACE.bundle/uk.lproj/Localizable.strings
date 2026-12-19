@@ -1057,8 +1057,12 @@
 "Hide community posts shown in the Shorts feed." = "Приховує спільнотні дописи, що відображаються в стрічці Shorts.";
 "iPhone Duo System Tab Bar" = "Системний рядок вкладок iPhone Duo";
 "Shows the tabs in the iPhone Duo's own tab bar: the vertical bar, which expands with labels when held, or the floating bar at the bottom when unfolded upright." = "Показує вкладки у власному рядку вкладок iPhone Duo: вертикальна панель, що розгортається з підписами при утриманні, або плаваюча панель знизу в розгорнутому положенні.";
+"Captions in PiP" = "Субтитри в PiP";
+"Show captions in picture in picture when they're on." = "Показувати субтитри в режимі «картинка в картинці», коли вони ввімкнені.";
 "iPhone Duo Laptop Layout" = "Макет ноутбука iPhone Duo";
 "Half open like a laptop, full-screen video plays above the crease with the controls below." = "Напіввідкритий, як ноутбук, — повноекранне відео відтворюється над перегином, а елементи керування знизу.";
+"iPhone Duo Laptop OLED Black" = "Чорний OLED у макеті ноутбука iPhone Duo";
+"No glass or reflection under the video, just black with buttons." = "Без скла й відображення під відео, лише чорний фон із кнопками.";
 "iPhone Duo Status Bar Over Video" = "Рядок стану iPhone Duo над відео";
 "Hide the clock and status icons while the watch page's video is under them." = "Приховує годинник і значки стану, поки відео на сторінці перегляду знаходиться під ними.";
 "Quality Button" = "Кнопка якості";

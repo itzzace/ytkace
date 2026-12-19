@@ -84,6 +84,7 @@ YTKACE_FILES = \
 	Tweak/Features/Shorts/ShortsStartup.mm \
 	Tweak/Features/Shorts/ShortsPinch.mm \
 	Tweak/Features/Shorts/ShortsCommentsSwipe.mm \
+	Tweak/Features/Playback/PiPCaptions.mm \
 	Tweak/Features/Shorts/ShortsPiP.mm \
 	Tweak/Features/Compatibility/SideloadCompatibility.mm \
 	Tweak/Features/Compatibility/CastCompatibility.mm \

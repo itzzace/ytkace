@@ -1056,8 +1056,12 @@
 
 "iPhone Duo System Tab Bar" = "Barra de abas do sistema do iPhone Duo";
 "Shows the tabs in the iPhone Duo's own tab bar: the vertical bar, which expands with labels when held, or the floating bar at the bottom when unfolded upright." = "Mostra as abas na barra própria do iPhone Duo: a barra vertical, que se expande com rótulos ao ser pressionada, ou a barra flutuante embaixo quando aberto na vertical.";
+"Captions in PiP" = "Legendas no PiP";
+"Show captions in picture in picture when they're on." = "Mostra as legendas no picture in picture quando estão ativadas.";
 "iPhone Duo Laptop Layout" = "Layout de notebook do iPhone Duo";
 "Half open like a laptop, full-screen video plays above the crease with the controls below." = "Meio aberto como um notebook, o vídeo em tela cheia fica acima da dobra e os controles abaixo.";
+"iPhone Duo Laptop OLED Black" = "Preto OLED no modo notebook do iPhone Duo";
+"No glass or reflection under the video, just black with buttons." = "Sem vidro nem reflexo abaixo do vídeo, só preto com botões.";
 "iPhone Duo Status Bar Over Video" = "Barra de status sobre o vídeo no iPhone Duo";
 "Hide the clock and status icons while the watch page's video is under them." = "Oculta o relógio e os ícones de status enquanto o vídeo da página de exibição estiver embaixo deles.";
 "Quality Button" = "Botão de qualidade";

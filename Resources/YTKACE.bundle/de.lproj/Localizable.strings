@@ -1098,8 +1098,12 @@ Wird erst nach einem Neustart von YouTube wirksam.";
 
 "iPhone Duo System Tab Bar" = "iPhone Duo-System-Tableiste";
 "Shows the tabs in the iPhone Duo's own tab bar: the vertical bar, which expands with labels when held, or the floating bar at the bottom when unfolded upright." = "Zeigt die Tabs in der eigenen Tableiste des iPhone Duo: die vertikale Leiste, die beim Halten mit Beschriftungen aufklappt, oder die schwebende Leiste unten, wenn es aufgeklappt aufrecht steht.";
+"Captions in PiP" = "Untertitel im Bild-in-Bild";
+"Show captions in picture in picture when they're on." = "Untertitel im Bild-in-Bild zeigen, wenn sie an sind.";
 "iPhone Duo Laptop Layout" = "iPhone Duo-Laptoplayout";
 "Half open like a laptop, full-screen video plays above the crease with the controls below." = "Halb geöffnet wie ein Laptop läuft das Vollbildvideo über dem Falz, die Steuerung liegt darunter.";
+"iPhone Duo Laptop OLED Black" = "iPhone Duo-Laptop OLED-Schwarz";
+"No glass or reflection under the video, just black with buttons." = "Kein Glas und keine Spiegelung unter dem Video, nur Schwarz mit Tasten.";
 "iPhone Duo Status Bar Over Video" = "iPhone Duo-Statusleiste über dem Video";
 "Hide the clock and status icons while the watch page's video is under them." = "Uhr und Statussymbole ausblenden, solange das Video der Wiedergabeseite darunter liegt.";
 "Quality Button" = "Qualitätstaste";

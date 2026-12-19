@@ -244,6 +244,14 @@ static UIVisualEffectView *YTKACEPanelGlass(void) {
     return glass;
 }
 
+// "OLED Black": no glass on the tiles and no reflection behind them, just dark
+// buttons on the player's black.
+static NSString * const YTKACEDuoDeskPlainKey = @"YTKACE.Preference.Player.DuoDeskPlain";
+
+static UIColor *YTKACEPanelPlainTileColor(void) {
+    return [UIColor colorWithWhite:0.11 alpha:1.0];
+}
+
 @interface YTKACEPanelTile : UIButton
 @property (nonatomic, strong) UIVisualEffectView *glass;
 @end
@@ -496,6 +504,7 @@ static UIVisualEffectView *YTKACEPanelGlass(void) {
     // Scrubber
     self.scrubTile.frame = CGRectMake(left, y, width, scrub);
     self.scrubGlass.frame = self.scrubTile.bounds;
+    [self applyPlainStyle];
     const CGFloat labelWidth = 62.0;
     self.chapterLabel.hidden = chapterRow == 0.0;
     self.chaptersButton.frame = self.scrubTile.bounds;
@@ -623,6 +632,20 @@ static UIVisualEffectView *YTKACEPanelGlass(void) {
     [self.playTile setSymbol:playing ? @"pause.fill" : @"play.fill" size:40.0];
 }
 
+- (void)applyPlainStyle {
+    const BOOL plain = YTKACEFeatureEnabled(YTKACEDuoDeskPlainKey);
+    UIColor *background = plain ? YTKACEPanelPlainTileColor() : nil;
+    for (UIView *view in self.subviews) {
+        if ([view isKindOfClass:YTKACEPanelTile.class]) {
+            YTKACEPanelTile *tile = (YTKACEPanelTile *)view;
+            tile.glass.hidden = plain;
+            tile.backgroundColor = background;
+        }
+    }
+    self.scrubGlass.hidden = plain;
+    self.scrubTile.backgroundColor = background;
+}
+
 // The reflection behind the panel is limited to the tiles' shapes (every subview
 // is a tile), so it shows through the glass and nowhere else (not the crease, not
 // the gaps between tiles). Those stay the player's own black background.
@@ -631,7 +654,7 @@ static UIVisualEffectView *YTKACEPanelGlass(void) {
     if (player == nil) return;
     NSMutableArray<NSValue *> *rects = [NSMutableArray arrayWithCapacity:self.subviews.count];
     NSMutableArray<NSNumber *> *radii = [NSMutableArray arrayWithCapacity:self.subviews.count];
-    for (UIView *tile in self.subviews) {
+    for (UIView *tile in YTKACEFeatureEnabled(YTKACEDuoDeskPlainKey) ? @[] : self.subviews) {
         [rects addObject:[NSValue valueWithCGRect:[self convertRect:tile.frame toView:player]]];
         [radii addObject:@(tile.layer.cornerRadius)];
     }

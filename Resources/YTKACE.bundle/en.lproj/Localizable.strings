@@ -1116,8 +1116,12 @@ This requires a YouTube restart to take effect.";
 
 "iPhone Duo System Tab Bar" = "iPhone Duo System Tab Bar";
 "Shows the tabs in the iPhone Duo's own tab bar: the vertical bar, which expands with labels when held, or the floating bar at the bottom when unfolded upright." = "Shows the tabs in the iPhone Duo's own tab bar: the vertical bar, which expands with labels when held, or the floating bar at the bottom when unfolded upright.";
+"Captions in PiP" = "Captions in PiP";
+"Show captions in picture in picture when they're on." = "Show captions in picture in picture when they're on.";
 "iPhone Duo Laptop Layout" = "iPhone Duo Laptop Layout";
 "Half open like a laptop, full-screen video plays above the crease with the controls below." = "Half open like a laptop, full-screen video plays above the crease with the controls below.";
+"iPhone Duo Laptop OLED Black" = "iPhone Duo Laptop OLED Black";
+"No glass or reflection under the video, just black with buttons." = "No glass or reflection under the video, just black with buttons.";
 "iPhone Duo Status Bar Over Video" = "iPhone Duo Status Bar Over Video";
 "Hide the clock and status icons while the watch page's video is under them." = "Hide the clock and status icons while the watch page's video is under them.";
 "Quality Button" = "Quality Button";

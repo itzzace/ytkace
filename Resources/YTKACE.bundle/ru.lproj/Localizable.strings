@@ -1098,8 +1098,12 @@ This requires a YouTube restart to take effect." = "✅ Восстановлен
 
 "iPhone Duo System Tab Bar" = "Системная панель вкладок iPhone Duo";
 "Shows the tabs in the iPhone Duo's own tab bar: the vertical bar, which expands with labels when held, or the floating bar at the bottom when unfolded upright." = "Показывает вкладки на собственной панели iPhone Duo: вертикальной панели, которая раскрывается с подписями при удержании, или плавающей панели внизу, когда он разложен вертикально.";
+"Captions in PiP" = "Субтитры в PiP";
+"Show captions in picture in picture when they're on." = "Показывать субтитры в режиме «картинка в картинке», когда они включены.";
 "iPhone Duo Laptop Layout" = "Режим ноутбука на iPhone Duo";
 "Half open like a laptop, full-screen video plays above the crease with the controls below." = "Когда он наполовину открыт как ноутбук, полноэкранное видео идёт над сгибом, а элементы управления под ним.";
+"iPhone Duo Laptop OLED Black" = "Чёрный OLED в режиме ноутбука на iPhone Duo";
+"No glass or reflection under the video, just black with buttons." = "Без стекла и отражения под видео, только чёрный фон с кнопками.";
 "iPhone Duo Status Bar Over Video" = "Строка состояния над видео на iPhone Duo";
 "Hide the clock and status icons while the watch page's video is under them." = "Скрывает часы и значки состояния, пока под ними видео на странице просмотра.";
 "Quality Button" = "Кнопка качества";
