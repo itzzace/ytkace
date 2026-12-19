@@ -150,6 +150,10 @@ static UIImage *YTKACEChipImage(NSString *identifier) {
                                     @"yt_outline_sleep_timer_24pt", @"yt_outline_moon_24pt"], @"moon.zzz");
     }
     if ([identifier isEqualToString:@"sponsorblock"]) return [UIImage systemImageNamed:@"shield.lefthalf.filled"];
+    // The same symbols the player buttons use.
+    if ([identifier isEqualToString:@"mute"]) return [UIImage systemImageNamed:@"speaker.wave.2.fill"];
+    if ([identifier isEqualToString:@"share"]) return [UIImage systemImageNamed:@"square.and.arrow.up"];
+    if ([identifier isEqualToString:@"copylink"]) return [UIImage systemImageNamed:@"link"];
     if ([identifier isEqualToString:@"transcript"]) return [UIImage systemImageNamed:@"doc.plaintext"];
     if ([identifier isEqualToString:@"yt.autoplay"]) return YTKACEAutoplayImage();
     if ([identifier isEqualToString:@"yt.cast"]) {
@@ -1156,6 +1160,9 @@ static BOOL YTKACESpeedChipIsMenu(void) {
     for (NSDictionary *button in YTKACEOverlayButtonCatalog()) {
         if ([button[@"id"] isEqualToString:chip.identifier]) defaultName = YTKACELocalized(button[@"title"]);
     }
+    if (defaultName == nil) defaultName = YTKACELocalized(YTKACENativeItem(chip.identifier)[@"title"]);
+    // Loop's ⋯ row reads "Loop · On", so its "On" can be renamed too.
+    NSString *onKey = [chip.identifier isEqualToString:@"loop"] ? [chip.identifier stringByAppendingString:@".on"] : nil;
     NSDictionary *names = [NSUserDefaults.standardUserDefaults dictionaryForKey:YTKACEOverlayNamesKey];
     UIAlertController *alert = [UIAlertController alertControllerWithTitle:YTKACELocalized(@"Rename Button")
         message:YTKACELocalized(@"Leave blank to restore the default name.") preferredStyle:UIAlertControllerStyleAlert];
@@ -1164,6 +1171,13 @@ static BOOL YTKACESpeedChipIsMenu(void) {
         field.text = names[chip.identifier];
         field.clearButtonMode = UITextFieldViewModeWhileEditing;
     }];
+    if (onKey != nil) {
+        [alert addTextFieldWithConfigurationHandler:^(UITextField *field) {
+            field.placeholder = YTKACELocalized(@"On");
+            field.text = names[onKey];
+            field.clearButtonMode = UITextFieldViewModeWhileEditing;
+        }];
+    }
     [alert addAction:[UIAlertAction actionWithTitle:YTKACELocalized(@"Cancel") style:UIAlertActionStyleCancel handler:nil]];
     __weak YTKACELayoutChip *weakChip = chip;
     [alert addAction:[UIAlertAction actionWithTitle:YTKACELocalized(@"Save") style:UIAlertActionStyleDefault
@@ -1173,6 +1187,12 @@ static BOOL YTKACESpeedChipIsMenu(void) {
                 stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
             if (value.length == 0) [updated removeObjectForKey:chip.identifier];
             else updated[chip.identifier] = value;
+            if (onKey != nil) {
+                NSString *on = [alert.textFields.lastObject.text
+                    stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
+                if (on.length == 0) [updated removeObjectForKey:onKey];
+                else updated[onKey] = on;
+            }
             [NSUserDefaults.standardUserDefaults setObject:updated forKey:YTKACEOverlayNamesKey];
             NSString *oldTitle = weakChip.title;
             weakChip.title = YTKACEOverlayButtonName(chip.identifier, defaultName);

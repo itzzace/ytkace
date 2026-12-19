@@ -1738,7 +1738,13 @@ static void YTKACEAddMenuRows(id sheet, UIView *source) {
         NSString *value = [YTKACEMenuButtonFor(identifier).currentTitle
             stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
         // On/off buttons (loop) show their state instead.
-        if (value.length == 0) value = YTKACEMenuButtonFor(identifier).accessibilityValue;
+        if (value.length == 0) {
+            value = YTKACEMenuButtonFor(identifier).accessibilityValue;
+            // A renamed "On" (button editor, second field for loop).
+            if ([value isEqualToString:YTKACELocalized(@"On")]) {
+                value = YTKACEOverlayButtonName([identifier stringByAppendingString:@".on"], value);
+            }
+        }
         if (value.length != 0 && ![value isEqualToString:title]) {
             title = [NSString stringWithFormat:@"%@ · %@", title, value];
         }
