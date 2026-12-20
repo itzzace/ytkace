@@ -2393,6 +2393,7 @@ static YTKACEFeedKind YTKACEFeedKindForSection(id section,
 }
 
 static BOOL YTKACEIsGuidelinesSection(id section);
+static BOOL YTKACEIsPremiumFeaturedSection(id section);
 
 typedef NS_ENUM(NSUInteger, YTKACEFeedSurface) {
     YTKACEFeedSurfaceUnknown = 0,
@@ -2661,6 +2662,19 @@ static NSArray *YTKACEFilteredFeedSections(id receiver, NSArray *sections) {
             NSMutableArray *kept = [adFiltered mutableCopy];
             [kept removeObjectsAtIndexes:guidelines];
             adFiltered = kept;
+        }
+    }
+    if ([adFiltered isKindOfClass:NSArray.class] && adFiltered.count != 0 &&
+        YTKACEFeatureEnabled(@"YTKACE.Preference.Ads.PremiumPromosHidden")) {
+        NSIndexSet *premium = [adFiltered indexesOfObjectsPassingTest:
+            ^BOOL(id section, __unused NSUInteger index, __unused BOOL *stop) {
+            return YTKACEIsPremiumFeaturedSection(section);
+        }];
+        if (premium.count != 0) {
+            NSMutableArray *kept = [adFiltered mutableCopy];
+            [kept removeObjectsAtIndexes:premium];
+            adFiltered = kept;
+            YTKACEDebugLog(@"promo", @"removed Premium featured shelf from feed");
         }
     }
     if (!atomic_load(&YTKACEFeedHideAny) ||
@@ -3704,15 +3718,36 @@ static BOOL YTKACEIsGuidelinesSection(id section) {
     return YTKACEFastContents(itemSection).count <= 1;
 }
 
-static void YTKACEStripGuidelinesSections(id model) {
-    if (!YTKACEFeatureEnabled(@"YTKACE.Preference.Overlay.CommentGuidelinesHidden")) {
-        return;
+// "Listen in the background with YouTube Premium" on Home: a shelf of featured
+// videos with a free-trial button. Its info sheet ("About YouTube Featured") is
+// what marks it, in every language. Premium links alone don't: some accounts
+// carry them in every video row.
+static BOOL YTKACEIsPremiumFeaturedSection(id section) {
+    static NSData *pattern;
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{
+        pattern = [@"engagement_panel_yt_featured_info" dataUsingEncoding:NSASCIIStringEncoding];
+    });
+    NSData *bytes = YTKACESectionBytes(section) ?: YTKACEDescendantBytes(section);
+    if (bytes.length == 0 ||
+        [bytes rangeOfData:pattern options:0
+                     range:NSMakeRange(0, bytes.length)].location == NSNotFound) {
+        return NO;
     }
+    id itemSection = YTKACEFastChildSel(section, YTKACESelItemSectionRenderer) ?: section;
+    return YTKACEFastContents(itemSection).count <= 1;
+}
+
+static void YTKACEStripGuidelinesSections(id model) {
+    const BOOL guidelines = YTKACEFeatureEnabled(@"YTKACE.Preference.Overlay.CommentGuidelinesHidden");
+    const BOOL premium = YTKACEFeatureEnabled(@"YTKACE.Preference.Ads.PremiumPromosHidden");
+    if (!guidelines && !premium) return;
     NSArray *sections = YTKACEFastContents(model);
     if (![sections isKindOfClass:NSMutableArray.class] || sections.count == 0) return;
     NSIndexSet *drop = [sections indexesOfObjectsPassingTest:
         ^BOOL(id section, __unused NSUInteger index, __unused BOOL *stop) {
-        return YTKACEIsGuidelinesSection(section);
+        return (guidelines && YTKACEIsGuidelinesSection(section)) ||
+            (premium && YTKACEIsPremiumFeaturedSection(section));
     }];
     if (drop.count == 0) return;
     [(NSMutableArray *)sections removeObjectsAtIndexes:drop];
