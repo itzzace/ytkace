@@ -9,9 +9,9 @@ on:
         default: "https://www.dropbox.com/scl/fi/1m7rq3lpkg3mfsone2299/com.google.ios.youtube-21.33.6-eeveedecrypter.ipa?rlkey=b2nsvre89881puprynwkfau8q&st=4fkh7ry8&dl=1"
         type: string
       ipa_url_ios17:
-        description: Second YouTube IPA URL (iOS 17+ base, 21.50.4). Leave empty to build one IPA.
+        description: Second YouTube IPA URL (iOS 17+ base, 21.51.1). Leave empty to build one IPA.
         required: false
-        default: "https://www.dropbox.com/scl/fi/o2ltyli6sfmw4h62sop29/com.google.ios.youtube-21.50.4-eeveedecrypter.ipa?rlkey=f5i3gc3gd67bwmk87jcuy4y3a&st=e78jfm0h&dl=1"
+        default: "https://www.dropbox.com/scl/fi/8l336k7kd33agdblg9nzf/com.google.ios.youtube-21.51.1-eeveedecrypter.ipa?rlkey=283x31j2ti6uf3c9th9l3u018&st=a6omdb67&dl=1"
         type: string
 
 permissions:

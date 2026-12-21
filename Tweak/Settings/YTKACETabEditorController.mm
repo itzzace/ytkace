@@ -101,7 +101,7 @@ static NSString *YTKACEPlaylistIDFromText(NSString *text) {
 @implementation YTKACETabEditorController
 
 - (NSArray<NSString *> *)mainRows {
-    NSMutableArray<NSString *> *rows = [@[@"labels", @"shorts", @"frosted"] mutableCopy];
+    NSMutableArray<NSString *> *rows = [@[@"labels", @"keepVisible", @"shorts", @"frosted"] mutableCopy];
     // The Duo's own tab bar is only offered on an iPhone Duo.
     if (DUOIsDuo()) [rows insertObject:@"duo" atIndex:0];
     [rows addObject:@"tint"];
@@ -287,10 +287,12 @@ willDisplayHeaderView:(UIView *)view
 
     if (indexPath.section == 0) {
         NSDictionary *titles = @{@"labels": YTKACELocalized(@"Hide Tab Labels"),
+                                 @"keepVisible": YTKACELocalized(@"Keep Tab Bar Visible"),
                                  @"shorts": YTKACELocalized(@"Don't Open App in Shorts"),
                                  @"duo": YTKACELocalized(@"iPhone Duo System Tab Bar"),
                                  };
         NSDictionary *keys = @{@"labels": @"YTKACE.Preference.Tabs.LabelsHidden",
+                               @"keepVisible": @"YTKACE.Preference.Tabs.KeepVisible",
                                @"shorts": @"YTKACE.Preference.Shorts.PreventAutoOpen",
                                @"duo": @"YTKACE.Preference.Tabs.DuoNativeBar",
                                };
@@ -372,7 +374,8 @@ willDisplayHeaderView:(UIView *)view
     NSString *key = objc_getAssociatedObject(sender, YTKACETabSwitchKey);
     YTKACESetPreference(key, sender.isOn);
     if ([key isEqualToString:@"YTKACE.Preference.Tabs.GlassMode"] ||
-        [key isEqualToString:@"YTKACE.Preference.Tabs.GlassMinimize"]) {
+        [key isEqualToString:@"YTKACE.Preference.Tabs.GlassMinimize"] ||
+        [key isEqualToString:@"YTKACE.Preference.Tabs.KeepVisible"]) {
         YTKACERefreshPivotBarBackground();
         return;
     }

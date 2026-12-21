@@ -2444,8 +2444,6 @@ static NSDictionary *YTKACEGlassOptionsDefinition(void) {
             YTKACEToggle(@"Player Buttons", @"YTKACE.Preference.Glass.Player", @"", @"")
         ],
         @[
-            YTKACEToggleDetail(@"Keep Tab Bar Visible", @"Don't hide the tab bar while scrolling.",
-                               @"YTKACE.Preference.Tabs.KeepVisible"),
             YTKACEToggleDetail(@"Shrink Tab Bar When Scrolling", @"Needs the Liquid Glass tab bar.",
                                @"YTKACE.Preference.Tabs.GlassMinimize"),
             YTKACEPicker(@"Selected Tab Color", @"YTKACE.Preference.Tabs.SelectedTint",

@@ -35,6 +35,8 @@ BOOL YTKACEIsPivotBarView(UIView *view) {
 // The classic bar built in place of the floating one when the tab bar is Off (see
 // YTKACEFloatingAllocWithZone).
 static const void *YTKACEClassicForOffKey = &YTKACEClassicForOffKey;
+// Where the floating bar rests on screen (its top, with the screen height it was measured at).
+static const void *YTKACEFloatingRestAssociation = &YTKACEFloatingRestAssociation;
 
 // A hook on both bars calls the original of whichever class it's on.
 #define YTKACEPivotOriginal(receiver, name) (YTKACEIsFloatingPivotBar(receiver) ? name##Floating : name)
@@ -4105,33 +4107,6 @@ static BOOL YTKACEApplyPivotBarGlass(UIView *receiver, UIView *blur) {
         ? CGRectGetHeight(receiver.bounds) - covered - glassHeight - 4.0
         : MIN(0.0, CGRectGetHeight(receiver.bounds) - glassHeight - 4.0);
     // The floating bar already sits above the home indicator: grow it evenly around its middle.
-    CGFloat floatingDrop = 0.0;
-    if (floating && covered <= 0.0) {
-        glassTop = (CGRectGetHeight(receiver.bounds) - glassHeight) * 0.5;
-        // YouTube floats this bar about 10pt higher than the old one: lower the glass and the tabs'
-        // container together to where the bar sat before, keeping 8pt above the screen's bottom.
-        floatingDrop = 10.0;
-        if (receiver.window != nil) {
-            CGFloat below = CGRectGetHeight(receiver.window.bounds) -
-                CGRectGetMaxY([receiver convertRect:receiver.bounds toView:nil]);
-            floatingDrop = MAX(0.0, MIN(floatingDrop, CGRectGetHeight(receiver.bounds) + below - 8.0 -
-                                                      (glassTop + glassHeight)));
-        }
-        glassTop += floatingDrop;
-    }
-    // The tabs' container moves with the glass, so the tabs (and the lens's picture of them) stay
-    // inside it.
-    if (floating) {
-        UIView *content = nil;
-        @try {
-            content = [receiver valueForKey:@"contentView"];
-        } @catch (__unused NSException *exception) {
-        }
-        if ([content isKindOfClass:UIView.class] && content.superview == receiver) {
-            CGRect moved = CGRectOffset(receiver.bounds, 0.0, floatingDrop);
-            if (!CGRectEqualToRect(content.frame, moved)) content.frame = moved;
-        }
-    }
     if (YTKACETabBarCompact()) {
         // Same bottom edge, about as tall as YouTube's own glass bar.
         glassTop += 10.0;
@@ -4145,8 +4120,6 @@ static BOOL YTKACEApplyPivotBarGlass(UIView *receiver, UIView *blur) {
     CGFloat barWidth = CGRectGetWidth(receiver.bounds);
     CGFloat margin = expanded ? 14.0 : 21.0;
     CGFloat glassWidth = barWidth - margin * 2.0;
-    // The floating bar is already inset from the screen's edges.
-    if (floating) glassWidth = barWidth + (expanded ? (21.0 - 14.0) * 2.0 : 0.0);
     CGRect screen = (receiver.window.screen ?: UIScreen.mainScreen).bounds;
     CGFloat shortSide = MIN(CGRectGetWidth(screen), CGRectGetHeight(screen));
     if (shortSide > 0.0) glassWidth = MIN(glassWidth, shortSide - margin * 2.0);
@@ -4648,8 +4621,31 @@ static CGRect YTKACEClassicOffFrame(UIView *bar, CGRect frame) {
     return CGRectMake(0.0, CGRectGetMaxY(frame) - 49.0, CGRectGetWidth(host.bounds), height);
 }
 
+// With the YTKACE glass, YouTube's floating bar (inset, floating above the home indicator, a different
+// size on each device) takes the old bar's place instead: full width, its 49pt of tabs just above
+// the home indicator area, reaching the screen's bottom edge. The glass, lens and touches then work
+// from exactly the geometry they did before 21.51. YouTube moving the bar (to hide it on scroll or
+// for the watch page) carries over in proportion, measured from where it rests.
+static CGRect YTKACEFloatingOwnGlassFrame(UIView *bar, CGRect frame) {
+    if (!YTKACEIsFloatingPivotBar(bar) || bar.superview == nil || !YTKACETabBarOwnGlass() ||
+        !YTKACELiquidGlassAvailable()) return frame;
+    UIView *host = bar.superview;
+    const CGFloat hostHeight = CGRectGetHeight(host.bounds);
+    CGFloat safe = bar.window != nil ? bar.window.safeAreaInsets.bottom : host.safeAreaInsets.bottom;
+    NSArray *rest = objc_getAssociatedObject(bar, YTKACEFloatingRestAssociation);
+    CGFloat restY = CGRectGetMinY(frame);
+    if (rest.count == 2 && [rest[0] doubleValue] == hostHeight) restY = MIN([rest[1] doubleValue], restY);
+    objc_setAssociatedObject(bar, YTKACEFloatingRestAssociation, @[@(hostHeight), @(restY)],
+                             OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    const CGFloat height = 49.0 + safe;
+    // Scaled so that when YouTube's bar is fully off screen (its top at the host's bottom), so is ours.
+    const CGFloat travel = hostHeight - restY;
+    const CGFloat offset = (CGRectGetMinY(frame) - restY) * (travel > 1.0 ? height / travel : 1.0);
+    return CGRectMake(0.0, hostHeight - height + offset, CGRectGetWidth(host.bounds), height);
+}
+
 static void YTKACEPivotSetFrame(UIView *receiver, SEL selector, CGRect frame) {
-    frame = YTKACEClassicOffFrame(receiver, frame);
+    frame = YTKACEFloatingOwnGlassFrame(receiver, YTKACEClassicOffFrame(receiver, frame));
     BOOL moved = !CGRectEqualToRect(receiver.frame, frame);
     ((void (*)(id, SEL, CGRect))YTKACEPivotOriginal(receiver, OriginalPivotSetFrame))(receiver, selector, frame);
     if (moved && YTKACEHasStripBeside(receiver)) [receiver setNeedsLayout];
