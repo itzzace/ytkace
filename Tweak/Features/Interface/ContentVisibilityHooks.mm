@@ -2318,6 +2318,8 @@ static NSArray<NSString *> *YTKACEHorizontalShelfBytesMarkers(void) {
     static dispatch_once_t t;
     dispatch_once(&t, ^{ v = @[
         @"horizontal_shelf.eml",
+        // Top news rows, with clips that play in the feed.
+        @"news_shelf_inline_playback",
     ]; });
     return v;
 }
