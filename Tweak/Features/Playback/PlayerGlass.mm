@@ -510,9 +510,8 @@ static void YTKACEWrapPill(UIView *owner) {
     YTKACESyncPill(owner);
 }
 
-static IMP OriginalNodeViewLayout;
-static void YTKACENodeViewLayout(UIView *receiver, SEL selector) {
-    ((void (*)(id, SEL))OriginalNodeViewLayout)(receiver, selector);
+// Called from the shared Texture view layout hook (ShortsHooks.mm).
+extern "C" void YTKACEPlayerGlassNodeLayout(UIView *receiver) {
     if (objc_getAssociatedObject(receiver, YTKACEPillPortalsAssociation) != nil) YTKACESyncPill(receiver);
 }
 
@@ -607,8 +606,6 @@ __attribute__((constructor)) static void YTKACEInstallPlayerGlass(void) {
     YTKACEInstallFullscreenHooks(@"YTEnterExitFullscreenButtonView");
     YTKACEInstallInstanceHook(@"YTEnterExitFullscreenButtonView", @"layoutSubviews",
                               (IMP)YTKACEInnerLayout, &OriginalInnerLayout);
-    YTKACEInstallInstanceHook(@"_ASDisplayView", @"layoutSubviews",
-                              (IMP)YTKACENodeViewLayout, &OriginalNodeViewLayout);
     YTKACEInstallTimestampHooks(@"WatchTimestampView");
     YTKACEInstallScrubbedHooks(@"WatchScrubbedTimestampView");
     YTKACEInstallChapterHooks(@"YTLightweightQTMButton");

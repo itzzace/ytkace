@@ -126,6 +126,7 @@ void YTKACESetSheetRowImages(NSDictionary<NSString *, UIImage *> * _Nullable ima
 UIImage * _Nullable YTKACESheetRowImage(NSString * _Nullable title);
 NSInteger YTKACETabBarGlassMode(void);
 BOOL YTKACETabBarOwnGlass(void);
+BOOL YTKACEIsPivotBarView(UIView *view);
 NSInteger YTKACEFrostedTabBarMode(void);
 void YTKACEApplyTopNavigationGlass(UIView *container);
 UIView *YTKACEMakeSettingsGlass(void);

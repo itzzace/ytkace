@@ -383,7 +383,7 @@ static void YTKACEModularBarLayout(UIView *receiver, SEL selector) {
     // only place a player bar is attached to it.
     if (YTKACEFeatureEnabled(@"YTKACE.Preference.Shorts.ProgressHidden")) {
         for (UIView *node = receiver.superview; node != nil; node = node.superview) {
-            if ([NSStringFromClass(node.class) isEqualToString:@"YTPivotBarView"]) {
+            if (YTKACEIsPivotBarView(node)) {
                 receiver.hidden = YES;
                 return;
             }

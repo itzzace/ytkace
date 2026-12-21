@@ -423,9 +423,7 @@ static YTKACEFirstLaunchFlow *YTKACEFirstLaunchInstance;
 
 // The tab bar is on screen once YouTube is past its logo and on the home screen.
 static BOOL YTKACEHomeScreenShowing(UIView *view) {
-    static Class pivotBar;
-    if (pivotBar == Nil) pivotBar = NSClassFromString(@"YTPivotBarView");
-    if (pivotBar != Nil && [view isKindOfClass:pivotBar]) return !view.hidden && view.alpha > 0.01;
+    if (YTKACEIsPivotBarView(view)) return !view.hidden && view.alpha > 0.01;
     for (UIView *subview in view.subviews) {
         if (YTKACEHomeScreenShowing(subview)) return YES;
     }

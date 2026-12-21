@@ -20,6 +20,7 @@ static NSMutableDictionary<NSString *, NSValue *> *YTKACELowContrastOriginals;
 static IMP OriginalTextNodeSetAttributedText;
 static IMP OriginalImageNodeSetTintColor;
 static IMP OriginalPivotBarMoveToWindow;
+static IMP OriginalFloatingPivotBarMoveToWindow;
 static IMP OriginalTextNodeEnterVisible;
 static IMP OriginalImageNodeEnterVisible;
 static const void *YTKACEShortsNodeKey = &YTKACEShortsNodeKey;
@@ -58,7 +59,9 @@ static BOOL YTKACEWantsFullContrast(UITraitCollection *traits) {
 }
 
 static void YTKACEPivotBarMoveToWindow(UIView *receiver, SEL selector) {
-    ((void (*)(id, SEL))OriginalPivotBarMoveToWindow)(receiver, selector);
+    IMP original = [NSStringFromClass(receiver.class) isEqualToString:@"YTFloatingPivotBarView"]
+        ? OriginalFloatingPivotBarMoveToWindow : OriginalPivotBarMoveToWindow;
+    if (original != NULL) ((void (*)(id, SEL))original)(receiver, selector);
     SEL overridesGetter = NSSelectorFromString(@"traitOverrides");
     if (!YTKACEFullContrastTraitReady() || ![receiver respondsToSelector:overridesGetter]) return;
     id overrides = ((id (*)(id, SEL))objc_msgSend)(receiver, overridesGetter);
@@ -240,6 +243,8 @@ void YTKACEInstallLowContrastHooks(void) {
         YTKACELowContrastDark = UIScreen.mainScreen.traitCollection.userInterfaceStyle == UIUserInterfaceStyleDark;
         YTKACEInstallInstanceHook(@"YTPivotBarView", @"didMoveToWindow",
                                   (IMP)YTKACEPivotBarMoveToWindow, &OriginalPivotBarMoveToWindow);
+        YTKACEInstallInstanceHook(@"YTFloatingPivotBarView", @"didMoveToWindow",
+                                  (IMP)YTKACEPivotBarMoveToWindow, &OriginalFloatingPivotBarMoveToWindow);
         YTKACEInstallInstanceHook(@"ASTextNode", @"setAttributedText:",
                                   (IMP)YTKACETextNodeSetAttributedText, &OriginalTextNodeSetAttributedText);
         YTKACEInstallInstanceHook(@"ASImageNode", @"setTintColor:",

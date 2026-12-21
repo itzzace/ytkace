@@ -47,10 +47,41 @@ static void YTKACESetShortsHidden(UIView *view, BOOL hidden) {
         view.hidden = YES;
         view.userInteractionEnabled = NO;
     } else if (owned != nil) {
-        view.hidden = NO;
-        view.userInteractionEnabled = YES;
         objc_setAssociatedObject(view, YTKACEShortsHiddenAssociation, nil,
                                  OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        view.hidden = NO;
+        view.userInteractionEnabled = YES;
+    }
+}
+
+// Shorts header buttons we hid stay hidden: YouTube swaps Ask and Messages in
+// the same spot as you scroll, and shows the one it wants without a new layout.
+static IMP YTKACEOrigDisplayViewSetHidden;
+static const void *YTKACEShortsTopHiddenKey = &YTKACEShortsTopHiddenKey;
+
+extern "C" void YTKACEShortsTopBarChildMoved(UIView *view);
+extern "C" void YTKACEApplyShortsTopBarView(UIView *bar);
+extern "C" void YTKACEPlayerGlassNodeLayout(UIView *receiver);
+
+// One layout hook on YouTube's Texture views for everyone who needs it.
+static IMP YTKACEOrigNodeViewLayout;
+
+static void YTKACENodeViewLayout(UIView *self, SEL _cmd) {
+    ((void (*)(id, SEL))YTKACEOrigNodeViewLayout)(self, _cmd);
+    YTKACEPlayerGlassNodeLayout(self);
+    // The Shorts header lays out again when a Short is paused (Mute takes its place):
+    // close the gap a hidden button left.
+    if ([self.accessibilityIdentifier isEqualToString:@"eml.top_bar"]) YTKACEApplyShortsTopBarView(self);
+}
+
+static void YTKACEDisplayViewSetHidden(UIView *self, SEL _cmd, BOOL hidden) {
+    if (!hidden && objc_getAssociatedObject(self, YTKACEShortsTopHiddenKey) != nil) hidden = YES;
+    const BOOL shown = !hidden && self.hidden;
+    ((void (*)(id, SEL, BOOL))YTKACEOrigDisplayViewSetHidden)(self, _cmd, hidden);
+    // A header button appearing (Mute when a Short is paused): lay the row out again so
+    // the gap left by a hidden button closes.
+    if (shown && [self.superview.accessibilityIdentifier isEqualToString:@"eml.top_bar"]) {
+        YTKACEShortsTopBarChildMoved(self);
     }
 }
 
@@ -1016,8 +1047,12 @@ extern "C" void YTKACEApplyShortsTopBarView(UIView *bar) {
         NSString *key = keys[index];
         if (key.length == 0) continue;
         BOOL hidden = YTKACEFeatureEnabled(key);
+        if (!hidden) objc_setAssociatedObject(icon, YTKACEShortsTopHiddenKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
         YTKACESetShortsHidden(icon, hidden);
-        if (hidden) [removed addObject:icon];
+        if (hidden) {
+            objc_setAssociatedObject(icon, YTKACEShortsTopHiddenKey, @YES, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+            [removed addObject:icon];
+        }
     }
     // Slide the buttons left of a hidden one over so there's no gap.
     CGFloat shift = 0.0;
@@ -1498,6 +1533,10 @@ static void YTKACEShortsTimeChanged(NSNotification *notification) {
 }
 
 void YTKACEInstallShortsHooks(void) {
+    YTKACEInstallInstanceHook(@"_ASDisplayView", @"setHidden:",
+                              (IMP)YTKACEDisplayViewSetHidden, &YTKACEOrigDisplayViewSetHidden);
+    YTKACEInstallInstanceHook(@"_ASDisplayView", @"layoutSubviews",
+                              (IMP)YTKACENodeViewLayout, &YTKACEOrigNodeViewLayout);
     YTKACEEnsureElementIconNames();
     if (YTKACEReelViews == nil) {
         YTKACEReelViews = [NSHashTable weakObjectsHashTable];
@@ -1550,7 +1589,8 @@ void YTKACEInstallShortsHooks(void) {
     for (NSString *className in @[
         @"YTReelInteractiveStickerView",
         @"YTShortsStickersView",
-        @"YTShortsStickersViewSwift"
+        @"YTShortsStickersViewSwift",
+        @"YTReelStickersView"
     ]) {
         YTKACEInstallShortsLayout(className,
                                   (IMP)YTKACEInteractiveStickerLayout);
