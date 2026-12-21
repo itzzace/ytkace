@@ -49,7 +49,6 @@ static void YTKACERefreshPlaybackTimePreferenceState(void) {
         YTKACEFeatureEnabled(@"YTKACE.Preference.Player.StartRate") ||
         YTKACEFeatureEnabled(@"YTKACE.Preference.Shorts.PlaybackRate") ||
         YTKACEFeatureEnabled(YTKACESleepTimerKey) ||
-        YTKACEFeatureEnabled(YTKACELoopKey) ||
         YTKACEFeatureEnabled(@"YTKACE.Preference.Playback.LocalQueue") ||
         YTKACEFeatureEnabled(@"YTKACE.Preference.Player.ExitFullscreenAtEnd");
 }
@@ -600,6 +599,7 @@ static void YTKACEDidActivateVideo(id receiver,
 
     YTKACEOpenPausedVideoActivated(receiver);
     YTKACEFullscreenVideoActivated(receiver);
+    YTKACELoopVideoActivated(receiver);
     YTKACELastPlayerController = receiver;
 
     if (!YTKACESponsorBlockEnabled()) {
