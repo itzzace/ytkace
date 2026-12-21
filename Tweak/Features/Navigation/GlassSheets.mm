@@ -2326,8 +2326,11 @@ static void YTKACEPresentController(UIViewController *receiver, SEL selector, UI
             // rows, Add a kid account, Incognito). Build the menu once the rows stop changing.
             __block NSString *lastRows = nil;
             __block NSUInteger checks = 0;
+            // The loop holds itself through `settle` and lets go (settle = nil) once it builds; each
+            // call runs on a strong local copy, so the block stays alive while it runs.
             __block void (^settle)(void) = nil;
-            __weak __block void (^weakSettle)(void) = nil;
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Warc-retain-cycles"
             settle = ^{
                 UIViewController *sheet = weakSheet;
                 NSMutableArray<UIButton *> *rows = [NSMutableArray array];
@@ -2348,18 +2351,21 @@ static void YTKACEPresentController(UIViewController *receiver, SEL selector, UI
                 checks++;
                 BOOL steady = lastRows != nil && [shape isEqualToString:lastRows] && !loading;
                 if (sheet == nil || steady || checks >= 18) {
+                    settle = nil;
                     build();
                     return;
                 }
                 lastRows = shape;
-                void (^again)(void) = weakSettle;
                 dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.04 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+                    void (^again)(void) = settle;
                     if (again != nil) again();
                 });
             };
-            weakSettle = settle;
-            void (^settleStrong)(void) = settle;
-            void (^shown)(void) = ^{ settleStrong(); };
+#pragma clang diagnostic pop
+            void (^shown)(void) = ^{
+                void (^first)(void) = settle;
+                if (first != nil) first();
+            };
             ((void (*)(id, SEL, id, BOOL, id))OriginalPresentController)(receiver, selector, controller, NO, shown);
             if (isPopover) {
                 // Hide the whole popover (its black frame and arrow included) from the start;

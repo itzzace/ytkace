@@ -6,6 +6,7 @@
 #import "../../UI/Assets.h"
 #import "../Interface/NavigationVisibility.h"
 #import "../Downloads/DownloadLog.h"
+#import "DuoKit.h"
 
 #import <UIKit/UIKit.h>
 #import <objc/message.h>
@@ -4722,6 +4723,8 @@ static void YTKACEClassicForward(id self, SEL _cmd, NSInvocation *invocation) {
 }
 
 static void YTKACEInstallClassicBarForOff(void) {
+    // On the iPhone Duo the floating bar is YouTube's side column, left as YouTube draws it.
+    if (DUOIsDuo()) return;
     if (YTKACETabBarGlassMode() != 3 || YTKACEFloatingPivotClass() == Nil ||
         NSClassFromString(@"YTPivotBarView") == Nil) return;
     BOOL alloc = YTKACEInstallClassHook(@"YTFloatingPivotBarView", @"allocWithZone:",
@@ -4834,8 +4837,9 @@ void YTKACEInstallTabBarHooks(void) {
                               @"hitTest:withEvent:",
                               (IMP)YTKACEPivotBarHitTest,
                               &OriginalPivotBarHitTest);
-    // The same hooks on the floating bar YouTube uses since 21.51.
-    if (YTKACEFloatingPivotClass() != Nil) {
+    // The same hooks on the floating bar YouTube uses since 21.51. Not on the iPhone Duo, where the
+    // floating bar is YouTube's side column (or the system tab bar mirrors it, DuoTabBar.mm).
+    if (YTKACEFloatingPivotClass() != Nil && !DUOIsDuo()) {
         BOOL floatingLayout = YTKACEInstallInstanceHook(@"YTFloatingPivotBarView", @"layoutSubviews",
             (IMP)YTKACEPivotBarLayout, &OriginalPivotBarLayoutFloating);
         BOOL floatingInside = YTKACEInstallInstanceHook(@"YTFloatingPivotBarView", @"pointInside:withEvent:",

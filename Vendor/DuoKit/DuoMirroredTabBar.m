@@ -107,9 +107,69 @@ static void DUOReserveColumn(UIViewController *host, UIWindow *window, NSInteger
     if (!UIEdgeInsetsEqualToEdgeInsets(host.additionalSafeAreaInsets, extra)) host.additionalSafeAreaInsets = extra;
 }
 
+#pragma mark - Overflow menu
+
+// The tabs that don't fit, in a small list that opens from the "…" button.
+@interface DUOOverflowMenu : UITableViewController
+- (instancetype)initWithPages:(NSArray<UIViewController *> *)pages indexes:(NSArray<NSNumber *> *)indexes
+                    tintColor:(UIColor *)tintColor handler:(void (^)(NSUInteger index))handler;
+@end
+
+@implementation DUOOverflowMenu {
+    NSArray<UIViewController *> *_pages;
+    NSArray<NSNumber *> *_indexes;
+    void (^_handler)(NSUInteger);
+}
+
+- (instancetype)initWithPages:(NSArray<UIViewController *> *)pages indexes:(NSArray<NSNumber *> *)indexes
+                    tintColor:(UIColor *)tintColor handler:(void (^)(NSUInteger))handler {
+    if ((self = [super initWithStyle:UITableViewStylePlain])) {
+        _pages = pages;
+        _indexes = indexes;
+        _handler = [handler copy];
+        self.view.tintColor = tintColor;
+    }
+    return self;
+}
+
+- (void)viewDidLoad {
+    [super viewDidLoad];
+    self.tableView.backgroundColor = UIColor.clearColor;
+    self.tableView.rowHeight = 48;
+    self.tableView.scrollEnabled = NO;
+    self.tableView.separatorInset = UIEdgeInsetsMake(0, 52, 0, 0);
+    self.tableView.tableFooterView = [UIView new];
+    self.preferredContentSize = CGSizeMake(220, 48 * _indexes.count - 1);
+}
+
+- (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section {
+    return (NSInteger)_indexes.count;
+}
+
+- (UITableViewCell *)tableView:(UITableView *)tableView cellForRowAtIndexPath:(NSIndexPath *)indexPath {
+    UITableViewCell *cell = [tableView dequeueReusableCellWithIdentifier:@"tab"] ?:
+        [[UITableViewCell alloc] initWithStyle:UITableViewCellStyleDefault reuseIdentifier:@"tab"];
+    UITabBarItem *item = _pages[_indexes[(NSUInteger)indexPath.row].unsignedIntegerValue].tabBarItem;
+    cell.backgroundColor = UIColor.clearColor;
+    cell.textLabel.text = item.title;
+    cell.imageView.image = item.image;
+    cell.imageView.tintColor = UIColor.labelColor;
+    return cell;
+}
+
+- (void)tableView:(UITableView *)tableView didSelectRowAtIndexPath:(NSIndexPath *)indexPath {
+    NSUInteger index = _indexes[(NSUInteger)indexPath.row].unsignedIntegerValue;
+    void (^handler)(NSUInteger) = _handler;
+    [self dismissViewControllerAnimated:YES completion:^{
+        if (handler) handler(index);
+    }];
+}
+
+@end
+
 #pragma mark - Mirrored tab bar
 
-@interface DUOMirroredTabBar () <UITabBarControllerDelegate>
+@interface DUOMirroredTabBar () <UITabBarControllerDelegate, UIPopoverPresentationControllerDelegate>
 @property (nonatomic, strong) UITabBarController *controller;
 @property (nonatomic, copy) void (^selectHandler)(NSUInteger index);
 @property (nonatomic, copy) NSArray<NSString *> *titles;
@@ -187,8 +247,18 @@ static void DUOReserveColumn(UIViewController *host, UIWindow *window, NSInteger
         if (item.selectedImage != selected) item.selectedImage = selected;
         item.accessibilityLabel = tab.accessibilityLabel ?: tab.title;
     }
-    if (selectedIndex < pages.count && controller.selectedIndex != selectedIndex) {
-        controller.selectedIndex = selectedIndex;
+    // On a narrow screen (the outer display, unfolded landscape) the system keeps four tabs and puts
+    // the rest under "More", a list that sits inside this pass-through view and can't be touched.
+    // That list is never shown: "More" opens a menu of the remaining tabs instead, and stays
+    // selected while one of them is.
+    UINavigationController *more = controller.moreNavigationController;
+    more.view.hidden = YES;
+    if (selectedIndex < pages.count) {
+        if ([self isOverflowIndex:selectedIndex]) {
+            if (controller.selectedViewController != more) controller.selectedViewController = more;
+        } else if (controller.selectedIndex != selectedIndex) {
+            controller.selectedIndex = selectedIndex;
+        }
     }
 
     controller.view.hidden = NO;
@@ -239,6 +309,81 @@ static void DUOReserveColumn(UIViewController *host, UIWindow *window, NSInteger
 
 - (void)hide {
     if (self.controller.isViewLoaded) self.controller.view.hidden = YES;
+}
+
+// Tabs the system moved under "More": those without a button of their own.
+- (BOOL)isOverflowIndex:(NSUInteger)index {
+    NSArray<UIViewController *> *pages = self.controller.viewControllers;
+    if (index >= pages.count) return NO;
+    NSArray<UITabBarItem *> *shown = self.controller.tabBar.items;
+    return shown.count > 0 && ![shown containsObject:pages[index].tabBarItem];
+}
+
+// The "…" button in the system bar: the last tab button (lowest in the vertical bar, rightmost in
+// the bottom bar).
+- (UIView *)moreButtonIn:(UIView *)view {
+    UIView *best = nil;
+    CGFloat bestScore = -CGFLOAT_MAX;
+    NSMutableArray<UIView *> *queue = [NSMutableArray arrayWithObject:view];
+    while (queue.count > 0) {
+        UIView *current = queue.firstObject;
+        [queue removeObjectAtIndex:0];
+        if (current.hidden || current.alpha < 0.01) continue;
+        NSString *name = NSStringFromClass(current.class);
+        if ([name containsString:@"TabButton"] && current.window != nil) {
+            CGRect frame = [current convertRect:current.bounds toView:nil];
+            CGFloat score = CGRectGetMidX(frame) + CGRectGetMidY(frame);
+            if (score > bestScore) { bestScore = score; best = current; }
+            continue;
+        }
+        [queue addObjectsFromArray:current.subviews];
+    }
+    return best;
+}
+
+- (void)showOverflowMenu {
+    UITabBarController *controller = self.controller;
+    UIViewController *root = controller.parentViewController;
+    if (root == nil || root.presentedViewController != nil) return;
+    NSMutableArray<NSNumber *> *indexes = [NSMutableArray array];
+    NSArray<UIViewController *> *pages = controller.viewControllers;
+    for (NSUInteger index = 0; index < pages.count; index++) {
+        if ([self isOverflowIndex:index]) [indexes addObject:@(index)];
+    }
+    if (indexes.count == 0) return;
+    __weak typeof(self) weakSelf = self;
+    DUOOverflowMenu *menu = [[DUOOverflowMenu alloc] initWithPages:pages indexes:indexes
+                                                          tintColor:self.tintColor
+                                                            handler:^(NSUInteger index) {
+        if (weakSelf.selectHandler) weakSelf.selectHandler(index);
+    }];
+    menu.modalPresentationStyle = UIModalPresentationPopover;
+    UIPopoverPresentationController *popover = menu.popoverPresentationController;
+    popover.delegate = self;
+    UIView *anchor = [self moreButtonIn:controller.view];
+    if (anchor != nil) {
+        popover.sourceView = anchor;
+        popover.sourceRect = anchor.bounds;
+    } else {
+        popover.sourceView = root.view;
+        popover.sourceRect = CGRectMake(CGRectGetMaxX(root.view.bounds) - 40, CGRectGetMaxY(root.view.bounds) - 40, 1, 1);
+    }
+    [root presentViewController:menu animated:YES completion:nil];
+}
+
+// Keep it a popover on iPhone instead of a full-screen sheet.
+- (UIModalPresentationStyle)adaptivePresentationStyleForPresentationController:(UIPresentationController *)controller
+                                                               traitCollection:(UITraitCollection *)traitCollection {
+    return UIModalPresentationNone;
+}
+
+- (BOOL)tabBarController:(UITabBarController *)tabBarController
+    shouldSelectViewController:(UIViewController *)viewController {
+    if (viewController == tabBarController.moreNavigationController) {
+        [self showOverflowMenu];
+        return NO;
+    }
+    return YES;
 }
 
 - (void)tabBarController:(UITabBarController *)tabBarController
