@@ -187,6 +187,8 @@
 "Remove Like" = "高評価を非表示";
 "Remove Messages" = "メッセージを非表示";
 "Remove Mixes" = "ミックスを非表示";
+"Remove Members-Only Videos" = "メンバー限定動画を削除";
+"Removes videos only channel members can watch from Home, Subscriptions and search." = "チャンネルメンバーしか見られない動画をホーム、登録チャンネル、検索から削除します。";
 "Remove More" = "「その他」を非表示";
 "Remove More Videos" = "「その他の動画」を非表示";
 "Remove Notifications" = "通知を非表示";

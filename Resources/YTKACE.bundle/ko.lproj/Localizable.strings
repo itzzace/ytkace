@@ -187,6 +187,8 @@
 "Remove Like" = "좋아요 숨기기";
 "Remove Messages" = "메시지 숨기기";
 "Remove Mixes" = "믹스 숨기기";
+"Remove Members-Only Videos" = "멤버 전용 동영상 삭제";
+"Removes videos only channel members can watch from Home, Subscriptions and search." = "채널 멤버만 볼 수 있는 동영상을 홈, 구독, 검색에서 삭제합니다.";
 "Remove More" = "더보기 숨기기";
 "Remove More Videos" = "동영상 더보기 숨기기";
 "Remove Notifications" = "알림 숨기기";

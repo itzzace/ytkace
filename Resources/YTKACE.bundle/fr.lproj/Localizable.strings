@@ -187,6 +187,8 @@
 "Remove Like" = "Masquer J’aime";
 "Remove Messages" = "Masquer les messages";
 "Remove Mixes" = "Masquer les mix";
+"Remove Members-Only Videos" = "Retirer les vidéos réservées aux membres";
+"Removes videos only channel members can watch from Home, Subscriptions and search." = "Retire de l’accueil, des abonnements et de la recherche les vidéos que seuls les membres de la chaîne peuvent voir.";
 "Remove More" = "Masquer Plus";
 "Remove More Videos" = "Masquer Plus de vidéos";
 "Remove Notifications" = "Masquer les notifications";

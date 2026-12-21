@@ -196,6 +196,8 @@
 "Remove Like" = "移除点赞";
 "Remove Messages" = "移除消息";
 "Remove Mixes" = "移除混合";
+"Remove Members-Only Videos" = "移除会员专享视频";
+"Removes videos only channel members can watch from Home, Subscriptions and search." = "从首页、订阅和搜索中移除只有频道会员才能观看的视频。";
 "Remove More" = "移除“更多”";
 "Remove More Videos" = "移除“更多视频”";
 "Remove Notifications" = "移除通知";

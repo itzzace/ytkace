@@ -2224,6 +2224,8 @@ static NSArray<NSString *> *YTKACECommunityBytesMarkers(void) {
         @"id.ui.backstage.post_menu_button",
         @"id_ui_backstage_original_post",
         @"image_post_root.eml",
+        @"image_post_responsive_root",
+        @"backstage.post",
         @"images_post_responsive_root",
         @"images_post_responsive_root.eml",
         @"images_post_root",
@@ -2582,17 +2584,29 @@ static BOOL YTKACESectionIsAIChannel(id receiver, id section, BOOL blocklist, BO
     return hit;
 }
 
+// A Mix entry: a Mix playlist link (IDs start with RD), or the Mix lockup's
+// own id with a playlist link in it.
+static BOOL YTKACEBytesAreMix(NSData *bytes) {
+    static NSArray<NSString *> *mixWatch, *list;
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{
+        mixWatch = @[@"mix-watch"];
+        list = @[@"&list="];
+    });
+    return YTKACEBytesContain(bytes, YTKACEMixBytesMarkers()) ||
+        (YTKACEBytesContain(bytes, mixWatch) && YTKACEBytesContain(bytes, list));
+}
+
 static BOOL YTKACEEntryIsMix(id entry) {
     NSData *bytes = YTKACESectionBytes(entry);
     if (bytes.length == 0) return NO;
-    return YTKACEBytesContain(bytes, YTKACEMixBytesMarkers());
+    return YTKACEBytesAreMix(bytes);
 }
 
 static BOOL YTKACEMixFilteredEntries(id section) {
     YTKACEFeedInitSels();
     NSData *bytes = YTKACESectionBytes(section);
-    if (bytes.length != 0 &&
-        !YTKACEBytesContain(bytes, YTKACEMixBytesMarkers())) {
+    if (bytes.length != 0 && !YTKACEBytesAreMix(bytes)) {
         return NO;
     }
     id contents = YTKACEFastChildSel(section, YTKACESelContentsArray);
@@ -2606,6 +2620,56 @@ static BOOL YTKACEMixFilteredEntries(id section) {
     YTKACEDebugLog(@"feed", @"removed %lu of %lu mixes", (unsigned long)drop.count, (unsigned long)[(NSArray *)contents count]);
     [(NSMutableArray *)contents removeObjectsAtIndexes:drop];
     return [(NSArray *)contents count] == 0;
+}
+
+// Members-only videos carry the members badge icon. Only video entries count
+// (a watch link), so a channel's Join button or a members shelf header doesn't.
+static BOOL YTKACEBytesAreMembersOnly(NSData *bytes) {
+    static NSArray<NSString *> *badge, *video;
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{
+        badge = @[@"star_circle_36pt", @"yt_fill_memberships_36pt"];
+        video = @[@"watch?v="];
+    });
+    return bytes.length != 0 && YTKACEBytesContain(bytes, badge) && YTKACEBytesContain(bytes, video);
+}
+
+static BOOL YTKACEMembersFilteredEntries(id section) {
+    YTKACEFeedInitSels();
+    NSData *bytes = YTKACESectionBytes(section);
+    if (bytes.length != 0 && !YTKACEBytesAreMembersOnly(bytes)) return NO;
+    id contents = YTKACEFastChildSel(section, YTKACESelContentsArray);
+    if (![contents isKindOfClass:NSMutableArray.class]) return NO;
+    NSMutableIndexSet *drop = [NSMutableIndexSet indexSet];
+    [(NSArray *)contents enumerateObjectsUsingBlock:^(id entry, NSUInteger index, __unused BOOL *stop) {
+        if (YTKACEBytesAreMembersOnly(YTKACESectionBytes(entry))) [drop addIndex:index];
+    }];
+    if (drop.count == 0) return NO;
+    YTKACEDebugLog(@"feed", @"removed %lu of %lu members-only videos", (unsigned long)drop.count,
+                   (unsigned long)[(NSArray *)contents count]);
+    [(NSMutableArray *)contents removeObjectsAtIndexes:drop];
+    return [(NSArray *)contents count] == 0;
+}
+
+// Home, Subscriptions and Search only: Library and channel pages keep them.
+static NSArray *YTKACEMembersFilteredFeedSections(id receiver, NSArray *sections) {
+    if (![sections isKindOfClass:NSArray.class] || sections.count == 0 ||
+        !YTKACEFeatureEnabled(@"YTKACE.Preference.Feed.MembersOnlyHidden")) {
+        return sections;
+    }
+    const YTKACEFeedSurface surface = YTKACEShortsSurface(receiver);
+    if (surface != YTKACEFeedSurfaceHome && surface != YTKACEFeedSurfaceSubscriptions &&
+        surface != YTKACEFeedSurfaceSearch) {
+        return sections;
+    }
+    NSMutableIndexSet *empty = [NSMutableIndexSet indexSet];
+    for (NSUInteger index = 0; index < sections.count; index++) {
+        if (YTKACEMembersFilteredEntries(sections[index])) [empty addIndex:index];
+    }
+    if (empty.count == 0) return sections;
+    NSMutableArray *kept = [sections mutableCopy];
+    [kept removeObjectsAtIndexes:empty];
+    return kept;
 }
 
 static NSArray *YTKACEMixFilteredFeedSections(NSArray *sections) {
@@ -2650,8 +2714,8 @@ static BOOL YTKACEOnHomeLivePage(id receiver) {
 
 static NSArray *YTKACEFilteredFeedSections(id receiver, NSArray *sections) {
     YTKACEFeedEnsureFlagObserver();
-    NSArray *adFiltered = YTKACEMixFilteredFeedSections(
-        YTKACEFilterAdSections(sections));
+    NSArray *adFiltered = YTKACEMembersFilteredFeedSections(receiver, YTKACEMixFilteredFeedSections(
+        YTKACEFilterAdSections(sections)));
     if ([adFiltered isKindOfClass:NSArray.class] && adFiltered.count != 0 &&
         YTKACEFeatureEnabled(@"YTKACE.Preference.Overlay.CommentGuidelinesHidden")) {
         NSIndexSet *guidelines = [adFiltered indexesOfObjectsPassingTest:

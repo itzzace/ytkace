@@ -187,6 +187,8 @@
 "Remove Like" = "إخفاء \"أعجبني\"";
 "Remove Messages" = "إخفاء الرسائل";
 "Remove Mixes" = "إخفاء قوائم المزيج";
+"Remove Members-Only Videos" = "إزالة فيديوهات الأعضاء فقط";
+"Removes videos only channel members can watch from Home, Subscriptions and search." = "يزيل الفيديوهات المتاحة لأعضاء القناة فقط من الصفحة الرئيسية والاشتراكات والبحث.";
 "Remove More" = "إخفاء \"المزيد\"";
 "Remove More Videos" = "إخفاء \"المزيد من الفيديوهات\"";
 "Remove Notifications" = "إخفاء الإشعارات";

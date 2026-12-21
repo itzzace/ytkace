@@ -187,6 +187,8 @@
 "Remove Like" = "Скрыть «Нравится»";
 "Remove Messages" = "Скрыть сообщения";
 "Remove Mixes" = "Скрыть миксы";
+"Remove Members-Only Videos" = "Убрать видео только для спонсоров";
+"Removes videos only channel members can watch from Home, Subscriptions and search." = "Убирает видео, доступные только спонсорам канала, с главной, из подписок и поиска.";
 "Remove More" = "Скрыть «Ещё»";
 "Remove More Videos" = "Скрыть «Другие видео»";
 "Remove Notifications" = "Скрыть уведомления";

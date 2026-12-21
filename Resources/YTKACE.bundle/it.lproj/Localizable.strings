@@ -187,6 +187,8 @@
 "Remove Like" = "Nascondi Mi piace";
 "Remove Messages" = "Nascondi Messaggi";
 "Remove Mixes" = "Nascondi Mix";
+"Remove Members-Only Videos" = "Rimuovi video solo per abbonati";
+"Removes videos only channel members can watch from Home, Subscriptions and search." = "Rimuove da Home, Iscrizioni e ricerca i video visibili solo agli abbonati del canale.";
 "Remove More" = "Nascondi Altro";
 "Remove More Videos" = "Nascondi Altri video";
 "Remove Notifications" = "Nascondi notifiche";

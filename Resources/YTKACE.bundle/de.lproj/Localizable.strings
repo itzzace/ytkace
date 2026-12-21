@@ -187,6 +187,8 @@
 "Remove Like" = "„Mag ich“ ausblenden";
 "Remove Messages" = "„Nachrichten“ ausblenden";
 "Remove Mixes" = "Mixe ausblenden";
+"Remove Members-Only Videos" = "Nur-für-Mitglieder-Videos entfernen";
+"Removes videos only channel members can watch from Home, Subscriptions and search." = "Entfernt Videos, die nur Kanalmitglieder ansehen können, aus Startseite, Abos und Suche.";
 "Remove More" = "„Mehr“ ausblenden";
 "Remove More Videos" = "„Weitere Videos“ ausblenden";
 "Remove Notifications" = "Mitteilungen ausblenden";

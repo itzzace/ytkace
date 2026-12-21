@@ -187,6 +187,8 @@
 "Remove Like" = "Ocultar Me gusta";
 "Remove Messages" = "Ocultar mensajes";
 "Remove Mixes" = "Ocultar mixes";
+"Remove Members-Only Videos" = "Quitar videos solo para miembros";
+"Removes videos only channel members can watch from Home, Subscriptions and search." = "Quita de Inicio, Suscripciones y la búsqueda los videos que solo pueden ver los miembros del canal.";
 "Remove More" = "Ocultar Más";
 "Remove More Videos" = "Ocultar Más vídeos";
 "Remove Notifications" = "Ocultar notificaciones";

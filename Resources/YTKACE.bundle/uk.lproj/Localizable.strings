@@ -198,6 +198,8 @@
 "Remove Like" = "Видалити лайк";
 "Remove Messages" = "Видалити повідомлення";
 "Remove Mixes" = "Видалити мікси";
+"Remove Members-Only Videos" = "Прибрати відео лише для спонсорів";
+"Removes videos only channel members can watch from Home, Subscriptions and search." = "Прибирає відео, доступні лише спонсорам каналу, з головної, підписок і пошуку.";
 "Remove More" = "Видалити Більше";
 "Remove More Videos" = "Видалити Більше відео";
 "Remove Notifications" = "Видалити сповіщення";

@@ -187,6 +187,8 @@
 "Remove Like" = "隱藏「喜歡」";
 "Remove Messages" = "隱藏訊息";
 "Remove Mixes" = "隱藏合輯";
+"Remove Members-Only Videos" = "移除會員專屬影片";
+"Removes videos only channel members can watch from Home, Subscriptions and search." = "從首頁、訂閱和搜尋中移除只有頻道會員才能觀看的影片。";
 "Remove More" = "隱藏「更多」";
 "Remove More Videos" = "隱藏「更多影片」";
 "Remove Notifications" = "隱藏通知";

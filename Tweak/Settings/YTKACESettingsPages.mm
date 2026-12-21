@@ -2268,6 +2268,9 @@ static NSDictionary *YTKACEFeedDefinition(void) {
             YTKACEToggleDetail(@"Remove Mixes",
                                @"Removes YouTube Mix playlists from the feed.",
                                @"YTKACE.Preference.Feed.MixesHidden"),
+            YTKACEToggleDetail(@"Remove Members-Only Videos",
+                               @"Removes videos only channel members can watch from Home, Subscriptions and search.",
+                               @"YTKACE.Preference.Feed.MembersOnlyHidden"),
             YTKACEToggleDetail(@"Remove Playables",
                                @"Removes playable games from the feed.",
                                @"YTKACE.Preference.Feed.PlayablesHidden")

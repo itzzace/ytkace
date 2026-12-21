@@ -187,6 +187,8 @@
 "Remove Like" = "Beğen Düğmesini Gizle";
 "Remove Messages" = "Mesajları Gizle";
 "Remove Mixes" = "Mix'leri Gizle";
+"Remove Members-Only Videos" = "Yalnızca üyelere özel videoları kaldır";
+"Removes videos only channel members can watch from Home, Subscriptions and search." = "Yalnızca kanal üyelerinin izleyebildiği videoları Ana Sayfa, Abonelikler ve aramadan kaldırır.";
 "Remove More" = "Diğer Düğmesini Gizle";
 "Remove More Videos" = "Diğer Videoları Gizle";
 "Remove Notifications" = "Bildirimleri Gizle";
