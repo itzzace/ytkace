@@ -722,7 +722,10 @@ static BOOL YTKACESpeedChipIsMenu(void) {
     const CGFloat height = CGRectGetHeight(self.playerView.bounds);
     const CGFloat topY = [self rowCenterY:YTKACEOverlayZoneTop];
     const CGFloat bottomY = [self rowCenterY:YTKACEOverlayZoneBottom];
-    self.nativeMarks[@"title"].frame = CGRectMake(14.0, topY - 5.0, MIN(90.0, width * 0.2), 10.0);
+    const CGFloat titleWidth = MIN(90.0, width * 0.2);
+    // The title sits across from the top row: on the right when a right-to-left language mirrors it.
+    const BOOL mirrored = [self mirrorsZone:YTKACEOverlayZoneTop];
+    self.nativeMarks[@"title"].frame = CGRectMake(mirrored ? width - 14.0 - titleWidth : 14.0, topY - 5.0, titleWidth, 10.0);
     self.nativeMarks[@"fullscreen"].frame = CGRectMake(width - 12.0 - 23.0, bottomY - 10.0, 20.0, 20.0);
     self.nativeMarks[@"time"].frame = CGRectMake(14.0, bottomY - 8.0, 90.0, 16.0);
     self.nativeMarks[@"track"].frame = CGRectMake(14.0, height - 11.0, width - 28.0, 3.0);
@@ -979,7 +982,17 @@ static BOOL YTKACESpeedChipIsMenu(void) {
         panel = self.fullscreenView;
         top = 10.0;
     } else {
-        return [self rowFrames:ids zone:zone gap:gap gapWidth:gapWidth];
+        NSArray<NSValue *> *row = [self rowFrames:ids zone:zone gap:gap gapWidth:gapWidth];
+        if (![self mirrorsZone:zone]) return row;
+        // Mirrored like YouTube mirrors its top row in a right-to-left language.
+        const CGRect player = [self.playerView convertRect:self.playerView.bounds toView:self];
+        NSMutableArray<NSValue *> *mirrored = [NSMutableArray array];
+        for (NSValue *value in row) {
+            CGRect frame = value.CGRectValue;
+            frame.origin.x = CGRectGetMinX(player) + CGRectGetMaxX(player) - CGRectGetMaxX(frame);
+            [mirrored addObject:[NSValue valueWithCGRect:frame]];
+        }
+        return mirrored;
     }
     NSMutableArray *frames = [NSMutableArray array];
     NSArray<NSValue *> *local = panel == self.fullscreenView
@@ -993,6 +1006,15 @@ static BOOL YTKACESpeedChipIsMenu(void) {
         CGRect more = [frames.lastObject CGRectValue];
         more.origin.x = CGRectGetMaxX([panel convertRect:panel.bounds toView:self]) - 10.0 - CGRectGetWidth(more);
         frames[frames.count - 1] = [NSValue valueWithCGRect:more];
+    }
+    // YouTube mirrors the fullscreen bar too: More videos on the left, the buttons from the right.
+    if (panel == self.fullscreenView && [self mirrorsZone:zone]) {
+        const CGRect bounds = [panel convertRect:panel.bounds toView:self];
+        for (NSUInteger index = 0; index < frames.count; index++) {
+            CGRect frame = [frames[index] CGRectValue];
+            frame.origin.x = CGRectGetMinX(bounds) + CGRectGetMaxX(bounds) - CGRectGetMaxX(frame);
+            frames[index] = [NSValue valueWithCGRect:frame];
+        }
     }
     return frames;
 }
@@ -1093,6 +1115,14 @@ static BOOL YTKACESpeedChipIsMenu(void) {
     return best;
 }
 
+// The rows YouTube mirrors in a right-to-left language: its top row, what sits under it, and the
+// fullscreen bar. Its bottom row it doesn't.
+- (BOOL)mirrorsZone:(NSString *)zone {
+    if (UIApplication.sharedApplication.userInterfaceLayoutDirection != UIUserInterfaceLayoutDirectionRightToLeft) return NO;
+    return [zone isEqualToString:YTKACEOverlayZoneTop] || [zone isEqualToString:YTKACEOverlayZoneBelow] ||
+        [zone isEqualToString:YTKACEOverlayZoneFullscreen];
+}
+
 - (NSUInteger)indexInZone:(NSString *)zone atPoint:(CGPoint)point {
     NSArray<NSValue *> *frames = [self framesForZone:zone gap:NSNotFound gapWidth:0.0];
     const BOOL flow = [zone isEqualToString:YTKACEHiddenZone] || [zone isEqualToString:YTKACEMenuZone] ||
@@ -1110,8 +1140,9 @@ static BOOL YTKACESpeedChipIsMenu(void) {
         CGRect frame = value.CGRectValue;
         const BOOL sameLine = point.y < CGRectGetMaxY(frame) + 4.0;
         const BOOL before = flow
-            ? (point.y > CGRectGetMaxY(frame) + 4.0 || (sameLine && point.x > CGRectGetMidX(frame)))
-            : point.x > CGRectGetMidX(frame);
+            ? (point.y > CGRectGetMaxY(frame) + 4.0 ||
+               (sameLine && ([self mirrorsZone:zone] ? point.x < CGRectGetMidX(frame) : point.x > CGRectGetMidX(frame))))
+            : ([self mirrorsZone:zone] ? point.x < CGRectGetMidX(frame) : point.x > CGRectGetMidX(frame));
         if (before) index++;
     }
     return index;

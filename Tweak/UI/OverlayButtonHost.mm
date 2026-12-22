@@ -21,6 +21,8 @@ static NSHashTable<UIStackView *> *YTKACEFullscreenStacks;
 static IMP OriginalFullscreenActionsHitTest;
 static const void *YTKACEOverlayStackAssociation = &YTKACEOverlayStackAssociation;
 static const void *YTKACEOverlayTrailingAssociation = &YTKACEOverlayTrailingAssociation;
+static const void *YTKACEOverlayLeadingAssociation = &YTKACEOverlayLeadingAssociation;
+static const void *YTKACEOverlayLeftSideAssociation = &YTKACEOverlayLeftSideAssociation;
 static const void *YTKACEOverlayAlignmentAssociation = &YTKACEOverlayAlignmentAssociation;
 static const void *YTKACEOverlayZoneStacksAssociation = &YTKACEOverlayZoneStacksAssociation;
 static const void *YTKACEOverlayGroupAssociation = &YTKACEOverlayGroupAssociation;
@@ -137,6 +139,24 @@ static UIView *YTKACERightmostNativeTop(UIView *overlay, UIView *skip) {
     return best;
 }
 
+// The outermost of YouTube's top buttons when the row sits on the left (right-to-left languages
+// mirror it): whatever the saved order puts at the edge.
+static UIView *YTKACELeftmostNativeTop(UIView *overlay, UIView *skip) {
+    UIView *best = nil;
+    CGFloat bestX = CGFLOAT_MAX;
+    NSArray *skipped = skip != nil ? @[skip] : @[];
+    for (NSString *identifier in YTKACENativeTopIdentifiers().allValues) {
+        UIView *view = YTKACEFindIdentified(overlay, identifier, skipped, 0);
+        if (view == nil || !YTKACEViewShown(view)) continue;
+        const CGFloat minX = CGRectGetMinX([view convertRect:view.bounds toView:overlay]);
+        if (minX < bestX) {
+            bestX = minX;
+            best = view;
+        }
+    }
+    return best;
+}
+
 static BOOL YTKACEAlignOverlayStack(UIView *overlay, UIStackView *stack) {
     NSLayoutConstraint *trailing = objc_getAssociatedObject(
         overlay, YTKACEOverlayTrailingAssociation);
@@ -167,6 +187,43 @@ static BOOL YTKACEAlignOverlayStack(UIView *overlay, UIStackView *stack) {
     NSDictionary *zoneStacks = objc_getAssociatedObject(overlay, YTKACEOverlayZoneStacksAssociation);
     NSArray *spread = objc_getAssociatedObject(zoneStacks[YTKACEOverlayZoneTop], YTKACETopSlotsAssociation);
     NSValue *lastSlot = [spread.firstObject lastObject];
+    NSLayoutConstraint *leading = objc_getAssociatedObject(overlay, YTKACEOverlayLeadingAssociation);
+    // Which side YouTube's top row is on. While its buttons can't be found (fading, not laid out
+    // yet) the side found last stays, so our row doesn't start on the wrong side and jump; before
+    // that, the app's language decides.
+    NSNumber *knownSide = objc_getAssociatedObject(overlay, YTKACEOverlayLeftSideAssociation);
+    BOOL leftSide = knownSide != nil ? knownSide.boolValue :
+        UIApplication.sharedApplication.userInterfaceLayoutDirection == UIUserInterfaceLayoutDirectionRightToLeft;
+    if (gear != nil) {
+        CGRect gearFrame = [gear.superview convertRect:gear.frame toView:overlay];
+        leftSide = CGRectGetMidX(gearFrame) < CGRectGetMidX(overlay.bounds);
+        objc_setAssociatedObject(overlay, YTKACEOverlayLeftSideAssociation, @(leftSide), OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    }
+    if (leading == nil) leftSide = NO;
+    if (leftSide) {
+        UIView *edge = gear != nil ? (YTKACELeftmostNativeTop(overlay, stack) ?: gear) : nil;
+        CGFloat leftConstant = leading.active ? leading.constant : 10.0;
+        if (edge != nil) {
+            CGRect frame = [edge.superview convertRect:edge.frame toView:overlay];
+            CGFloat safeLeading = CGRectGetMinX(overlay.safeAreaLayoutGuide.layoutFrame);
+            CGFloat center = CGRectGetMidX(frame);
+            if (isfinite(center)) leftConstant = MAX(-20.0, MIN(160.0, center - 20.0 - safeLeading));
+        }
+        [UIView performWithoutAnimation:^{
+            trailing.active = NO;
+            leading.constant = leftConstant;
+            leading.active = YES;
+        }];
+        state[@"hasGearAlignment"] = @YES;
+        state[@"ready"] = @YES;
+        return YES;
+    }
+    if (leading.active) {
+        [UIView performWithoutAnimation:^{
+            leading.active = NO;
+            trailing.active = YES;
+        }];
+    }
     if (gear != nil) {
         CGRect frame = [gear.superview convertRect:gear.frame toView:overlay];
         if (lastSlot != nil && CGRectGetMidX(lastSlot.CGRectValue) > CGRectGetMidX(frame)) frame = lastSlot.CGRectValue;
@@ -299,9 +356,16 @@ static UIStackView *YTKACEStackForOverlay(UIView *overlay) {
     stack.accessibilityIdentifier = @"YTKACEOverlayControls";
 
     [overlay addSubview:stack];
+    // Right and left, not trailing and leading: where YouTube's top row sits decides the side,
+    // and in a right-to-left language trailing would be the left edge.
     NSLayoutConstraint *trailing =
-        [stack.trailingAnchor constraintEqualToAnchor:overlay.safeAreaLayoutGuide.trailingAnchor
-                                             constant:-10.0];
+        [stack.rightAnchor constraintEqualToAnchor:overlay.safeAreaLayoutGuide.rightAnchor
+                                          constant:-10.0];
+    NSLayoutConstraint *leading =
+        [stack.leftAnchor constraintEqualToAnchor:overlay.safeAreaLayoutGuide.leftAnchor
+                                         constant:10.0];
+    objc_setAssociatedObject(overlay, YTKACEOverlayLeadingAssociation,
+                             leading, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     [NSLayoutConstraint activateConstraints:@[
         trailing,
         [stack.topAnchor constraintEqualToAnchor:overlay.safeAreaLayoutGuide.topAnchor constant:50.0],
@@ -530,6 +594,12 @@ static NSDictionary<NSString *, UIStackView *> *YTKACEZoneStacks(UIView *overlay
         YTKACEOverlayZoneLeft: YTKACENewZoneStackOfClass(overlay, YTKACEColumnStackView.class),
         YTKACEOverlayZoneMenu: YTKACENewZoneStack(overlay)
     };
+    // The bottom row keeps the button editor's order in right-to-left languages too: YouTube
+    // doesn't mirror the player's bottom row, so speed stays − 1x + and PiP after it. The rows
+    // YouTube does mirror (the top row and the fullscreen bar) follow the language.
+    ((UIView *)stacks[YTKACEOverlayZoneBottom]).semanticContentAttribute = UISemanticContentAttributeForceLeftToRight;
+    // Laid out left to right over its gaps; a mirrored pill gets the groups in reverse instead.
+    ((UIView *)stacks[YTKACEOverlayZoneFullscreen]).semanticContentAttribute = UISemanticContentAttributeForceLeftToRight;
     if (YTKACEMenuStacks == nil) YTKACEMenuStacks = [NSHashTable weakObjectsHashTable];
     [YTKACEMenuStacks addObject:stacks[YTKACEOverlayZoneMenu]];
     if (YTKACEFullscreenStacks == nil) {
@@ -588,8 +658,15 @@ static BOOL YTKACEStackHasVisibleButton(UIStackView *stack) {
 
 // Keep each row in the saved left-to-right order. A group can have more than
 // one button (speed has three); those keep their own order.
+extern BOOL YTKACEFullscreenPillMirrored(void);
+
 static void YTKACESortZoneStack(UIStackView *stack, NSString *zone) {
     NSArray<NSString *> *order = YTKACEOverlayZoneOrder(zone);
+    // In YouTube's mirrored fullscreen pill our groups' gaps run from the right, so the groups
+    // go in from the other end; each group's own buttons keep their order (− 1x +).
+    if ([zone isEqualToString:YTKACEOverlayZoneFullscreen] && YTKACEFullscreenPillMirrored()) {
+        order = order.reverseObjectEnumerator.allObjects;
+    }
     NSArray<UIView *> *current = stack.arrangedSubviews;
     // Within a group: the order the buttons were made in, flipped in the left
     // column so it reads + 1x - from the top.
@@ -914,6 +991,15 @@ static void YTKACEOrderNativeTopRow(UIView *overlay, NSArray<UIView *> *skip, UI
         if (![visible containsObject:item]) YTKACEUnpinTopItem(item);
     }
     if (!mixed && visible.count < 2) return;
+    // A right-to-left language mirrors YouTube's row (it sits on the left): the saved order is
+    // mirrored too, like YouTube mirrors its own, so the editor's edge button stays at the edge.
+    const BOOL mirrored = CGRectGetMidX([container convertRect:container.bounds toView:overlay]) <
+        CGRectGetMidX(overlay.bounds) * 0.6;
+    if (mirrored && mixed) {
+        objc_setAssociatedObject(top, YTKACETopSlotsAssociation, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        mixed = NO;
+    }
+    if (mirrored) visible = [[visible reverseObjectEnumerator].allObjects mutableCopy];
     NSArray<UIView *> *byX = [visible sortedArrayUsingComparator:^NSComparisonResult(UIView *a, UIView *b) {
         return [@(CGRectGetMinX(a.frame)) compare:@(CGRectGetMinX(b.frame))];
     }];
@@ -1707,8 +1793,15 @@ static void YTKACEDialogActionLayout(UIButton *receiver, SEL selector) {
     laying = NO;
 }
 
+extern BOOL YTKACEIsFullscreenOverflowSource(UIView *view);
+
 static void YTKACEAddMenuRows(id sheet, UIView *source) {
     if (!YTKACEMasterEnabled() || !YTKACEInFullscreenBar(source)) return;
+    // Only ⋯'s menu: Save opens a sheet from the same bar, and it got our rows too (and looked like ⋯).
+    if (!YTKACEIsFullscreenOverflowSource(source)) {
+        YTKACEDebugLog(@"menurows", @"skipped a sheet from %@ (not ⋯)", NSStringFromClass(source.class));
+        return;
+    }
     if (objc_getAssociatedObject(sheet, &YTKACEMenuRowsAddedKey) != nil) return;
     objc_setAssociatedObject(sheet, &YTKACEMenuRowsAddedKey, @YES, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     Class actionClass = NSClassFromString(@"YTActionSheetAction");

@@ -215,12 +215,13 @@ void YTKACETVFetchPlayerResponse(NSString *videoID, void (^completion)(id _Nulla
         NSString *agent = YTKACETVUserAgent;
         // Attempts, each only when the last refusal calls for it:
         //   PS4 with the cached visitor ID
-        //   bot check     -> PS4 with a fresh visitor ID (the old one was flagged)
+        //   bot check     -> PS4 with a fresh visitor ID (the old one was flagged), then signed in with
+        //                    the app's own account (what the check asks for), then Wii U
         //   other refusal -> Wii U: YouTube serves each TV device separately
         //   age, sign-in or members only -> PS4 signed in with the app's own account
         BOOL freshVisitorTried = NO, wiiTried = NO, signedInTried = NO;
         NSString *authHeader = nil;
-        for (NSInteger attempt = 0; attempt < 4 && response == nil; attempt++) {
+        for (NSInteger attempt = 0; attempt < 5 && response == nil; attempt++) {
             if (attempt > 0) {
                 NSString *text = reason.lowercaseString ?: @"";
                 const BOOL bot = [text containsString:@"bot"];
@@ -230,16 +231,16 @@ void YTKACETVFetchPlayerResponse(NSString *videoID, void (^completion)(id _Nulla
                     freshVisitorTried = YES;
                     visitor = YTKACETVVisitor(YES);
                     agent = YTKACETVUserAgent;
-                } else if (gated && !signedInTried) {
+                } else if ((bot || gated) && !signedInTried &&
+                           (authHeader = YTKACEYouTubeAuthHeader()).length != 0) {
                     signedInTried = YES;
-                    authHeader = YTKACEYouTubeAuthHeader();
-                    if (authHeader.length == 0) {
-                        YTKACEDownloadLog(@"tv", @"video=%@ signed-in retry skipped: not signed in", videoID);
-                        break;
-                    }
                     agent = YTKACETVUserAgent;
+                } else if (gated && !signedInTried) {
+                    YTKACEDownloadLog(@"tv", @"video=%@ signed-in retry skipped: not signed in", videoID);
+                    break;
                 } else if (!gated && !wiiTried) {
                     wiiTried = YES;
+                    authHeader = nil;
                     agent = YTKACETVWiiUUserAgent;
                 } else {
                     break;
@@ -274,6 +275,10 @@ void YTKACETVFetchPlayerResponse(NSString *videoID, void (^completion)(id _Nulla
                 NSString *why = [playability valueForKey:@"reason"];
                 reason = [why isKindOfClass:NSString.class] && why.length != 0 ? why : nil;
                 if (reason == nil) reason = [NSString stringWithFormat:@"http=%ld", (long)status];
+                id code = nil;
+                @try { code = [playability valueForKey:@"status"]; } @catch (__unused NSException *exception) {}
+                YTKACEDownloadLog(@"tv", @"video=%@ refused%@ status=%@ http=%ld: %@", videoID,
+                                  authHeader.length != 0 ? @" signed in" : @"", code ?: @"?", (long)status, reason);
             }
         }
         if (response != nil) {

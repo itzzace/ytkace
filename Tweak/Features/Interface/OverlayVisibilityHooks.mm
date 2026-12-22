@@ -1342,6 +1342,22 @@ static BOOL YTKACEFindInLayout(id layout, id element, CGPoint origin, int depth,
 
 // Where the gap for one of our buttons is, in view's coordinates. It comes
 // from the spot of the YouTube button it sits beside in the pill's last layout.
+// YES when YouTube's fullscreen pill is mirrored (right-to-left languages): our groups then go
+// into it in the opposite order, so each still sits in its own gap.
+static BOOL YTKACEFullscreenRTL;
+// YouTube's ⋯ in the fullscreen bar (a Texture node): only its menu gets YTKACE's ⋯ rows.
+static __weak id YTKACEFullscreenOverflowButton;
+BOOL YTKACEIsFullscreenOverflowSource(UIView *view) {
+    id button = YTKACEFullscreenOverflowButton;
+    SEL loaded = NSSelectorFromString(@"isNodeLoaded");
+    if (button == nil || view == nil || ![button respondsToSelector:loaded] ||
+        !((BOOL (*)(id, SEL))objc_msgSend)(button, loaded)) return NO;
+    UIView *own = YTKACEFullscreenGet(button, @"view");
+    if (![own isKindOfClass:UIView.class]) return NO;
+    return view == own || [view isDescendantOfView:own];
+}
+BOOL YTKACEFullscreenPillMirrored(void) { return YTKACEFullscreenRTL; }
+
 BOOL YTKACEFullscreenGroupFrame(NSString *group, UIView *view, CGRect *frame) {
     NSDictionary *anchor = YTKACEFullscreenAnchors[group];
     id pill = YTKACEFullscreenLivePill;
@@ -1361,8 +1377,13 @@ BOOL YTKACEFullscreenGroupFrame(NSString *group, UIView *view, CGRect *frame) {
     const CGFloat width = [anchor[@"width"] doubleValue];
     const CGFloat offset = [anchor[@"offset"] doubleValue];
     if (width < 1.0) return NO;
-    const CGFloat x = [anchor[@"after"] boolValue] ? CGRectGetMaxX(local) + offset
-                                                  : CGRectGetMinX(local) - [anchor[@"gap"] doubleValue] + offset;
+    const BOOL after = [anchor[@"after"] boolValue];
+    const CGFloat gap = [anchor[@"gap"] doubleValue];
+    // A mirrored pill (right-to-left languages) runs from the right: the room before a button is
+    // on its right, the room after the last one on its left.
+    const CGFloat x = [anchor[@"rtl"] boolValue]
+        ? (after ? CGRectGetMinX(local) - offset - width : CGRectGetMaxX(local) + gap - offset - width)
+        : (after ? CGRectGetMaxX(local) + offset : CGRectGetMinX(local) - gap + offset);
     CGFloat midY = CGRectGetMidY(local);
     if (CGRectGetHeight(local) < 1.0 && layout != nil) {
         midY = ((CGSize (*)(id, SEL))objc_msgSend)(layout, NSSelectorFromString(@"size")).height / 2.0;
@@ -1373,9 +1394,10 @@ BOOL YTKACEFullscreenGroupFrame(NSString *group, UIView *view, CGRect *frame) {
 
 // Adds our gap to the margin YouTube gave the button. Yoga uses start/end
 // over left/right when they're set. Returns YES when it changed.
-static BOOL YTKACESetSlotGap(id slot, CGFloat before, CGFloat after) {
-    NSValue *applied = objc_getAssociatedObject(slot, YTKACEFullscreenGapKey);
-    if (CGSizeEqualToSize(applied != nil ? applied.CGSizeValue : CGSizeZero, CGSizeMake(before, after))) return NO;
+static BOOL YTKACESetSlotGap(id slot, CGFloat before, CGFloat after, BOOL rtl) {
+    NSArray *applied = objc_getAssociatedObject(slot, YTKACEFullscreenGapKey);
+    NSArray *wanted = @[@(before), @(after), @(rtl && (before > 0.0 || after > 0.0))];
+    if ([applied ?: @[@0.0, @0.0, @NO] isEqualToArray:wanted]) return NO;
     id style = YTKACEFullscreenGet(slot, @"style");
     SEL getter = NSSelectorFromString(@"margin");
     SEL setter = NSSelectorFromString(@"setMargin:");
@@ -1390,13 +1412,13 @@ static BOOL YTKACESetSlotGap(id slot, CGFloat before, CGFloat after) {
     } else {
         [saved getValue:&margin];
     }
-    YTKACEDimension *leading = margin.start.unit != 0 ? &margin.start : &margin.left;
-    YTKACEDimension *trailing = margin.end.unit != 0 ? &margin.end : &margin.right;
+    // Before and after in the pill's order: on a mirrored pill, without start/end, that's right and left.
+    YTKACEDimension *leading = margin.start.unit != 0 ? &margin.start : (rtl ? &margin.right : &margin.left);
+    YTKACEDimension *trailing = margin.end.unit != 0 ? &margin.end : (rtl ? &margin.left : &margin.right);
     if (before > 0.0) *leading = (YTKACEDimension){1, (leading->unit == 1 ? leading->value : 0.0) + before};
     if (after > 0.0) *trailing = (YTKACEDimension){1, (trailing->unit == 1 ? trailing->value : 0.0) + after};
     ((void (*)(id, SEL, YTKACEEdgeInsets))objc_msgSend)(style, setter, margin);
-    objc_setAssociatedObject(slot, YTKACEFullscreenGapKey, [NSValue valueWithCGSize:CGSizeMake(before, after)],
-                             OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    objc_setAssociatedObject(slot, YTKACEFullscreenGapKey, wanted, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     return YES;
 }
 
@@ -1465,10 +1487,26 @@ static BOOL YTKACEOrderFullscreenPill(id pill, NSArray *slots, NSArray<NSString 
                                       @"gap": @(run), @"after": @YES};
         }
     }
+    // A mirrored pill (right-to-left languages): its buttons run from the right in YouTube's last
+    // layout, so our gaps and buttons go the other way too.
+    BOOL rtl = UIApplication.sharedApplication.userInterfaceLayoutDirection == UIUserInterfaceLayoutDirectionRightToLeft;
+    CGRect firstFrame, lastFrame;
+    id layout = YTKACEFullscreenGet(pill, @"calculatedLayout");
+    if (sorted.count >= 2 && YTKACEFindInLayout(layout, sorted.firstObject, CGPointZero, 0, &firstFrame) &&
+        YTKACEFindInLayout(layout, sorted.lastObject, CGPointZero, 0, &lastFrame) &&
+        fabs(CGRectGetMidX(firstFrame) - CGRectGetMidX(lastFrame)) > 1.0) {
+        rtl = CGRectGetMidX(firstFrame) > CGRectGetMidX(lastFrame);
+    }
+    YTKACEFullscreenRTL = rtl;
+    for (NSString *group in anchors.allKeys) {
+        NSMutableDictionary *entry = [anchors[group] mutableCopy];
+        entry[@"rtl"] = @(rtl);
+        anchors[group] = entry;
+    }
     BOOL changed = NO;
     for (id slot in slots) {
         changed |= YTKACESetSlotGap(slot, [[before objectForKey:slot] doubleValue],
-                                    slot == last && pending.count != 0 ? run : 0.0);
+                                    slot == last && pending.count != 0 ? run : 0.0, rtl);
     }
     YTKACEFullscreenAnchors = anchors;
 
@@ -1576,6 +1614,7 @@ static void YTKACEApplyFullscreenBar(UIView *bar) {
             if (key != nil) objc_setAssociatedObject(button, YTKACEFullscreenNameKey, key, OBJC_ASSOCIATION_COPY_NONATOMIC);
         }
         if ([identifier isEqualToString:@"id.elements.button"]) elementIndex++;
+        if ([key isEqualToString:@"Overflow"]) YTKACEFullscreenOverflowButton = button;
         [keys addObject:key ?: @""];
         afterDislike = [identifier isEqualToString:@"id.video.dislike.button"];
         BOOL hide = key != nil && YTKACEFeatureEnabled(

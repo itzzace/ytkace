@@ -469,6 +469,7 @@ static void YTKACESyncPill(UIView *owner) {
         objc_setAssociatedObject(owner, YTKACEPillPortalsAssociation, portals, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     }
     YTKACERemoveStrayPortals(owner);
+    NSHashTable<UIView *> *shown = [NSHashTable weakObjectsHashTable];
     for (UIView *view in owner.subviews) {
         if (view == wrap || [NSStringFromClass(view.class) isEqualToString:@"YTFrostedGlassView"]) continue;
         UIView *portal = [portals objectForKey:view];
@@ -479,9 +480,17 @@ static void YTKACESyncPill(UIView *owner) {
         }
         if (portal.superview != wrap.contentView) [wrap.contentView addSubview:portal];
         portal.frame = view.frame;
+        [shown addObject:portal];
     }
     for (UIView *source in portals.keyEnumerator.allObjects) {
         if (source.superview != owner) [[portals objectForKey:source] removeFromSuperview];
+    }
+    // A copy whose view is gone (YouTube rebuilt the pill going back into fullscreen) goes too;
+    // otherwise its last picture stays in the glass next to the new one.
+    for (UIView *view in wrap.contentView.subviews.copy) {
+        if (YTKACEIsPortal(view) && ![shown containsObject:view]) {
+            [view removeFromSuperview];
+        }
     }
     if (!CGAffineTransformIsIdentity(wrap.transform)) return;
     wrap.frame = owner.bounds;

@@ -187,7 +187,7 @@ static IMP OriginalErrorShowReason;
 static IMP OriginalErrorUpdateState;
 static const void *YTKACEErrorInfoKey = &YTKACEErrorInfoKey;
 
-static void YTKACERememberPlaybackError(id error) {
+static void YTKACERememberPlaybackError(id error, NSString *videoID) {
     if (![error isKindOfClass:NSError.class]) return;
     NSMutableArray<NSString *> *chain = [NSMutableArray array];
     NSString *reason = nil;
@@ -204,7 +204,7 @@ static void YTKACERememberPlaybackError(id error) {
     YTKACEErrorChain = [chain componentsJoinedByString:@" > "];
     YTKACEErrorNetwork = network;
     YTKACEErrorTime = CFAbsoluteTimeGetCurrent();
-    YTKACEDownloadLog(@"fix", @"player error %@ reason=%@", YTKACEErrorChain, reason ?: @"-");
+    YTKACEDownloadLog(@"fix", @"player error video=%@ %@ reason=%@", videoID ?: @"?", YTKACEErrorChain, reason ?: @"-");
 }
 
 static NSString *YTKACEErrorHint(void) {
@@ -363,8 +363,16 @@ static NSString *YTKACEPlayerVideoID(id pvc) {
     return nil;
 }
 
+static NSString *YTKACEPlayerVideoID(id pvc);
+
 static void YTKACEHandleError(id receiver, SEL selector, id error) {
-    YTKACERememberPlaybackError(error);
+    // Which video failed, for the log: the receiver or the player above it.
+    NSString *failedVideo = YTKACEPlayerVideoID(receiver);
+    SEL parentSelector = NSSelectorFromString(@"parentViewController");
+    if (failedVideo == nil && [receiver respondsToSelector:parentSelector]) {
+        failedVideo = YTKACEPlayerVideoID(((id (*)(id, SEL))objc_msgSend)(receiver, parentSelector));
+    }
+    YTKACERememberPlaybackError(error, failedVideo);
     if (YTKACEPlaybackFixMode() == 2) {
         NSError *hlsError = [error isKindOfClass:NSError.class] ? error : nil;
         YTKACEDownloadLog(@"hls", @"player error domain=%@ code=%ld", hlsError.domain ?: @"-",
