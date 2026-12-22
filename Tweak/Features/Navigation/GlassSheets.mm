@@ -2483,6 +2483,19 @@ static void YTKACEDismissController(UIViewController *receiver, SEL selector, BO
 
 __attribute__((constructor)) static void YTKACEInstallNativeMenus(void) {
     if (!YTKACELiquidGlassAvailable()) return;
+    // YouTube can make every view left-to-right by default (Hebrew on some accounts). iOS's menus
+    // and our sheets then lay out left-to-right too, with the icons on the wrong side: inside them,
+    // views go back to following the language.
+    dispatch_async(dispatch_get_main_queue(), ^{
+        if (UIApplication.sharedApplication.userInterfaceLayoutDirection != UIUserInterfaceLayoutDirectionRightToLeft) return;
+        NSMutableArray<Class> *containers = [NSMutableArray arrayWithObject:YTKACERowSheetController.class];
+        Class menu = NSClassFromString(@"_UIContextMenuContainerView");
+        if (menu != Nil && [menu conformsToProtocol:@protocol(UIAppearanceContainer)]) [containers addObject:menu];
+        for (Class container in containers) {
+            [[UIView appearanceWhenContainedInInstancesOfClasses:@[container]]
+                setSemanticContentAttribute:UISemanticContentAttributeUnspecified];
+        }
+    });
     YTKACEInstallInstanceHook(@"UIViewController", @"presentViewController:animated:completion:",
                               (IMP)YTKACEPresentController, &OriginalPresentController);
     YTKACEInstallInstanceHook(@"YTSheetContainerView", @"viewPortBottomOffset",
