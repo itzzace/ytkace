@@ -1137,15 +1137,23 @@ static void YTKACEPressMenuRow(UIButton *row) {
 // "Title            Value ›" in one line, like YouTube's settings rows.
 static NSAttributedString *YTKACETrailingTitle(NSString *title, NSString *value, UIFont *font, CGFloat width,
                                                UIImage *trailingImage) {
+    // YouTube's title font (medium), and the system's secondary gray for the value and chevron,
+    // so they read right in light and dark mode.
     UIFont *titleFont = font ?: [UIFont systemFontOfSize:16.0 weight:UIFontWeightMedium];
     UIFont *valueFont = [UIFont systemFontOfSize:titleFont.pointSize];
+    UIColor *valueColor = UIColor.secondaryLabelColor;
     NSMutableParagraphStyle *paragraph = [NSMutableParagraphStyle new];
-    paragraph.tabStops = @[[[NSTextTab alloc] initWithTextAlignment:NSTextAlignmentRight location:width options:@{}]];
+    // Right-to-left languages (Hebrew, Arabic) mirror the line: the value goes to the left end, so
+    // the tab that lines it up is mirrored too.
+    const BOOL rtl = UIApplication.sharedApplication.userInterfaceLayoutDirection == UIUserInterfaceLayoutDirectionRightToLeft;
+    paragraph.baseWritingDirection = rtl ? NSWritingDirectionRightToLeft : NSWritingDirectionLeftToRight;
+    paragraph.tabStops = @[[[NSTextTab alloc] initWithTextAlignment:rtl ? NSTextAlignmentLeft : NSTextAlignmentRight
+                                                           location:width options:@{}]];
     paragraph.lineBreakMode = NSLineBreakByTruncatingTail;
     NSMutableAttributedString *result = [[NSMutableAttributedString alloc] initWithString:title ?: @""
         attributes:@{NSFontAttributeName: titleFont, NSParagraphStyleAttributeName: paragraph}];
     NSDictionary *valueAttributes = @{NSFontAttributeName: valueFont, NSParagraphStyleAttributeName: paragraph,
-                                      NSForegroundColorAttributeName: [UIColor colorWithWhite:1.0 alpha:0.7]};
+                                      NSForegroundColorAttributeName: valueColor};
     [result appendAttributedString:[[NSAttributedString alloc] initWithString:@"\t" attributes:valueAttributes]];
     if (value.length != 0) {
         // Leave a gap after the title and room for the chevron; cut long values short.
@@ -1156,13 +1164,14 @@ static NSAttributedString *YTKACETrailingTitle(NSString *title, NSString *value,
             shown = [[shown substringToIndex:shown.length - 2] stringByAppendingString:@"…"];
             if ([shown hasSuffix:@"……"]) shown = [shown substringToIndex:shown.length - 1];
         }
-        [result appendAttributedString:[[NSAttributedString alloc] initWithString:[shown stringByAppendingString:@" "]
-                                                                         attributes:valueAttributes]];
+        // Isolated (FSI…PDI) so a value mixing directions ("הגדרה מתקדמת (720p)") keeps its own order.
+        NSString *isolated = [NSString stringWithFormat:@"\u2068%@\u2069 ", shown];
+        [result appendAttributedString:[[NSAttributedString alloc] initWithString:isolated attributes:valueAttributes]];
     }
     UIImageSymbolConfiguration *config = [UIImageSymbolConfiguration configurationWithPointSize:titleFont.pointSize * 0.8
                                                                                          weight:UIImageSymbolWeightSemibold];
-    UIImage *chevron = trailingImage ?: [[UIImage systemImageNamed:@"chevron.right" withConfiguration:config]
-        imageWithTintColor:[UIColor colorWithWhite:1.0 alpha:0.7] renderingMode:UIImageRenderingModeAlwaysOriginal];
+    UIImage *chevron = trailingImage ?: [[UIImage systemImageNamed:rtl ? @"chevron.left" : @"chevron.right" withConfiguration:config]
+        imageWithRenderingMode:UIImageRenderingModeAlwaysTemplate];
     if (chevron != nil) {
         NSTextAttachment *attachment = [NSTextAttachment textAttachmentWithImage:chevron];
         if (trailingImage != nil) {
@@ -1171,7 +1180,8 @@ static NSAttributedString *YTKACETrailingTitle(NSString *title, NSString *value,
             attachment.bounds = CGRectMake(0, y, trailingImage.size.width, trailingImage.size.height);
         }
         NSMutableAttributedString *mark = [[NSAttributedString attributedStringWithAttachment:attachment] mutableCopy];
-        [mark addAttributes:@{NSParagraphStyleAttributeName: paragraph} range:NSMakeRange(0, mark.length)];
+        [mark addAttributes:@{NSParagraphStyleAttributeName: paragraph, NSForegroundColorAttributeName: valueColor}
+                      range:NSMakeRange(0, mark.length)];
         [result appendAttributedString:mark];
     }
     return result;
@@ -1431,7 +1441,8 @@ static NSArray<UIAction *> *YTKACEMenuActionsForRows(UIViewController *sheet, NS
         // A title's strength is how far it stands from the background: white in dark mode,
         // black in light mode, so a normal light-mode title isn't taken for a dimmed one.
         CGFloat titleWhite = 1.0, titleAlpha = 1.0;
-        if (titleColor != nil && [titleColor getWhite:&titleWhite alpha:&titleAlpha]) {
+        UIColor *shownColor = titleColor ?: YTKACEReadTitleColor;
+        if (shownColor != nil && [shownColor getWhite:&titleWhite alpha:&titleAlpha]) {
             BOOL light = row.traitCollection.userInterfaceStyle == UIUserInterfaceStyleLight;
             CGFloat strength = (light ? 1.0 - titleWhite : titleWhite) * titleAlpha;
             if (strength < 0.7) {
@@ -1446,11 +1457,34 @@ static NSArray<UIAction *> *YTKACEMenuActionsForRows(UIViewController *sheet, NS
         if (switchImage != nil) objc_setAssociatedObject(item, YTKACEActionSwitchAssociation, switchImage, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
         if (trailing) objc_setAssociatedObject(item, YTKACEActionTrailingAssociation, @YES, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
         SEL setAttributed = NSSelectorFromString(@"setAttributedTitle:");
+        // YouTube's grayed-out rows (Captions on a video without any) stay gray: title and icon.
+        const BOOL dimmed = objc_getAssociatedObject(item, YTKACEActionDimAssociation) != nil;
+        NSMutableAttributedString *shownTitle = nil;
         if (trailing && [item respondsToSelector:setAttributed]) {
-            ((void (*)(id, SEL, id))objc_msgSend)(item, setAttributed,
-                YTKACETrailingTitle(texts.firstObject, texts.count > 1 ? texts[1] : nil, rowFont, menuTextWidth, switchImage));
+            shownTitle = [YTKACETrailingTitle(texts.firstObject, texts.count > 1 ? texts[1] : nil, rowFont, menuTextWidth,
+                                              switchImage) mutableCopy];
         } else if (texts.count > 1) {
             item.subtitle = texts[1];
+        } else if (titleFont != nil && texts.count == 1 && [item respondsToSelector:setAttributed]) {
+            // A plain row (Lock screen) in YouTube's font too, like the rows with a value.
+            // In the language's direction: right-to-left titles stay right-aligned like the others.
+            NSMutableParagraphStyle *plainParagraph = [NSMutableParagraphStyle new];
+            const BOOL rtl = UIApplication.sharedApplication.userInterfaceLayoutDirection ==
+                UIUserInterfaceLayoutDirectionRightToLeft;
+            plainParagraph.baseWritingDirection = rtl ? NSWritingDirectionRightToLeft : NSWritingDirectionLeftToRight;
+            plainParagraph.alignment = NSTextAlignmentNatural;
+            shownTitle = [[NSMutableAttributedString alloc] initWithString:texts.firstObject
+                attributes:@{NSFontAttributeName: titleFont, NSParagraphStyleAttributeName: plainParagraph}];
+        }
+        if (shownTitle != nil) {
+            if (dimmed) {
+                [shownTitle addAttribute:NSForegroundColorAttributeName value:UIColor.secondaryLabelColor
+                                   range:NSMakeRange(0, MIN(shownTitle.length, texts.firstObject.length))];
+            }
+            ((void (*)(id, SEL, id))objc_msgSend)(item, setAttributed, shownTitle);
+        }
+        if (dimmed && item.image != nil) {
+            item.image = [item.image imageWithTintColor:UIColor.secondaryLabelColor renderingMode:UIImageRenderingModeAlwaysOriginal];
         }
         if (checked) item.state = UIMenuElementStateOn;
         if (row == litRow) objc_setAssociatedObject(item, YTKACEActionLitAssociation, @YES, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
@@ -1525,7 +1559,22 @@ static BOOL YTKACEPresentNativeMenuForSheet(UIViewController *sheet, UIView *sou
     if (menuTop + menuHeight > roomBelow || lowerHalf) {
         strip.origin.y = MIN(lastRowBottom, CGRectGetMaxY(card)) - CGRectGetHeight(strip);
     }
-    button.frame = [window convertRect:strip toView:source];
+    // A source inside a glass view (the channel page's search + ⋯ capsule): iOS hides the glass
+    // around the menu's button while the menu is open and for a moment after it closes, so the
+    // button goes on a large view above it and the capsule stays on screen.
+    UIView *menuHost = source;
+    for (UIView *view = source; view != nil && view != window; view = view.superview) {
+        NSString *name = NSStringFromClass(view.class);
+        if (([view isKindOfClass:UIVisualEffectView.class] || [name containsString:@"Glass"]) && view.superview != nil) {
+            menuHost = view.superview;
+        }
+    }
+    if (menuHost != source) {
+        while (menuHost.superview != nil && menuHost.superview != window && CGRectGetHeight(menuHost.bounds) < 300.0) {
+            menuHost = menuHost.superview;
+        }
+    }
+    button.frame = [window convertRect:strip toView:menuHost];
     // Keep YouTube's row order even when iOS opens the menu upward.
     if (@available(iOS 16.0, *)) button.preferredMenuElementOrder = UIContextMenuConfigurationElementOrderFixed;
     if (elements.count == 0) return NO;
@@ -1613,11 +1662,22 @@ static BOOL YTKACEPresentNativeMenuForSheet(UIViewController *sheet, UIView *sou
         if ([overrides respondsToSelector:setCategory]) {
             ((void (*)(id, SEL, id))objc_msgSend)(overrides, setCategory, UIContentSizeCategoryExtraExtraLarge);
         }
+        // The player keeps its controls left-to-right, and the menu would take that from the
+        // button: in a right-to-left language it follows the app instead (icons on the right).
+        if (UIApplication.sharedApplication.userInterfaceLayoutDirection == UIUserInterfaceLayoutDirectionRightToLeft) {
+            SEL setDirection = NSSelectorFromString(@"setLayoutDirection:");
+            if ([overrides respondsToSelector:setDirection]) {
+                ((void (*)(id, SEL, NSInteger))objc_msgSend)(overrides, setDirection, UITraitEnvironmentLayoutDirectionRightToLeft);
+            }
+        }
+    }
+    if (UIApplication.sharedApplication.userInterfaceLayoutDirection == UIUserInterfaceLayoutDirectionRightToLeft) {
+        button.semanticContentAttribute = UISemanticContentAttributeForceRightToLeft;
     }
     button.card = sheet;
     button.source = source;
     objc_setAssociatedObject(sheet, YTKACENativeCardAssociation, @YES, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-    [source addSubview:button];
+    [menuHost addSubview:button];
     UIContextMenuInteraction *interaction = button.contextMenuInteraction;
     SEL present = NSSelectorFromString(@"_presentMenuAtLocation:");
     if (interaction == nil || ![interaction respondsToSelector:present]) {
@@ -1751,6 +1811,9 @@ static void YTKACESetPopoverFrameAlpha(UIViewController *popover, CGFloat alpha)
         if ([NSStringFromClass(view.class) isEqualToString:@"UITransitionView"] || [view isKindOfClass:UIWindow.class]) break;
         view.alpha = alpha;
     }
+    // Newer iOS draws the popover's box and arrow beside its content, not around it: the
+    // container holds them all.
+    popover.popoverPresentationController.containerView.alpha = alpha;
 }
 
 #pragma mark - Our own sheet for YouTube's bottom sheets (iPhone)
@@ -1950,6 +2013,18 @@ static void YTKACESetPopoverFrameAlpha(UIViewController *popover, CGFloat alpha)
 
 - (void)viewDidLoad {
     [super viewDidLoad];
+    // In fullscreen YouTube can lay the player out left-to-right in a right-to-left app; the
+    // sheet would take that from it, so it follows the app instead.
+    NSInteger direction = -1;
+    if (UIApplication.sharedApplication.userInterfaceLayoutDirection == UIUserInterfaceLayoutDirectionRightToLeft) {
+        direction = UITraitEnvironmentLayoutDirectionRightToLeft;
+    }
+    SEL traitOverrides = NSSelectorFromString(@"traitOverrides");
+    if (direction >= 0 && [self respondsToSelector:traitOverrides]) {
+        id overrides = ((id (*)(id, SEL))objc_msgSend)(self, traitOverrides);
+        SEL setDirection = NSSelectorFromString(@"setLayoutDirection:");
+        if ([overrides respondsToSelector:setDirection]) ((void (*)(id, SEL, NSInteger))objc_msgSend)(overrides, setDirection, direction);
+    }
     self.view.backgroundColor = UIColor.clearColor;
     UIScrollView *scroll = [UIScrollView new];
     scroll.alwaysBounceVertical = YES;
@@ -2346,9 +2421,14 @@ static void YTKACEPresentController(UIViewController *receiver, SEL selector, UI
                 for (UIButton *row in rows) {
                     CGFloat height = CGRectGetHeight(row.bounds);
                     [shape appendFormat:@"%.0f,", height];
-                    if (row != rows.firstObject && height < 44.0) loading = YES;
+                    // Not loading: a row YouTube keeps hidden (Audio Track with one track, no height) or
+                    // the short gap between groups (More's 9pt divider). Quality's rows are 42pt;
+                    // Accounts' blank placeholders are 36pt.
+                    if (row != rows.firstObject && height >= 20.0 && height < 40.0) loading = YES;
                 }
                 checks++;
+                // The system fades a popover's box in as it appears, undoing the hide; keep it hidden.
+                if (isPopover && sheet != nil) YTKACESetPopoverFrameAlpha(sheet, 0.0);
                 BOOL steady = lastRows != nil && [shape isEqualToString:lastRows] && !loading;
                 if (sheet == nil || steady || checks >= 18) {
                     settle = nil;

@@ -33,14 +33,14 @@ News, test builds and giveaways: [Telegram](https://t.me/ytkace)
 
 - **iOS:** 15.0 and newer (tweak packages); the prebuilt IPAs follow their YouTube base
 - **Architecture:** arm64
-- **YTKACE:** 1.3.0
+- **YTKACE:** 1.3.1
 
 YouTube 21.51.1 requires iOS 17, so two IPAs are published:
 
 | IPA | YouTube base | iOS |
 | --- | --- | --- |
-| `YTKACE_1.3.0_YouTube_iOS16_21.33.6.ipa` | 21.33.6 | 16.0 and newer |
-| `YTKACE_1.3.0_YouTube_21.51.1.ipa` | 21.51.1 | 17.0 and newer |
+| `YTKACE_1.3.1_YouTube_iOS16_21.33.6.ipa` | 21.33.6 | 16.0 and newer |
+| `YTKACE_1.3.1_YouTube_21.51.1.ipa` | 21.51.1 | 17.0 and newer |
 
 Pick the 21.51.1 build unless you are on iOS 16. Either one installs with TrollStore or a developer-certificate sideloader.
 

@@ -4,6 +4,7 @@
 // second and drawn as our own label at the bottom of the PiP video view, which
 // lives in this app (AVKit's PiP layer view), sized to the PiP window.
 #import <AVKit/AVKit.h>
+#import <MediaAccessibility/MediaAccessibility.h>
 #import <UIKit/UIKit.h>
 #import <objc/runtime.h>
 #import "../../YTKACE.h"
@@ -61,7 +62,48 @@ static void YTKACECaptionOverlayMoveToWindow(UIView *self, SEL _cmd) {
 
 #pragma mark - The PiP window
 
+// The caption style picked in iOS Settings > Accessibility > Subtitles & Captioning,
+// which YouTube's own captions follow.
+typedef struct {
+    UIColor *text;
+    UIColor *background;
+    UIColor *window;
+    CGFloat windowRadius;
+    MACaptionAppearanceTextEdgeStyle edge;
+    NSString *font;
+    CGFloat scale;
+} YTKACECaptionStyle;
+
+static UIColor *YTKACECaptionColor(CGColorRef color, CGFloat opacity, UIColor *fallback) {
+    UIColor *base = color != NULL ? [UIColor colorWithCGColor:color] : fallback;
+    if (color != NULL) CGColorRelease(color);
+    return [base colorWithAlphaComponent:opacity];
+}
+
+static YTKACECaptionStyle YTKACECurrentCaptionStyle(void) {
+    const MACaptionAppearanceDomain domain = kMACaptionAppearanceDomainUser;
+    YTKACECaptionStyle style;
+    style.text = YTKACECaptionColor(MACaptionAppearanceCopyForegroundColor(domain, NULL),
+                                    MACaptionAppearanceGetForegroundOpacity(domain, NULL), UIColor.whiteColor);
+    style.background = YTKACECaptionColor(MACaptionAppearanceCopyBackgroundColor(domain, NULL),
+                                          MACaptionAppearanceGetBackgroundOpacity(domain, NULL), UIColor.blackColor);
+    style.window = YTKACECaptionColor(MACaptionAppearanceCopyWindowColor(domain, NULL),
+                                      MACaptionAppearanceGetWindowOpacity(domain, NULL), UIColor.blackColor);
+    style.windowRadius = MACaptionAppearanceGetWindowRoundedCornerRadius(domain, NULL);
+    style.edge = MACaptionAppearanceGetTextEdgeStyle(domain, NULL);
+    CTFontDescriptorRef font = MACaptionAppearanceCopyFontDescriptorForStyle(domain, NULL, kMACaptionAppearanceFontStyleDefault);
+    style.font = nil;
+    if (font != NULL) {
+        style.font = (__bridge_transfer NSString *)CTFontDescriptorCopyAttribute(font, kCTFontNameAttribute);
+        CFRelease(font);
+    }
+    const CGFloat scale = MACaptionAppearanceGetRelativeCharacterSize(domain, NULL);
+    style.scale = scale > 0.0 ? MAX(0.5, MIN(2.0, scale)) : 1.0;
+    return style;
+}
+
 @interface YTKACEPiPCaptionView : UIView
+@property (nonatomic, strong) UIView *box;
 @property (nonatomic, strong) UILabel *label;
 @property (nonatomic, copy) NSString *text;
 @end
@@ -72,41 +114,89 @@ static void YTKACECaptionOverlayMoveToWindow(UIView *self, SEL _cmd) {
     if (self == nil) return nil;
     self.userInteractionEnabled = NO;
     self.backgroundColor = UIColor.clearColor;
+    _box = [UIView new];
+    _box.layer.masksToBounds = YES;
+    _box.hidden = YES;
+    [self addSubview:_box];
     _label = [UILabel new];
-    _label.textColor = UIColor.whiteColor;
-    _label.backgroundColor = [UIColor colorWithWhite:0.0 alpha:0.65];
     _label.textAlignment = NSTextAlignmentCenter;
     _label.numberOfLines = 0;
     _label.lineBreakMode = NSLineBreakByWordWrapping;
     _label.layer.cornerRadius = 4.0;
     _label.layer.masksToBounds = YES;
     _label.hidden = YES;
-    [self addSubview:_label];
+    [_box addSubview:_label];
     return self;
 }
 
 - (void)setText:(NSString *)text {
     if ((text == nil && _text == nil) || [text isEqualToString:_text]) return;
     _text = [text copy];
-    self.label.text = text;
+    self.box.hidden = text.length == 0;
     self.label.hidden = text.length == 0;
     [self setNeedsLayout];
+}
+
+- (NSAttributedString *)styledText:(YTKACECaptionStyle)style size:(CGFloat)size {
+    UIFont *font = nil;
+    if (style.font.length != 0 && ![style.font hasPrefix:@"."]) font = [UIFont fontWithName:style.font size:size];
+    if (font == nil) font = [UIFont systemFontOfSize:size weight:UIFontWeightSemibold];
+    NSMutableParagraphStyle *paragraph = [NSMutableParagraphStyle new];
+    paragraph.alignment = NSTextAlignmentCenter;
+    paragraph.lineBreakMode = NSLineBreakByWordWrapping;
+    NSMutableDictionary *attributes = [@{
+        NSFontAttributeName: font,
+        NSForegroundColorAttributeName: style.text,
+        NSParagraphStyleAttributeName: paragraph,
+    } mutableCopy];
+    const CGFloat unit = MAX(1.0, size / 14.0);
+    NSShadow *shadow = [NSShadow new];
+    switch (style.edge) {
+        case kMACaptionAppearanceTextEdgeStyleDropShadow:
+            shadow.shadowColor = [UIColor colorWithWhite:0.0 alpha:0.9];
+            shadow.shadowOffset = CGSizeMake(unit * 1.5, unit * 1.5);
+            shadow.shadowBlurRadius = unit * 2.0;
+            attributes[NSShadowAttributeName] = shadow;
+            break;
+        case kMACaptionAppearanceTextEdgeStyleRaised:
+            shadow.shadowColor = [UIColor colorWithWhite:0.0 alpha:0.9];
+            shadow.shadowOffset = CGSizeMake(unit, unit);
+            attributes[NSShadowAttributeName] = shadow;
+            break;
+        case kMACaptionAppearanceTextEdgeStyleDepressed:
+            shadow.shadowColor = [UIColor colorWithWhite:0.0 alpha:0.9];
+            shadow.shadowOffset = CGSizeMake(-unit, -unit);
+            attributes[NSShadowAttributeName] = shadow;
+            break;
+        case kMACaptionAppearanceTextEdgeStyleUniform:
+            // A negative width draws the outline and still fills the text.
+            attributes[NSStrokeColorAttributeName] = UIColor.blackColor;
+            attributes[NSStrokeWidthAttributeName] = @(-3.0);
+            break;
+        default:
+            break;
+    }
+    return [[NSAttributedString alloc] initWithString:self.text attributes:attributes];
 }
 
 - (void)layoutSubviews {
     [super layoutSubviews];
     const CGSize size = self.bounds.size;
     if (self.text.length == 0 || size.width < 1.0 || size.height < 1.0) return;
+    const YTKACECaptionStyle style = YTKACECurrentCaptionStyle();
+    self.label.backgroundColor = style.background;
+    self.box.backgroundColor = style.window;
+    self.box.layer.cornerRadius = style.windowRadius;
     // Scales with the window: readable in a small PiP, not huge in a big one. The
     // narrower fit decides, so a tall PiP (vertical video) goes by its width.
-    CGFloat fontSize = MAX(9.0, MIN(20.0, MIN(size.height * 0.06, size.width * 0.075)));
+    CGFloat fontSize = MAX(9.0, MIN(20.0, MIN(size.height * 0.06, size.width * 0.075))) * style.scale;
     // The whole caption always shows: a long one in a small window gets smaller
     // text rather than lines cut off. It may take up to about half the window.
     const CGFloat maxWidth = size.width * 0.92, maxHeight = size.height * 0.5;
     CGFloat padding = 0.0;
     CGSize fit = CGSizeZero;
     for (;;) {
-        self.label.font = [UIFont systemFontOfSize:fontSize weight:UIFontWeightSemibold];
+        self.label.attributedText = [self styledText:style size:fontSize];
         padding = fontSize * 0.35;
         fit = [self.label sizeThatFits:CGSizeMake(maxWidth - 2.0 * padding, CGFLOAT_MAX)];
         if (ceil(fit.height) + padding <= maxHeight || fontSize <= 6.0) break;
@@ -114,8 +204,18 @@ static void YTKACECaptionOverlayMoveToWindow(UIView *self, SEL _cmd) {
     }
     fit.width = MIN(ceil(fit.width) + 2.0 * padding, maxWidth);
     fit.height = MIN(ceil(fit.height) + padding, maxHeight);
-    self.label.frame = CGRectMake((size.width - fit.width) * 0.5,
-                                  size.height - fit.height - MAX(4.0, size.height * 0.05), fit.width, fit.height);
+    // The window, when the style has one, sits a little out from the text.
+    const CGFloat edge = CGColorGetAlpha(style.window.CGColor) > 0.01 ? padding : 0.0;
+    const CGFloat boxWidth = MIN(fit.width + 2.0 * edge, size.width), boxHeight = fit.height + 2.0 * edge;
+    self.box.frame = CGRectMake((size.width - boxWidth) * 0.5,
+                                size.height - boxHeight - MAX(4.0, size.height * 0.05), boxWidth, boxHeight);
+    self.label.frame = CGRectMake((boxWidth - fit.width) * 0.5, edge, fit.width, fit.height);
+    static NSUInteger styleLogs;
+    if (styleLogs++ < 3) {
+        YTKACEPiPCaptionsLog(@"style text=%@ background=%@ window=%@ edge=%ld font=%@ scale=%.2f",
+                             style.text, style.background, style.window, (long)style.edge,
+                             style.font ?: @"default", style.scale);
+    }
 }
 @end
 

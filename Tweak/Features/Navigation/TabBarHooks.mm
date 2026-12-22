@@ -737,6 +737,10 @@ static BOOL YTKACEIsDownloadTab(id item) {
         [description containsString:@"ytkace"];
 }
 
+static UIView *YTKACESelectedPivotItem(UIView *bar);
+static NSString *YTKACEPivotItemIdentifier(UIView *item);
+static NSArray<UIView *> *YTKACESortedPivotItems(UIView *bar);
+
 static void YTKACESetPivotRenderer(id receiver, SEL selector, id renderer) {
     if (renderer != nil) {
         NSString *setterName = nil;
@@ -902,8 +906,28 @@ static void YTKACESetPivotRenderer(id receiver, SEL selector, id renderer) {
         YTKACEDebugLog(@"tabbar", @"floating bar renderer tabs=%lu", (unsigned long)tabs.count);
     }
     IMP original = floating ? OriginalSetFloatingPivotRenderer : OriginalSetPivotRenderer;
+    // A new tab list makes the bar mark its first tab selected for a moment, and with the tabs
+    // reordered that's another tab (the highlight ran to it and back on launch). The page showing
+    // hasn't changed, so the tab that was selected stays selected.
+    NSString *selectedBefore = [receiver isKindOfClass:UIView.class]
+        ? YTKACEPivotItemIdentifier(YTKACESelectedPivotItem((UIView *)receiver)) : nil;
     if (original != NULL) {
         ((void (*)(id, SEL, id))original)(receiver, selector, renderer);
+    }
+    if (selectedBefore.length != 0 && [receiver isKindOfClass:UIView.class]) {
+        UIView *bar = (UIView *)receiver;
+        UIView *now = YTKACESelectedPivotItem(bar);
+        if (![YTKACEPivotItemIdentifier(now) isEqualToString:selectedBefore]) {
+            UIView *keep = nil;
+            for (UIView *item in YTKACESortedPivotItems(bar)) {
+                if ([YTKACEPivotItemIdentifier(item) isEqualToString:selectedBefore]) keep = item;
+            }
+            SEL setSelected = @selector(setSelected:);
+            if (keep != nil && [keep respondsToSelector:setSelected] && [now respondsToSelector:setSelected]) {
+                ((void (*)(id, SEL, BOOL))objc_msgSend)(now, setSelected, NO);
+                ((void (*)(id, SEL, BOOL))objc_msgSend)(keep, setSelected, YES);
+            }
+        }
     }
 }
 
@@ -1121,7 +1145,19 @@ static UIColor *YTKACENativeTabColor(UIView *view) {
     return alpha > 0.2 ? color : nil;
 }
 
+static UIImageView *YTKACEFindImageView(UIView *view);
+static BOOL YTKACEPivotItemSelected(UIView *item);
+static NSString *YTKACEPivotItemIdentifier(UIView *item);
+static void YTKACECollectPivotItems(UIView *view, NSMutableArray<UIView *> *items);
+
 static UIColor *YTKACETabForegroundColor(UIView *view) {
+    // YouTube's label is only a guide while labels show: hidden, YouTube leaves it white even in
+    // light mode.
+    if (YTKACETabLabelsHidden(view)) {
+        // Nothing of YouTube's to follow: the bar's own text color (dark on the Shorts bar too,
+        // which YouTube switches to dark), not a guess from what's behind the tab.
+        return [UIColor.labelColor resolvedColorWithTraitCollection:view.traitCollection];
+    }
     UIColor *native = YTKACENativeTabColor(view);
     if (native != nil) return native;
     for (UIView *current = view.superview; current != nil; current = current.superview) {
@@ -4124,7 +4160,9 @@ static BOOL YTKACEApplyPivotBarGlass(UIView *receiver, UIView *blur) {
     CGRect screen = (receiver.window.screen ?: UIScreen.mainScreen).bounds;
     CGFloat shortSide = MIN(CGRectGetWidth(screen), CGRectGetHeight(screen));
     if (shortSide > 0.0) glassWidth = MIN(glassWidth, shortSide - margin * 2.0);
-    if (tabs > 0 && tabs <= 4) {
+    if (tabs > 0) {
+        // Only as wide as the tabs need at the system tab bar's spacing (one every 86pt), like
+        // iOS's own bar on iPad; on a phone that's wider than the screen, so nothing changes there.
         // Grow by the same amount as a full-width bar when pressed.
         CGFloat grow = expanded ? (21.0 - 14.0) * 2.0 : 0.0;
         glassWidth = MIN(glassWidth, 86.0 * (CGFloat)tabs + 16.0 + grow);
@@ -4633,15 +4671,34 @@ static CGRect YTKACEFloatingOwnGlassFrame(UIView *bar, CGRect frame) {
     UIView *host = bar.superview;
     const CGFloat hostHeight = CGRectGetHeight(host.bounds);
     CGFloat safe = bar.window != nil ? bar.window.safeAreaInsets.bottom : host.safeAreaInsets.bottom;
-    NSArray *rest = objc_getAssociatedObject(bar, YTKACEFloatingRestAssociation);
-    CGFloat restY = CGRectGetMinY(frame);
-    if (rest.count == 2 && [rest[0] doubleValue] == hostHeight) restY = MIN([rest[1] doubleValue], restY);
-    objc_setAssociatedObject(bar, YTKACEFloatingRestAssociation, @[@(hostHeight), @(restY)],
-                             OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     const CGFloat height = 49.0 + safe;
+    // YouTube's bar fully below the bottom edge is hidden (fullscreen, the watch page), so ours is
+    // too. A size change (rotating, fullscreen with rotation locked) can show the bar there first,
+    // so only a bar that's on screen teaches where it rests.
+    if (CGRectGetMinY(frame) >= hostHeight - 0.5) {
+        return CGRectMake(0.0, hostHeight + (CGRectGetMinY(frame) - hostHeight), CGRectGetWidth(host.bounds), height);
+    }
+    // Where the bar rests, per host height (each orientation): the first frame where it's fully on
+    // screen, which is where YouTube puts it before any animation. Not the highest point it reaches
+    // (YouTube's spring overshoots that coming back from the miniplayer) and not where it stops
+    // (a pause mid-swipe would teach a spot near the bottom).
+    NSMutableDictionary<NSNumber *, NSNumber *> *rests = objc_getAssociatedObject(bar, YTKACEFloatingRestAssociation);
+    if (![rests isKindOfClass:NSMutableDictionary.class]) {
+        rests = [NSMutableDictionary dictionary];
+        objc_setAssociatedObject(bar, YTKACEFloatingRestAssociation, rests, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    }
+    NSNumber *hostKey = @(round(hostHeight));
+    const BOOL fullyShown = CGRectGetMaxY(frame) <= hostHeight + 0.5;
+    if (rests[hostKey] == nil && fullyShown) {
+        rests[hostKey] = @(CGRectGetMinY(frame));
+        YTKACEDebugLog(@"tabbar", @"floating bar rests at y=%.0f in a %.0fpt tall host", CGRectGetMinY(frame), hostHeight);
+    }
+    // Not learned yet (only seen partly off screen): assume it rests just above the bottom edge.
+    const CGFloat restY = rests[hostKey] != nil ? rests[hostKey].doubleValue : hostHeight - CGRectGetHeight(frame);
     // Scaled so that when YouTube's bar is fully off screen (its top at the host's bottom), so is ours.
-    const CGFloat travel = hostHeight - restY;
-    const CGFloat offset = (CGRectGetMinY(frame) - restY) * (travel > 1.0 ? height / travel : 1.0);
+    // Never scaled up from a tiny distance: a wrong rest can't throw the bar across the screen.
+    const CGFloat travel = MAX(hostHeight - restY, CGRectGetHeight(frame));
+    const CGFloat offset = (CGRectGetMinY(frame) - restY) * height / travel;
     return CGRectMake(0.0, hostHeight - height + offset, CGRectGetWidth(host.bounds), height);
 }
 

@@ -2897,21 +2897,29 @@ NSArray<NSDictionary *> *YTKACEAllPageDefinitions(void) {
             if (definition != nil) [pages addObject:definition];
         }
     }
+    // The Tab Bar page is its own screen (YTKACETabEditorController); these rows follow its main
+    // section in the same order, so a search result opens on the right row.
+    NSMutableArray *tabRows = [NSMutableArray array];
+    if (DUOIsDuo()) {
+        [tabRows addObject:YTKACEWithFooter(YTKACEToggle(@"iPhone Duo System Tab Bar", @"YTKACE.Preference.Tabs.DuoNativeBar", @"", @""),
+                                            @"Shows the tabs in the iPhone Duo's own tab bar: the vertical bar, which expands with labels when held, or the floating bar at the bottom when unfolded upright.")];
+    }
+    [tabRows addObjectsFromArray:@[
+        YTKACEToggle(@"Hide Tab Labels", @"YTKACE.Preference.Tabs.LabelsHidden", @"", @""),
+        YTKACEToggleDetail(@"Keep Tab Bar Visible", @"Don't hide the tab bar while scrolling.",
+                           @"YTKACE.Preference.Tabs.KeepVisible"),
+        YTKACEToggle(@"Don't Open App in Shorts", @"YTKACE.Preference.Shorts.PreventAutoOpen", @"", @""),
+        YTKACEPicker(@"Frosted Tab Bar", @"YTKACE.Preference.Tabs.Frosted",
+                     @[@"Default", @"On", @"Off"], @[@0, @1, @2], 0, @"", @""),
+        YTKACEPicker(@"Selected Tab Color", @"YTKACE.Preference.Tabs.SelectedTint",
+                     @[@"Off", @"Text Only", @"Text and Icon"],
+                     @[@0, @1, @2], 0, @"", @""),
+        YTKACEColor(@"Color", @"YTKACE.Preference.Tabs.SelectedTintColor", @"#0A84FF"),
+        YTKACEToggleDetail(@"Hide Tab Dots", @"Hide the red dot on tabs with new content.",
+                           @"YTKACE.Preference.Tabs.DotsHidden")
+    ]];
     [pages addObject:YTKACEPageDefinition(@"tabs", @"Tabs", @[
-        @[
-            YTKACEWithFooter(YTKACEToggle(@"iPhone Duo System Tab Bar", @"YTKACE.Preference.Tabs.DuoNativeBar", @"", @""),
-                             @"Shows the tabs in the iPhone Duo's own tab bar: the vertical bar, which expands with labels when held, or the floating bar at the bottom when unfolded upright."),
-            YTKACEToggle(@"Hide Tab Labels", @"YTKACE.Preference.Tabs.LabelsHidden", @"", @""),
-            YTKACEToggleDetail(@"Hide Tab Dots", @"Hide the red dot on tabs with new content.",
-                               @"YTKACE.Preference.Tabs.DotsHidden"),
-            YTKACEToggle(@"Don't Open App in Shorts", @"YTKACE.Preference.Shorts.PreventAutoOpen", @"", @""),
-            YTKACEPicker(@"Frosted Tab Bar", @"YTKACE.Preference.Tabs.Frosted",
-                         @[@"Default", @"On", @"Off"], @[@0, @1, @2], 0, @"", @""),
-            YTKACEPicker(@"Selected Tab Color", @"YTKACE.Preference.Tabs.SelectedTint",
-                         @[@"Off", @"Text Only", @"Text and Icon"],
-                         @[@0, @1, @2], 0, @"", @""),
-            YTKACEColor(@"Color", @"YTKACE.Preference.Tabs.SelectedTintColor", @"#0A84FF")
-        ]
+        tabRows
     ], @[YTKACELocalized(@"MAIN")])];
     return pages;
 }
