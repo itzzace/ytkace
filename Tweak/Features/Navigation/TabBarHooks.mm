@@ -2378,8 +2378,10 @@ static void YTKACEReelRootDidDisappear(UIViewController *receiver, SEL selector,
     // Swiping straight back out of a Short can leave the bar's switch to the
     // Shorts look running forever: it stays black, or its icons stay white in
     // Light Mode. Once the Short is gone, end whatever is still running. The
-    // stuck animation can land a little late, so look a few times.
-    for (NSNumber *delay in @[@0.15, @0.5, @1.0, @2.0, @3.5]) {
+    // stuck animation can land a little late, so look a few times. Not before 1s:
+    // YouTube's own switch back to the normal bar is still running before that,
+    // and cutting it off left the glass dark in Light Mode (#384).
+    for (NSNumber *delay in @[@1.0, @2.0, @3.5]) {
         dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(delay.doubleValue * NSEC_PER_SEC)),
                        dispatch_get_main_queue(), ^{
             UIView *bar = YTKACEMinimizeBar;
@@ -3724,7 +3726,7 @@ static BOOL YTKACEPivotBarPointInside(UIView *receiver, SEL selector, CGPoint po
     return playerBar != nil && CGRectContainsPoint(playerBar.frame, point);
 }
 
-// Any animation left on the bar or its tabs (four levels down) is removed,
+// Any stuck animation left on the bar or its tabs (four levels down) is removed,
 // except the glass lens's own; which one gets stuck depends on the tab setup.
 // Returns what was removed.
 static NSString *YTKACEClearStuckBarAnimations(UIView *bar) {
@@ -3737,6 +3739,15 @@ static NSString *YTKACEClearStuckBarAnimations(UIView *bar) {
         for (NSString *key in view.layer.animationKeys) {
             // The glass lens keeps its own animations running all the time.
             if ([key hasPrefix:@"_UI"] || [NSStringFromClass(view.class) containsString:@"LiquidLens"]) continue;
+            // Only stuck ones: paused (a back swipe's transition left frozen part way) or past
+            // their end. One still running is YouTube's own switch back to the normal bar,
+            // and cutting it off left the glass dark in Light Mode (#384).
+            CAAnimation *animation = [view.layer animationForKey:key];
+            const CFTimeInterval now = [view.layer convertTime:CACurrentMediaTime() fromLayer:nil];
+            const BOOL paused = animation.speed == 0.0f || view.layer.speed == 0.0f;
+            const BOOL overdue = animation.duration > 0.0 && animation.repeatCount == 0.0f &&
+                now > animation.beginTime + animation.duration + 0.5;
+            if (!paused && !overdue) continue;
             [removed addObject:[NSString stringWithFormat:@"%@.%@", NSStringFromClass(view.class), key]];
             [view.layer removeAnimationForKey:key];
         }

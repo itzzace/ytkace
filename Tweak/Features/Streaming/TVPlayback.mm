@@ -61,6 +61,16 @@ static const double YTKACETVRescueWaitLimit = 5.0;
 
 static NSMutableDictionary<NSString *, YTKACETVEntry *> *YTKACETVEntries;
 
+// The last video switched to the TV stream, and when: for the player error log.
+static NSString *YTKACETVLastVideo;
+static CFAbsoluteTime YTKACETVLastSwap;
+
+NSString *YTKACETVLastSwappedVideo(double *secondsAgo) {
+    if (YTKACETVLastVideo == nil) return nil;
+    if (secondsAgo != NULL) *secondsAgo = CFAbsoluteTimeGetCurrent() - YTKACETVLastSwap;
+    return YTKACETVLastVideo;
+}
+
 void YTKACETVPrefetch(NSString *videoID) {
     if (!YTKACETVPlaybackEnabled() || videoID.length == 0 || YTKACETVEntries == nil) return;
     YTKACETVEntry *entry = [YTKACETVEntry new];
@@ -147,6 +157,17 @@ static void YTKACETVSwap(id data) {
     if (!setStreaming || !setConfig) {
         YTKACEDownloadLog(@"tvplay", @"video=%@ swap incomplete streaming=%d config=%d", videoID, setStreaming, setConfig);
     }
+    YTKACETVLastVideo = [videoID copy];
+    YTKACETVLastSwap = CFAbsoluteTimeGetCurrent();
+    // A number, not an object: read it as one.
+    SEL expiresGetter = NSSelectorFromString(@"expiresInSeconds");
+    NSString *expires = [tvStreaming respondsToSelector:expiresGetter]
+        ? [NSString stringWithFormat:@"%lld", ((long long (*)(id, SEL))objc_msgSend)(tvStreaming, expiresGetter)] : nil;
+    NSArray *formats = YTKACETVGet(tvStreaming, @"adaptiveFormatsArray");
+    YTKACEDownloadLog(@"tvplay", @"video=%@ playing TV stream%@ fetch=%.0fms wait=%.0fms formats=%lu expires=%@s",
+                      videoID, refused ? @" (YouTube refused it)" : @"", entry.fetchMs, ms,
+                      (unsigned long)([formats respondsToSelector:@selector(count)] ? formats.count : 0),
+                      expires ?: @"?");
     // Which audio tracks the TV response has, the one YouTube made default marked with *.
     NSMutableOrderedSet<NSString *> *tracks = [NSMutableOrderedSet orderedSet];
     @try {
@@ -305,6 +326,16 @@ NSURLRequest *YTKACETVRewriteStreamRequest(NSURLRequest *request, NSData *rawBod
         static NSUInteger logged;
         if (logged++ < 5) YTKACEDownloadLog(@"tvplay", @"request not rewritten body=%lu %@", (unsigned long)body.length, summary ?: @"");
         return request;
+    }
+    static NSMutableSet<NSString *> *seenStreams;
+    NSString *streamKey = YTKACETVStreamKey(request.URL) ?: @"?";
+    @synchronized (YTKACETVIdentities) {
+        if (seenStreams == nil || seenStreams.count > 50) seenStreams = [NSMutableSet set];
+        if (![seenStreams containsObject:streamKey]) {
+            [seenStreams addObject:streamKey];
+            YTKACEDownloadLog(@"tvplay", @"first stream request id=%@ identity=%@ %@", streamKey,
+                              YTKACETVIdentityFor(request.URL) != nil ? @"yes" : @"no", summary ?: @"");
+        }
     }
     NSMutableURLRequest *updated = [request mutableCopy];
     updated.HTTPBody = rewritten;

@@ -25,7 +25,7 @@ static void YTKACECollectCaptionLines(UIView *view, NSMutableArray<NSString *> *
     if (depth > 8 || view.hidden || view.alpha < 0.01) return;
     if ([NSStringFromClass(view.class) isEqualToString:@"YTCaptionLineLabel"] && [view isKindOfClass:UILabel.class]) {
         NSString *text = [((UILabel *)view).text stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
-        if (text.length != 0) [lines addObject:text];
+        if (text.length != 0 && ![lines.lastObject isEqualToString:text]) [lines addObject:text];
         return;
     }
     for (UIView *subview in view.subviews) YTKACECollectCaptionLines(subview, lines, depth + 1);
@@ -38,7 +38,10 @@ static void YTKACECollectCaptionWindows(UIView *view, NSMutableArray<NSString *>
     if ([NSStringFromClass(view.class) isEqualToString:@"YTCaptionWindowView"]) {
         NSMutableArray<NSString *> *lines = [NSMutableArray array];
         YTKACECollectCaptionLines(view, lines, 0);
-        if (lines.count != 0) [cues addObject:[lines componentsJoinedByString:@" "]];
+        // Hand-made captions can show the same cue in two windows at once (#382): once is enough.
+        NSString *cue = [lines componentsJoinedByString:@" "];
+        if (cue.length != 0 && ![cues containsObject:cue]) [cues addObject:cue];
+        else if (cue.length != 0) YTKACEPiPCaptionsLog(@"skipped a repeated cue: %@", cue);
         return;
     }
     for (UIView *subview in view.subviews) YTKACECollectCaptionWindows(subview, cues, depth + 1);
