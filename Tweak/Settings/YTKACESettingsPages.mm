@@ -2503,7 +2503,8 @@ static NSDictionary *YTKACEGlassOptionsDefinition(void) {
                                @[@"Default", @"YTKACE", @"YTKACE Compact", @"YouTube Glass", @"Off"],
                                @[@0, @1, @4, @2, @3],
                                YTKACETabBarOwnGlass() ? 1 : 0),
-            YTKACEToggle(@"Top Bar Buttons", @"YTKACE.Preference.Glass.TopBar", @"", @""),
+            YTKACEPicker(@"Top Bar Buttons", @"YTKACE.Preference.Glass.TopBar",
+                         @[@"Off", @"Grouped", @"Individual"], @[@0, @1, @2], 0, @"", @""),
             YTKACEToggle(@"Menus and Sheets", @"YTKACE.Preference.Glass.Menus", @"", @""),
             YTKACEToggle(@"YTKACE Toasts and Popups", @"YTKACE.Preference.Glass.Notices", @"", @""),
             YTKACEToggle(@"Player Buttons", @"YTKACE.Preference.Glass.Player", @"", @"")
