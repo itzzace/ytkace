@@ -176,8 +176,8 @@ static id YTKACEAudioConstraintInit(id receiver, SEL selector, id track, id qual
         receiver, selector, track, quality, reason, DRC);
 }
 
-// `video` is nil for one loaded ahead of time.
-static void YTKACEAudioStart(id playerItem, id video, void (^original)(void)) {
+// `video` is nil for one loaded ahead of time. `settings` say if Stable Volume (DRC) is on.
+static void YTKACEAudioStart(id playerItem, id video, id settings, void (^original)(void)) {
     id track = YTKACEAudioStartTrack(playerItem, video);
     YTKACEAudioStarting = track;
     original();
@@ -186,28 +186,32 @@ static void YTKACEAudioStart(id playerItem, id video, void (^original)(void)) {
     NSString *identifier = YTKACEAudioIdentifier(track);
     id constraint = YTKACEGet(playerItem, @"audioFormatConstraint");
     BOOL set = [YTKACEAudioIdentifier(YTKACEGet(constraint, @"audioTrack")) isEqualToString:identifier];
-    // YouTube builds no constraint when it has nothing to ask for.
+    // YouTube builds no constraint when it has nothing to ask for. This is the one it builds
+    // itself for a track alone: no quality config and reason 1.
     Class type = NSClassFromString(@"MLAudioFormatConstraint");
     SEL init = NSSelectorFromString(@"initWithAudioTrack:audioQualityConfig:formatSelectionReason:DRCEnabled:");
     SEL setter = NSSelectorFromString(@"setAudioFormatConstraint:");
     if (!set && constraint == nil && [type instancesRespondToSelector:init] && [playerItem respondsToSelector:setter]) {
-        id made = ((id (*)(id, SEL, id, id, NSInteger, BOOL))objc_msgSend)([type alloc], init, track, nil, 1, NO);
+        id made = ((id (*)(id, SEL, id, id, NSInteger, BOOL))objc_msgSend)(
+            [type alloc], init, track, nil, 1, YTKACEAudioFlag(settings, @"DRCEnabled"));
         ((void (*)(id, SEL, id))objc_msgSend)(playerItem, setter, made);
         set = YES;
     }
-    YTKACEDebugLog(@"audio", @"start %@ with %@ set=%d", YTKACEAudioMediaID(YTKACEGet(playerItem, @"video")),
-                   identifier, set);
+    YTKACEDebugLog(@"audio", @"start %@ with %@ set=%d constraint=%@ quality=%@",
+                   YTKACEAudioMediaID(YTKACEGet(playerItem, @"video")), identifier, set,
+                   constraint == nil ? @"ours" : @"YouTube's",
+                   YTKACEGet(constraint, @"audioQualityConfig") == nil ? @"nil" : @"given");
 }
 
 static void YTKACEAudioInitialConstraints(id receiver, SEL selector) {
-    YTKACEAudioStart(YTKACEGet(receiver, @"playerItem"), receiver, ^{
+    YTKACEAudioStart(YTKACEGet(receiver, @"playerItem"), receiver, YTKACEGet(receiver, @"mediaStickySettings"), ^{
         ((void (*)(id, SEL))OriginalAudioInitialConstraints)(receiver, selector);
     });
 }
 
 // The next video in a queue, loaded ahead of time.
 static void YTKACEAudioQueueConstraints(id receiver, SEL selector, id playerItem, id settings) {
-    YTKACEAudioStart(playerItem, nil, ^{
+    YTKACEAudioStart(playerItem, nil, settings, ^{
         ((void (*)(id, SEL, id, id))OriginalAudioQueueConstraints)(receiver, selector, playerItem, settings);
     });
 }
@@ -349,8 +353,8 @@ template <int Kind>
 static void YTKACEAudioSwitchTrack(id receiver, SEL selector, id track, NSInteger source) {
     YTKACEDebugLog(@"audio", @"track switch source=%ld %@ on %@", (long)source,
                    YTKACEAudioSwitching ? @"(ours)" : @"(not ours)", NSStringFromClass([receiver class]));
-    // 2 is YouTube itself, for videos made of several.
-    if (!YTKACEAudioSwitching && source != 2) {
+    // 1 is a pick by hand. YouTube's own switches, such as 2 for videos made of several, are not.
+    if (!YTKACEAudioSwitching && source == 1) {
         YTKACEAudioStateFor(receiver)->progress.pickedByHand = true;
         YTKACEAudioPicked(YTKACEAudioIvar(receiver, @"_video"), track);
     }
