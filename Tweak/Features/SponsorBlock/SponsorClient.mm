@@ -1,11 +1,21 @@
 #import "SponsorClient.h"
 #import "SponsorPreferences.h"
 #import <math.h>
+#import <CommonCrypto/CommonDigest.h>
 
 @interface YTKACESponsorClient ()
 @property(nonatomic, strong) NSCache<NSString *, NSArray *> *cache;
 @property(nonatomic, strong) NSURLSession *session;
 @end
+
+// Private lookup: the server gets only the first 4 hex digits of the
+// video ID's SHA-256 and answers for every video with that prefix.
+static NSString *YTKACESponsorHashPrefix(NSString *videoID) {
+    NSData *bytes = [videoID dataUsingEncoding:NSUTF8StringEncoding];
+    unsigned char digest[CC_SHA256_DIGEST_LENGTH];
+    CC_SHA256(bytes.bytes, (CC_LONG)bytes.length, digest);
+    return [NSString stringWithFormat:@"%02x%02x", digest[0], digest[1]];
+}
 
 @implementation YTKACESponsorClient
 
@@ -62,13 +72,14 @@
     }
 
     NSURLComponents *components =
-        [NSURLComponents componentsWithString:@"https://sponsor.ajay.app/api/skipSegments"];
+        [NSURLComponents componentsWithString:
+            [@"https://sponsor.ajay.app/api/skipSegments/"
+                stringByAppendingString:YTKACESponsorHashPrefix(videoID)]];
     NSData *categoryData = [NSJSONSerialization dataWithJSONObject:categories
                                                             options:0 error:nil];
     NSString *categoryJSON = categoryData == nil ? @"[]" :
         [[NSString alloc] initWithData:categoryData encoding:NSUTF8StringEncoding];
     components.queryItems = @[
-        [NSURLQueryItem queryItemWithName:@"videoID" value:videoID],
         [NSURLQueryItem queryItemWithName:@"categories" value:categoryJSON],
         // Mute segments and whole-video labels come back too, not only skips.
         [NSURLQueryItem queryItemWithName:@"actionTypes" value:@"[\"skip\",\"mute\",\"full\"]"]
@@ -96,8 +107,19 @@
 
         if (error == nil && http.statusCode == 200 && data.length <= 1024 * 1024) {
             id json = [NSJSONSerialization JSONObjectWithData:data options:0 error:nil];
+            NSArray *videoSegments = nil;
             if ([json isKindOfClass:NSArray.class]) {
-                for (id item in (NSArray *)json) {
+                for (id entry in (NSArray *)json) {
+                    if ([entry isKindOfClass:NSDictionary.class] &&
+                        [entry[@"videoID"] isEqual:videoID] &&
+                        [entry[@"segments"] isKindOfClass:NSArray.class]) {
+                        videoSegments = entry[@"segments"];
+                        break;
+                    }
+                }
+            }
+            if (videoSegments != nil) {
+                for (id item in videoSegments) {
                     if (![item isKindOfClass:NSDictionary.class]) {
                         continue;
                     }
