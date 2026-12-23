@@ -194,6 +194,8 @@ NSString *YTKACERendererName(const std::string &renderer) {
     if (PBContains(renderer, "/text_bubble") || PBContains(renderer, "comment-item-section")) return @"Comments";
     if (PBContains(renderer, "/bookmark")) return @"Save";
     if (PBContains(renderer, "/download")) return @"Download";
+    // The bag that opens a video's products (gone with Remove Products, which strips its list).
+    if (PBContains(renderer, "shopping_bag") || PBContains(renderer, "/bag_") || PBContains(renderer, "/shopping")) return @"Shop";
     return nil;
 }
 
@@ -578,6 +580,32 @@ static std::string YTKACEPlainLikeRow(const std::string &row) {
     return PBSerialize(result);
 }
 
+// The watch page buttons the action bar editor put in ⋯ (YTKACE.Preference.ActionBar.InMenu),
+// and the names given to them there (YTKACE.Preference.ActionBar.Names).
+static NSSet<NSString *> *YTKACEWatchMenuNames;
+static NSDictionary<NSString *, NSString *> *YTKACEWatchMenuTitles;
+
+// A ⋯ row with its own name: every button in it shows the new title.
+static std::string YTKACERenamedRow(const std::string &row, const std::string &title, int depth = 0) {
+    if (depth > 8) return row;
+    std::vector<PBField> fields;
+    if (!PBParse(row, fields)) return row;
+    for (PBField &field : fields) {
+        if (field.type != 2) continue;
+        if (field.number != YTKACEButtonRenderer) {
+            field.bytes = YTKACERenamedRow(field.bytes, title, depth + 1);
+            continue;
+        }
+        std::vector<PBField> button;
+        if (!PBParse(field.bytes, button)) continue;
+        for (PBField &part : button) {
+            if ((part.number == 3 || part.number == 5) && part.type == 2) part.bytes = title;
+        }
+        field.bytes = PBSerialize(button);
+    }
+    return PBSerialize(fields);
+}
+
 bool YTKACERewriteBar(std::string &bar, NSArray<NSString *> *order, NSSet<NSString *> *hidden,
                       const YTKACEBarShape &shape = YTKACEWatchBarShape) {
     std::vector<PBField> fields;
@@ -644,7 +672,8 @@ bool YTKACERewriteBar(std::string &bar, NSArray<NSString *> *order, NSSet<NSStri
         [natural addObject:@"Overflow"];
         YTKACESetFullscreenBarNames(natural);
     }
-    if (order.count == 0 && hidden.count == 0 && shape.menuNames.count == 0) return false;
+    NSSet<NSString *> *watchMenu = shape.menuFromOrder ? nil : YTKACEWatchMenuNames;
+    if (order.count == 0 && hidden.count == 0 && shape.menuNames.count == 0 && watchMenu.count == 0) return false;
 
     // Hidden ones go; the rest follow the saved order, then YouTube's.
     std::vector<YTKACEBarItem> shown;
@@ -686,6 +715,23 @@ bool YTKACERewriteBar(std::string &bar, NSArray<NSString *> *order, NSSet<NSStri
             } else {
                 bar.push_back(item);
             }
+        }
+        shown = bar;
+    }
+    // The watch page: buttons put in ⋯ in the action bar editor leave the bar for its menu.
+    if (watchMenu.count != 0 && ![hidden containsObject:@"Overflow"]) {
+        std::vector<YTKACEBarItem> bar;
+        for (const YTKACEBarItem &item : shown) {
+            if (item.name == nil || ![watchMenu containsObject:item.name]) {
+                bar.push_back(item);
+                continue;
+            }
+            const bool useMenu = item.hasMenu && ![item.name isEqualToString:@"Like"];
+            std::string row = useMenu ? item.menuRenderer : YTKACEMenuRow(item.barRenderer);
+            if ([item.name isEqualToString:@"Like"]) row = YTKACEPlainLikeRow(row);
+            NSString *title = YTKACEWatchMenuTitles[item.name];
+            if ([title isKindOfClass:NSString.class] && title.length != 0) row = YTKACERenamedRow(row, title.UTF8String);
+            movedIn.push_back(PBMessage(YTKACEOverflowItemField, row));
         }
         shown = bar;
     }
@@ -756,8 +802,10 @@ bool YTKACERewriteBar(std::string &bar, NSArray<NSString *> *order, NSSet<NSStri
                     }
                 }
             }
+            // The watch page's ⋯ can be removed in the action bar editor (not the fullscreen bar's).
+            const bool dropOverflow = !shape.menuFromOrder && [hidden containsObject:@"Overflow"];
             for (size_t at = 0; at <= shown.size(); at++) {
-                if (at == overflowAt) rebuilt.push_back(PBMessage(shape.entryField, PBSerialize(overflowEntry)));
+                if (at == overflowAt && !dropOverflow) rebuilt.push_back(PBMessage(shape.entryField, PBSerialize(overflowEntry)));
                 if (at == shown.size()) break;
                 rebuilt.push_back(PBMessage(shape.entryField,
                                             PBSerialize({PBMessage(shape.rendererField, shown[at].barRenderer)})));
@@ -786,14 +834,10 @@ const uint64_t YTKACEChipBarModelField = 389155117;
 const uint64_t YTKACEChipBarListField = 17;
 const uint64_t YTKACEPillRenderer = 484586709;
 
-bool YTKACERewriteChipBar(std::string &model, NSArray<NSString *> *order, NSSet<NSString *> *hidden) {
-    std::vector<PBField> fields;
-    if (!PBParse(model, fields)) return false;
-    bool changed = false;
-    for (PBField &field : fields) {
-        if (field.number != YTKACEChipBarListField || field.type != 2) continue;
+// One list of chip entries (field 1 each): hidden ones go, the rest follow the saved order.
+static bool YTKACERewriteChipList(std::string &listBytes, NSArray<NSString *> *order, NSSet<NSString *> *hidden) {
         std::vector<PBField> list;
-        if (!PBParse(field.bytes, list)) return false;
+        if (!PBParse(listBytes, list)) return false;
         std::vector<YTKACEBarItem> items;
         std::vector<PBField> others;
         NSMutableArray<NSString *> *names = [NSMutableArray array];
@@ -820,12 +864,15 @@ bool YTKACERewriteChipBar(std::string &model, NSArray<NSString *> *order, NSSet<
             if (!gone) items.push_back({name, entry.bytes, entry.bytes, items.size(), false});
         }
         YTKACENoteActionBarButtons(names);
-        if (first == SIZE_MAX || (order.count == 0 && hidden.count == 0)) continue;
+        YTKACEDebugLog(@"actionbar", @"chips bar=%@", [names componentsJoinedByString:@","]);
+        if (first == SIZE_MAX || (order.count == 0 && hidden.count == 0)) return false;
         // As above: unnamed buttons go just before ⋯, not after it.
         const NSUInteger overflowRank = [order indexOfObject:@"Overflow"];
         std::stable_sort(items.begin(), items.end(), [order, overflowRank](const YTKACEBarItem &left, const YTKACEBarItem &right) {
             auto rank = [&](const YTKACEBarItem &item) -> double {
                 NSUInteger found = item.name != nil ? [order indexOfObject:item.name] : NSNotFound;
+                // The like/dislike pill sits where the first of its halves is, as in the editor.
+                if ([item.name isEqualToString:@"Like"]) found = MIN(found, [order indexOfObject:@"Dislike"]);
                 if (found != NSNotFound) return (double)found;
                 if (overflowRank != NSNotFound) return (double)overflowRank - 0.5 + (double)item.position / 100000.0;
                 return (double)order.count + (double)item.position;
@@ -840,8 +887,35 @@ bool YTKACERewriteChipBar(std::string &model, NSArray<NSString *> *order, NSSet<
             if (list[index].number == 1 && list[index].type == 2) continue;
             rebuilt.push_back(list[index]);
         }
-        field.bytes = PBSerialize(rebuilt);
-        changed = true;
+        listBytes = PBSerialize(rebuilt);
+        return true;
+}
+
+// Where the chip list is: field 17 of the model, or (since late 2026) field 18 → 37057.
+const uint64_t YTKACEChipBarWrapperField = 18;
+const uint64_t YTKACEChipBarNestedListField = 37057;
+
+bool YTKACERewriteChipBar(std::string &model, NSArray<NSString *> *order, NSSet<NSString *> *hidden) {
+    std::vector<PBField> fields;
+    if (!PBParse(model, fields)) return false;
+    bool changed = false;
+    for (PBField &field : fields) {
+        if (field.type != 2) continue;
+        if (field.number == YTKACEChipBarListField) {
+            if (YTKACERewriteChipList(field.bytes, order, hidden)) changed = true;
+        } else if (field.number == YTKACEChipBarWrapperField) {
+            std::vector<PBField> wrapper;
+            if (!PBParse(field.bytes, wrapper)) continue;
+            bool inner = false;
+            for (PBField &part : wrapper) {
+                if (part.number == YTKACEChipBarNestedListField && part.type == 2 &&
+                    YTKACERewriteChipList(part.bytes, order, hidden)) inner = true;
+            }
+            if (inner) {
+                field.bytes = PBSerialize(wrapper);
+                changed = true;
+            }
+        }
     }
     if (changed) model = PBSerialize(fields);
     return changed;
@@ -860,13 +934,24 @@ struct YTKACEBarPrefs {
 static YTKACEBarPrefs YTKACECurrentBarPrefs;
 
 // Walks down the messages that hold the like button until a bar model.
+// The chip bar's field tag as bytes: its buttons don't carry the like button's id any more,
+// so the walk also goes into messages that hold this tag.
+static const std::string &YTKACEChipBarTag(void) {
+    static std::string tag;
+    if (tag.empty()) PBWriteVarint(tag, (YTKACEChipBarModelField << 3) | 2);
+    return tag;
+}
+
 bool YTKACERewriteMessage(std::string &message, int depth, NSArray *order, NSSet *hidden) {
     if (depth > 40) return false;
     std::vector<PBField> fields;
     if (!PBParse(message, fields)) return false;
     bool changed = false;
     for (PBField &field : fields) {
-        if (field.type != 2 || !PBContains(field.bytes, "id.video.like.button")) continue;
+        if (field.type != 2) continue;
+        const bool chipBar = field.number == YTKACEChipBarModelField;
+        if (!chipBar && !PBContains(field.bytes, "id.video.like.button") &&
+            field.bytes.find(YTKACEChipBarTag()) == std::string::npos) continue;
         if (field.number == YTKACEBarModelField) {
             std::string bar = field.bytes;
             if (YTKACERewriteBar(bar, order, hidden)) {
@@ -1035,6 +1120,8 @@ static NSData *YTKACEWithoutProducts(NSData *data, NSString *source) {
     return [NSData dataWithBytes:message.data() length:message.size()];
 }
 
+// Debug: the data entries YouTube builds the card under the video from (one becomes each of its
+// pages: comments, Ask, memberships, offers...), with each entry's decoded name and type number.
 static NSData *YTKACERewrittenResponse(NSData *data) {
     static const char marker[] = "id.video.like.button";
     if (data.length == 0 || !YTKACEFeatureEnabled(@"YTKACE.Preference.Enabled")) return data;
@@ -1047,6 +1134,14 @@ static NSData *YTKACERewrittenResponse(NSData *data) {
             [hidden addObject:name];
         }
     }
+    if (YTKACEFeatureEnabled(@"YTKACE.Preference.ActionBar.OverflowHidden")) [hidden addObject:@"Overflow"];
+    // Remove Products takes the video's product list, so its Shop button would open nothing.
+    const BOOL productsHidden = YTKACEFeatureEnabled(@"YTKACE.Preference.Overlay.ProductsHidden");
+    if (productsHidden) [hidden addObject:@"Shop"];
+    NSArray *watchMenu = YTKACEPreferenceObject(@"YTKACE.Preference.ActionBar.InMenu");
+    YTKACEWatchMenuNames = [watchMenu isKindOfClass:NSArray.class] ? [NSSet setWithArray:watchMenu] : nil;
+    NSDictionary *watchTitles = YTKACEPreferenceObject(@"YTKACE.Preference.ActionBar.Names");
+    YTKACEWatchMenuTitles = [watchTitles isKindOfClass:NSDictionary.class] ? watchTitles : nil;
     NSArray *fullscreenOrder = YTKACEPreferenceObject(@"YTKACE.Preference.Fullscreen.Order");
     NSMutableSet *fullscreenHidden = [NSMutableSet set];
     for (NSString *name in @[@"Like", @"Dislike", @"Save", @"Share", @"Ask", @"LiveChat", @"Report", @"Remix", @"Thanks"]) {
@@ -1054,11 +1149,13 @@ static NSData *YTKACERewrittenResponse(NSData *data) {
             [fullscreenHidden addObject:name];
         }
     }
+    if (productsHidden) [fullscreenHidden addObject:@"Shop"];
     NSArray *fullscreenMenu = YTKACEPreferenceObject(@"YTKACE.Preference.Fullscreen.InMenu");
     YTKACECurrentBarPrefs = {[fullscreenOrder isKindOfClass:NSArray.class] ? fullscreenOrder : @[], fullscreenHidden,
                              [NSSet setWithArray:[fullscreenMenu isKindOfClass:NSArray.class] ? fullscreenMenu : @[]]};
     // With nothing moved or hidden this only notes which buttons exist.
-    if (memmem(data.bytes, data.length, marker, sizeof(marker) - 1) == NULL) return data;
+    if (memmem(data.bytes, data.length, marker, sizeof(marker) - 1) == NULL &&
+        memmem(data.bytes, data.length, YTKACEChipBarTag().data(), YTKACEChipBarTag().size()) == NULL) return data;
     std::string message((const char *)data.bytes, data.length);
     if (!YTKACERewriteMessage(message, 0, order, hidden)) return data;
     return [NSData dataWithBytes:message.data() length:message.size()];

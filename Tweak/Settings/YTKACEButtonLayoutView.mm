@@ -968,7 +968,19 @@ static BOOL YTKACESpeedChipIsMenu(void) {
 }
 
 - (NSArray<NSValue *> *)framesForZone:(NSString *)zone gap:(NSUInteger)gap gapWidth:(CGFloat)gapWidth {
-    if ([zone isEqualToString:YTKACEOverlayZoneLeft]) return [self leftFrames:self.zones[zone] ?: @[] gap:gap];
+    if ([zone isEqualToString:YTKACEOverlayZoneLeft]) {
+        NSArray<NSValue *> *column = [self leftFrames:self.zones[zone] ?: @[] gap:gap];
+        if (![self mirrorsZone:YTKACEOverlayZoneTop]) return column;
+        // With the top row mirrored the column moves to the player's right edge.
+        const CGRect player = [self.playerView convertRect:self.playerView.bounds toView:self];
+        NSMutableArray<NSValue *> *mirrored = [NSMutableArray array];
+        for (NSValue *value in column) {
+            CGRect frame = value.CGRectValue;
+            frame.origin.x = CGRectGetMinX(player) + CGRectGetMaxX(player) - CGRectGetMaxX(frame);
+            [mirrored addObject:[NSValue valueWithCGRect:frame]];
+        }
+        return mirrored;
+    }
     NSArray *ids = self.zones[zone] ?: @[];
     UIView *panel = nil;
     CGFloat top = 0.0;
@@ -1102,7 +1114,8 @@ static BOOL YTKACESpeedChipIsMenu(void) {
         return YTKACEHiddenZone;
     }
     CGPoint local = [self convertPoint:point toView:self.playerView];
-    if (local.x < 58.0 && local.y > [self leftTop] - 4.0 && local.y < [self leftBottom] + 4.0) return YTKACEOverlayZoneLeft;
+    const CGFloat edgeX = [self mirrorsZone:YTKACEOverlayZoneTop] ? CGRectGetWidth(self.playerView.bounds) - local.x : local.x;
+    if (edgeX < 58.0 && local.y > [self leftTop] - 4.0 && local.y < [self leftBottom] + 4.0) return YTKACEOverlayZoneLeft;
     NSString *best = YTKACEOverlayZoneBelow;
     CGFloat distance = CGFLOAT_MAX;
     for (NSString *zone in [self playerZones]) {
@@ -1170,7 +1183,17 @@ static BOOL YTKACESpeedChipIsMenu(void) {
         for (NSValue *value in [self framesForZone:YTKACEOverlayZoneLeft gap:self.targetIndex gapWidth:0.0]) {
             right = MAX(right, CGRectGetMaxX([self convertRect:value.CGRectValue toView:self.playerView]));
         }
-        frame = CGRectMake(6.0, [self leftTop] - 4.0, right - 2.0, [self leftBottom] - [self leftTop] + 8.0);
+        const BOOL mirrored = [self mirrorsZone:YTKACEOverlayZoneTop];
+        CGFloat edge = mirrored ? CGRectGetWidth(self.playerView.bounds) - 10.0 - YTKACEChipHeight : 0.0;
+        if (mirrored) {
+            for (NSValue *value in [self framesForZone:YTKACEOverlayZoneLeft gap:self.targetIndex gapWidth:0.0]) {
+                edge = MIN(edge, CGRectGetMinX([self convertRect:value.CGRectValue toView:self.playerView]));
+            }
+            const CGFloat maxX = CGRectGetWidth(self.playerView.bounds) - 6.0;
+            frame = CGRectMake(edge - 4.0, [self leftTop] - 4.0, maxX - edge + 4.0, [self leftBottom] - [self leftTop] + 8.0);
+        } else {
+            frame = CGRectMake(6.0, [self leftTop] - 4.0, right - 2.0, [self leftBottom] - [self leftTop] + 8.0);
+        }
     }
     if ([self.targetZone isEqualToString:YTKACEOverlayZoneBottom]) {
         frame.size.width = [self rowRight:self.targetZone] - 2.0;

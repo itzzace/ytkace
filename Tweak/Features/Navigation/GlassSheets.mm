@@ -231,6 +231,66 @@ static void YTKACEClipListAboveFooter(UIView *panel) {
     draggable.layer.mask = mask;
 }
 
+// YouTube's own sheet (kept on iPhone landscape) has its sticky footer (Save to playlist's
+// New playlist) next to the panel, not in it, so the footer kept its solid color under glass.
+// Clear it like the panel, and stop the list at the footer. The panel's glass is in the same
+// view as the list, so the list's own scroll view is clipped (kept in place as it scrolls).
+static const void *YTKACEFooterClipAssociation = &YTKACEFooterClipAssociation;
+static IMP OriginalDialogSetBounds;
+
+static void YTKACEUpdateFooterClip(UIView *list) {
+    NSNumber *visible = objc_getAssociatedObject(list, YTKACEFooterClipAssociation);
+    if (visible == nil) return;
+    CALayer *mask = list.layer.mask ?: [CALayer layer];
+    mask.backgroundColor = UIColor.blackColor.CGColor;
+    [CATransaction begin];
+    [CATransaction setDisableActions:YES];
+    mask.frame = CGRectMake(0.0, CGRectGetMinY(list.bounds), CGRectGetWidth(list.bounds), visible.doubleValue);
+    [CATransaction commit];
+    list.layer.mask = mask;
+}
+
+static void YTKACEDialogSetBounds(UIView *receiver, SEL selector, CGRect bounds) {
+    ((void (*)(id, SEL, CGRect))OriginalDialogSetBounds)(receiver, selector, bounds);
+    YTKACEUpdateFooterClip(receiver);
+}
+
+static void YTKACEClearSheetFooter(UIView *sheet) {
+    UIView *container = sheet.superview;
+    UIView *list = YTKACEFindViewOfClass(sheet, @"YTDialogContainerScrollView");
+    if (container == nil || list == nil) return;
+    CGFloat footerTop = CGFLOAT_MAX;
+    for (UIView *sibling in container.subviews) {
+        if (sibling == sheet || sibling.hidden || sibling.alpha < 0.01) continue;
+        CGRect frame = sibling.frame;
+        if (CGRectGetWidth(frame) < CGRectGetWidth(container.bounds) * 0.8 || CGRectGetHeight(frame) < 30.0) continue;
+        if (CGRectGetMaxY(frame) < CGRectGetHeight(container.bounds) - 2.0) continue;
+        footerTop = MIN(footerTop, CGRectGetMinY(frame));
+        if (YTKACEColorIsSolid(sibling.backgroundColor)) {
+            YTKACEDebugLog(@"sheetglass", @"cleared footer %@ %@", NSStringFromClass(sibling.class), NSStringFromCGRect(frame));
+            sibling.backgroundColor = UIColor.clearColor;
+        }
+        if (YTKACEIsELMRoot(sibling)) YTKACEClearELMBackground(sibling, sheet, 0);
+        else YTKACEClearSheetBackgrounds(sibling, sheet, nil, 0);
+    }
+    CGFloat visible = footerTop == CGFLOAT_MAX ? CGFLOAT_MAX
+        : [container convertPoint:CGPointMake(0.0, footerTop) toView:list.superview].y - CGRectGetMinY(list.frame);
+    if (visible <= 0.0 || visible >= CGRectGetHeight(list.bounds) - 0.5) {
+        if (objc_getAssociatedObject(list, YTKACEFooterClipAssociation) != nil) {
+            objc_setAssociatedObject(list, YTKACEFooterClipAssociation, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+            list.layer.mask = nil;
+        }
+        return;
+    }
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{
+        YTKACEInstallInstanceHook(@"YTDialogContainerScrollView", @"setBounds:", (IMP)YTKACEDialogSetBounds,
+                                  &OriginalDialogSetBounds);
+    });
+    objc_setAssociatedObject(list, YTKACEFooterClipAssociation, @(visible), OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    YTKACEUpdateFooterClip(list);
+}
+
 static void YTKACEFitNativeSheet(UIViewController *sheet) {
     YTKACENarrowNativeSheet(sheet);
     SEL dimmingGetter = NSSelectorFromString(@"dimmingView");
@@ -380,20 +440,29 @@ static BOOL YTKACECanExtendSheet(UIView *receiver, SEL selector) {
 }
 
 static BOOL YTKACEMakeNativeSheet(UIViewController *sheet) {
-    // iPhone landscape: iOS makes page sheets full height and they can't be swiped away; keep YouTube's.
+    // iPhone landscape: iOS makes page sheets full height there, so the sheet is pinned to the
+    // bottom edge at YouTube's width instead (like our row sheets): short, and it swipes away.
     CGRect screen = UIScreen.mainScreen.bounds;
-    if (UIDevice.currentDevice.userInterfaceIdiom == UIUserInterfaceIdiomPhone &&
-        CGRectGetWidth(screen) > CGRectGetHeight(screen)) return NO;
+    const BOOL phoneLandscape = UIDevice.currentDevice.userInterfaceIdiom == UIUserInterfaceIdiomPhone &&
+        CGRectGetWidth(screen) > CGRectGetHeight(screen);
     if (@available(iOS 16.0, *)) {
         [sheet loadViewIfNeeded];
         [sheet.view setNeedsLayout];
         [sheet.view layoutIfNeeded];
-        if (YTKACESheetPanel(sheet) == nil) return NO;
+        if (YTKACESheetPanel(sheet) == nil) {
+            YTKACEDebugLog(@"sheetglass", @"kept YouTube's %@: no panel", NSStringFromClass(sheet.class));
+            return NO;
+        }
         // Long lists (Save to playlist, Auto-translate): YouTube's sheet opens part way and
         // grows to full height as you scroll. A native sheet can't do that, so the rows sat
         // low in a full-height sheet that wouldn't scroll (and lost its glass). Keep YouTube's.
+        // In iPhone landscape the sheet stops short of the top and the list scrolls inside it.
         CGFloat rows = YTKACENativeSheetHeight(sheet);
-        if (rows > CGRectGetHeight(screen) * 0.6) return NO;
+        if (!phoneLandscape && rows > CGRectGetHeight(screen) * 0.6) {
+            YTKACEDebugLog(@"sheetglass", @"kept YouTube's %@: rows %.0f over 60%% of %.0f", NSStringFromClass(sheet.class),
+                           rows, CGRectGetHeight(screen));
+            return NO;
+        }
         YTKACEYouTubeSheetWidth(sheet);
         sheet.transitioningDelegate = nil;
         sheet.modalPresentationStyle = UIModalPresentationPageSheet;
@@ -405,14 +474,25 @@ static BOOL YTKACEMakeNativeSheet(UIViewController *sheet) {
                               resolver:^CGFloat(id<UISheetPresentationControllerDetentResolutionContext> context) {
             UIViewController *strong = weakSheet;
             // Past 60% of the screen the list scrolls inside instead (full height drops the glass).
-            CGFloat asked = MIN(MIN(YTKACENativeSheetHeight(strong), context.maximumDetentValue),
-                                CGRectGetHeight(UIScreen.mainScreen.bounds) * 0.6);
+            CGFloat cap = phoneLandscape ? context.maximumDetentValue * 0.82 : CGRectGetHeight(UIScreen.mainScreen.bounds) * 0.6;
+            CGFloat asked = MIN(MIN(YTKACENativeSheetHeight(strong), context.maximumDetentValue), cap);
             if (strong != nil) objc_setAssociatedObject(strong, YTKACEAskedHeightAssociation, @(asked), OBJC_ASSOCIATION_RETAIN_NONATOMIC);
             return asked;
         }];
         native.detents = @[fit];
 
         native.prefersGrabberVisible = YES;
+        if (phoneLandscape) {
+            CGFloat screenWidth = CGRectGetWidth(screen);
+            CGFloat youtubeWidth = YTKACEYouTubeSheetWidth(sheet);
+            UIEdgeInsets safe = sheet.presentingViewController.view.window.safeAreaInsets;
+            CGFloat width = youtubeWidth > 1.0 && youtubeWidth < screenWidth * 0.9 ? youtubeWidth : 400.0;
+            width = MIN(width, screenWidth - 2.0 * MAX(safe.left, safe.right));
+            native.prefersEdgeAttachedInCompactHeight = YES;
+            native.widthFollowsPreferredContentSizeWhenEdgeAttached = YES;
+            sheet.preferredContentSize = CGSizeMake(width, rows);
+            objc_setAssociatedObject(sheet, YTKACESheetWidthAssociation, @(width), OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        }
         // iOS 26 shrinks small floating sheets on iPhone (to 0.96), so YouTube's rows came out
         // smaller than its own sheet's; keep the glass sheet at full size.
         SEL noShrink = NSSelectorFromString(@"_setDisableSolariumInsets:");
@@ -470,6 +550,7 @@ static void YTKACEApplySheetGlass(UIViewController *controller) {
     }
     if (sheet == nil || CGRectIsEmpty(sheet.bounds)) return;
     YTKACEApplyPanelGlass(sheet, 24.0);
+    YTKACEClearSheetFooter(sheet);
     // With glass on, YouTube lays out its contextual card (iPad speed) with extra space at the bottom.
     // Move it back to where it sits with glass off and trim the glass to the same size.
     if ([NSStringFromClass(sheet.class) isEqualToString:@"YTContextualWrapView"]) {

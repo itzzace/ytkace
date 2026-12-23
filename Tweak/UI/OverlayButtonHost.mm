@@ -1166,8 +1166,8 @@ static BOOL YTKACELayoutTopStack(UIView *overlay, NSDictionary<NSString *, UISta
     return YES;
 }
 
-// The left column sits at the player's left edge, centered on the play
-// button's row, between the title and the time.
+// The left column sits at the player's left edge (the right edge when the top row is
+// mirrored), centered on the play button's row, between the title and the time.
 static BOOL YTKACELayoutLeftStack(UIView *overlay, YTKACEColumnStackView *stack) {
     if (CGRectIsEmpty(overlay.bounds)) return NO;
     const CGRect safe = overlay.safeAreaLayoutGuide.layoutFrame;
@@ -1179,14 +1179,24 @@ static BOOL YTKACELayoutLeftStack(UIView *overlay, YTKACEColumnStackView *stack)
         const CGRect frame = [fullscreen convertRect:fullscreen.bounds toView:overlay];
         if (CGRectGetMinY(frame) > top + 40.0) bottom = MIN(bottom, CGRectGetMinY(frame) - 8.0);
     }
+    // When YouTube mirrors its top row (right-to-left languages), the quality and other
+    // below-row buttons sit under the gear on the left; the column moves to the right edge.
+    // Same side rule as the row under the top buttons: the side found there, else the app's language.
+    NSNumber *knownSide = objc_getAssociatedObject(overlay, YTKACEOverlayLeftSideAssociation);
+    const BOOL rightSide = knownSide != nil ? knownSide.boolValue :
+        UIApplication.sharedApplication.userInterfaceLayoutDirection == UIUserInterfaceLayoutDirectionRightToLeft;
     const CGFloat left = round(CGRectGetMinX(safe) + 12.0);
-    // YouTube's previous (or play) button: a wrapped column mustn't reach it.
+    const CGFloat right = round(MIN(CGRectGetMaxX(safe), CGRectGetWidth(overlay.bounds)) - 12.0);
+    // YouTube's previous/next (or play) button: a wrapped column mustn't reach it.
     CGFloat limit = CGFLOAT_MAX;
-    for (NSString *name in @[@"_previousButtonView", @"_playPauseButton"]) {
+    NSArray<NSString *> *neighbors = rightSide ? @[@"_nextButtonView", @"_playPauseButton"]
+                                               : @[@"_previousButtonView", @"_playPauseButton"];
+    for (NSString *name in neighbors) {
         Ivar ivar = class_getInstanceVariable(object_getClass(overlay), name.UTF8String);
         UIView *view = ivar != NULL ? object_getIvar(overlay, ivar) : nil;
         if (![view isKindOfClass:UIView.class] || view.hidden || view.alpha < 0.05 || view.window == nil) continue;
-        limit = CGRectGetMinX([view convertRect:view.bounds toView:overlay]) - 8.0 - left;
+        CGRect frame = [view convertRect:view.bounds toView:overlay];
+        limit = rightSide ? right - CGRectGetMaxX(frame) - 8.0 : CGRectGetMinX(frame) - 8.0 - left;
         break;
     }
     // Full size when it fits; otherwise smaller (to 70%) so it fits in fewer
@@ -1205,7 +1215,8 @@ static BOOL YTKACELayoutLeftStack(UIView *overlay, YTKACEColumnStackView *stack)
     const CGFloat y = MIN(MAX(top, round(centerY - shown.height * 0.5)), MAX(top, bottom - shown.height));
     const CGAffineTransform transform = scale < 1.0 ? CGAffineTransformMakeScale(scale, scale) : CGAffineTransformIdentity;
     const CGRect bounds = CGRectMake(0.0, 0.0, ceil(size.width), ceil(size.height));
-    const CGPoint center = CGPointMake(left + shown.width * 0.5, y + shown.height * 0.5);
+    const CGPoint center = CGPointMake(rightSide ? right - shown.width * 0.5 : left + shown.width * 0.5,
+                                       y + shown.height * 0.5);
     if (!CGRectEqualToRect(stack.bounds, bounds) || !CGPointEqualToPoint(stack.center, center) ||
         !CGAffineTransformEqualToTransform(stack.transform, transform)) {
         [UIView performWithoutAnimation:^{
