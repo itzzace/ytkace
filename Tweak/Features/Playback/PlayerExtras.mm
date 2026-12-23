@@ -6,6 +6,7 @@
 #import "../../UI/OverlayButtonHost.h"
 #import "../../UI/Notice.h"
 #import "../../Runtime/Localization.h"
+#import "AudioTrackChoice.h"
 
 #import <objc/message.h>
 #import <objc/runtime.h>
@@ -67,66 +68,319 @@ static void YTKACEScrubToChapter(id receiver, SEL selector, id bar, CGFloat time
     ((void (*)(id, SEL, id, CGFloat, BOOL))OriginalScrubToChapter)(receiver, selector, bar, time, snap);
 }
 
-#pragma mark - Original audio
+#pragma mark - Audio track
 
-// Auto-dubbed videos start in your language. With this on the video's own
-// language plays instead, once per video, so picking a track by hand sticks.
-static const void *YTKACEAudioPickedKey = &YTKACEAudioPickedKey;
+// Dubbed videos start in your language. Audio Track plays the video's own audio or a
+// language of your choice instead, and Skip Auto-Dubs never lets YouTube's auto-dub play.
+// The video is loaded with the right track, so nothing else is heard first. If the player
+// still selects another one, it is switched. A track picked by hand stays until the video
+// is closed.
+static NSString *const YTKACEAudioTrackKey = @"YTKACE.Preference.Playback.AudioTrack";
 
-static void YTKACEPickOriginalAudio(id controller) {
-    if (!YTKACEOn(@"Playback.OriginalAudio")) return;
-    if (objc_getAssociatedObject(controller, YTKACEAudioPickedKey) != nil) return;
-    id tracks = nil;
-    @try {
-        tracks = [controller valueForKey:@"_availableAudioTracks"];
-    } @catch (__unused NSException *exception) {
-        return;
+static BOOL YTKACEAudioActive(void) {
+    return YTKACEFeatureEnabled(YTKACEMasterEnabledKey) &&
+        ([YTKACEPreferenceObject(YTKACEAudioTrackKey) integerValue] != YTKACEAudioChoice::Default ||
+         YTKACEOn(@"Playback.AutoDubsSkipped"));
+}
+
+static BOOL YTKACEAudioFlag(id track, NSString *name) {
+    SEL selector = NSSelectorFromString(name);
+    return [track respondsToSelector:selector] && ((BOOL (*)(id, SEL))objc_msgSend)(track, selector);
+}
+
+static NSString *YTKACEAudioIdentifier(id track) {
+    NSString *identifier = YTKACEGet(track, @"id_p");
+    return [identifier isKindOfClass:NSString.class] ? identifier : @"";
+}
+
+static NSInteger YTKACEAudioIndex(NSArray *tracks, NSString *identifier) {
+    if (identifier.length == 0) return -1;
+    for (NSUInteger i = 0; i < tracks.count; i++) {
+        if ([YTKACEAudioIdentifier(tracks[i]) isEqualToString:identifier]) return (NSInteger)i;
     }
-    if (![tracks isKindOfClass:NSArray.class] || [tracks count] < 2) return;
-    objc_setAssociatedObject(controller, YTKACEAudioPickedKey, @YES, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-    id original = nil;
-    BOOL defaultIsOriginal = NO;
+    return -1;
+}
+
+// The index of the track the settings ask for, or -1 to leave what plays.
+static int YTKACEAudioTarget(NSArray *tracks, NSInteger playing, BOOL starting) {
+    std::vector<YTKACEAudioChoice::Track> choices;
     for (id track in tracks) {
-        NSString *identifier = YTKACEGet(track, @"id_p");
-        // YouTube marks the video's own audio with a ".4" id.
-        BOOL isOriginal = [identifier isKindOfClass:NSString.class] && [identifier hasSuffix:@".4"];
-        if (isOriginal) original = track;
-        SEL isDefault = NSSelectorFromString(@"audioIsDefault");
-        if (isOriginal && [track respondsToSelector:isDefault] &&
-            ((BOOL (*)(id, SEL))objc_msgSend)(track, isDefault)) {
-            defaultIsOriginal = YES;
-        }
+        choices.push_back({YTKACEAudioIdentifier(track).UTF8String ?: "", (bool)YTKACEAudioFlag(track, @"isAutoDubbed")});
     }
-    if (original == nil || defaultIsOriginal) return;
+    NSString *language = YTKACEPreferenceObject(@"YTKACE.Preference.Playback.AudioLanguage");
+    if (![language isKindOfClass:NSString.class] || language.length == 0) language = YTKACEYouTubeRequestLanguage();
+    const auto mode = (YTKACEAudioChoice::Mode)[YTKACEPreferenceObject(YTKACEAudioTrackKey) integerValue];
+    return (starting ? YTKACEAudioChoice::chooseStart : YTKACEAudioChoice::choose)(
+        choices, (int)playing, mode, language.UTF8String ?: "", YTKACEOn(@"Playback.AutoDubsSkipped"));
+}
+
+// The last track picked by hand, and the video it was picked in. YouTube makes a new object
+// each time a video is opened and keeps it when the player reloads, so opening the video
+// again starts over.
+static __weak id YTKACEAudioPickedVideo;
+static NSString *YTKACEAudioPickedTrack;
+
+// `media` is an MLVideo.
+static NSString *YTKACEAudioMediaID(id media) {
+    NSString *identifier = YTKACEGet(media, @"ID");
+    return [identifier isKindOfClass:NSString.class] ? identifier : @"";
+}
+
+static NSString *YTKACEAudioVideoID(id video) {
+    return YTKACEAudioMediaID(YTKACEGet(YTKACEGet(YTKACEGet(video, @"videoData"), @"playbackData"), @"video"));
+}
+
+#pragma mark Before the video loads
+
+static NSArray *YTKACEAudioTracksOfMedia(id media) {
+    id data = YTKACEGet(YTKACEGet(media, @"streamingData"), @"streamingData");
+    NSArray *formats = YTKACEGet(data, @"adaptiveFormatsArray");
+    NSMutableArray *tracks = [NSMutableArray array];
+    if (![formats isKindOfClass:NSArray.class]) return tracks;
+    for (id format in formats) {
+        id track = YTKACEGet(format, @"audioTrack");
+        NSString *identifier = YTKACEAudioIdentifier(track);
+        if (identifier.length != 0 && YTKACEAudioIndex(tracks, identifier) < 0) [tracks addObject:track];
+    }
+    return tracks;
+}
+
+static id YTKACEAudioStartTrack(id playerItem, id video) {
+    if (!YTKACEAudioActive()) return nil;
+    id media = YTKACEGet(playerItem, @"video");
+    NSArray *tracks = YTKACEAudioTracksOfMedia(media);
+    if (tracks.count < 2) return nil;
+    NSInteger target = -1;
+    if (video != nil && video == YTKACEAudioPickedVideo) {
+        target = YTKACEAudioIndex(tracks, YTKACEAudioPickedTrack);
+    } else {
+        NSInteger expected = -1;
+        for (NSUInteger i = 0; i < tracks.count && expected < 0; i++) {
+            if (YTKACEAudioFlag(tracks[i], @"audioIsDefault")) expected = (NSInteger)i;
+        }
+        target = YTKACEAudioTarget(tracks, expected, YES);
+    }
+    return target >= 0 ? tracks[(NSUInteger)target] : nil;
+}
+
+// Set while YouTube builds the constraint a video is loaded with.
+static thread_local __unsafe_unretained id YTKACEAudioStarting;
+
+static IMP OriginalAudioConstraintInit;
+static IMP OriginalAudioInitialConstraints;
+static IMP OriginalAudioQueueConstraints;
+
+static id YTKACEAudioConstraintInit(id receiver, SEL selector, id track, id quality, NSInteger reason, BOOL DRC) {
+    if (YTKACEAudioStarting != nil) track = YTKACEAudioStarting;
+    return ((id (*)(id, SEL, id, id, NSInteger, BOOL))OriginalAudioConstraintInit)(
+        receiver, selector, track, quality, reason, DRC);
+}
+
+// `video` is nil for one loaded ahead of time.
+static void YTKACEAudioStart(id playerItem, id video, void (^original)(void)) {
+    id track = YTKACEAudioStartTrack(playerItem, video);
+    YTKACEAudioStarting = track;
+    original();
+    YTKACEAudioStarting = nil;
+    if (track == nil) return;
+    NSString *identifier = YTKACEAudioIdentifier(track);
+    id constraint = YTKACEGet(playerItem, @"audioFormatConstraint");
+    BOOL set = [YTKACEAudioIdentifier(YTKACEGet(constraint, @"audioTrack")) isEqualToString:identifier];
+    // YouTube builds no constraint when it has nothing to ask for.
+    Class type = NSClassFromString(@"MLAudioFormatConstraint");
+    SEL init = NSSelectorFromString(@"initWithAudioTrack:audioQualityConfig:formatSelectionReason:DRCEnabled:");
+    SEL setter = NSSelectorFromString(@"setAudioFormatConstraint:");
+    if (!set && constraint == nil && [type instancesRespondToSelector:init] && [playerItem respondsToSelector:setter]) {
+        id made = ((id (*)(id, SEL, id, id, NSInteger, BOOL))objc_msgSend)([type alloc], init, track, nil, 1, NO);
+        ((void (*)(id, SEL, id))objc_msgSend)(playerItem, setter, made);
+        set = YES;
+    }
+    YTKACEDebugLog(@"audio", @"start %@ with %@ set=%d", YTKACEAudioMediaID(YTKACEGet(playerItem, @"video")),
+                   identifier, set);
+}
+
+static void YTKACEAudioInitialConstraints(id receiver, SEL selector) {
+    YTKACEAudioStart(YTKACEGet(receiver, @"playerItem"), receiver, ^{
+        ((void (*)(id, SEL))OriginalAudioInitialConstraints)(receiver, selector);
+    });
+}
+
+// The next video in a queue, loaded ahead of time.
+static void YTKACEAudioQueueConstraints(id receiver, SEL selector, id playerItem, id settings) {
+    YTKACEAudioStart(playerItem, nil, ^{
+        ((void (*)(id, SEL, id, id))OriginalAudioQueueConstraints)(receiver, selector, playerItem, settings);
+    });
+}
+
+#pragma mark While the video plays
+
+@interface YTKACEAudioState : NSObject {
+@public
+    YTKACEAudioChoice::Progress progress;
+}
+@property(nonatomic, strong) id playing; // YTIAudioTrack the player last selected
+@property(nonatomic, assign) BOOL scheduled;
+@end
+
+@implementation YTKACEAudioState
+@end
+
+static const void *YTKACEAudioStateKey = &YTKACEAudioStateKey;
+static BOOL YTKACEAudioSwitching;
+
+static YTKACEAudioState *YTKACEAudioStateFor(id controller) {
+    YTKACEAudioState *state = objc_getAssociatedObject(controller, YTKACEAudioStateKey);
+    if (state == nil) {
+        state = [YTKACEAudioState new];
+        objc_setAssociatedObject(controller, YTKACEAudioStateKey, state, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    }
+    return state;
+}
+
+static id YTKACEAudioIvar(id controller, NSString *name) {
+    @try {
+        return [controller valueForKey:name];
+    } @catch (__unused NSException *exception) {
+        return nil;
+    }
+}
+
+static void YTKACEAudioCheckSoon(id controller, NSTimeInterval delay);
+
+static void YTKACEAudioCheck(id controller) {
+    if (!YTKACEAudioActive()) return;
+    YTKACEAudioState *state = YTKACEAudioStateFor(controller);
+    NSArray *tracks = YTKACEAudioIvar(controller, @"_availableAudioTracks");
     SEL switcher = NSSelectorFromString(@"switchToAudioTrack:source:");
-    if (![controller respondsToSelector:switcher]) return;
-    ((void (*)(id, SEL, id, NSInteger))objc_msgSend)(controller, switcher, original, 0);
-    YTKACEDebugLog(@"audio", @"switched to original track %@", YTKACEGet(original, @"id_p"));
+    if (![tracks isKindOfClass:NSArray.class] || tracks.count < 2 || ![controller respondsToSelector:switcher]) return;
+    id video = YTKACEAudioIvar(controller, @"_video");
+    if (video != nil && video == YTKACEAudioPickedVideo) state->progress.pickedByHand = true;
+
+    // The selection can come before this controller listens, so ask the video first.
+    id track = YTKACEGet(YTKACEGet(video, @"selectedAudioFormat"), @"audioTrack") ?: state.playing;
+    const NSInteger playing = YTKACEAudioIndex(tracks, YTKACEAudioIdentifier(track));
+    const int target = YTKACEAudioTarget(tracks, playing, NO);
+    NSString *wanted = target >= 0 ? YTKACEAudioIdentifier(tracks[(NSUInteger)target]) : @"";
+    NSString *constrained = YTKACEAudioIdentifier(YTKACEGet(YTKACEGet(video, @"audioFormatConstraint"), @"audioTrack"));
+    // A TV does not say what it is set to: ask it once.
+    const BOOL accepted = ![video respondsToSelector:NSSelectorFromString(@"audioFormatConstraint")] ||
+        [constrained isEqualToString:wanted];
+    if (YTKACEAudioChoice::nextStep(state->progress, playing >= 0, target, accepted) != YTKACEAudioChoice::Request) return;
+
+    YTKACEDebugLog(@"audio", @"switch %@ from %@ to %@, constraint %@, request %d", YTKACEAudioVideoID(video),
+                   YTKACEAudioIdentifier(track), wanted, constrained, state->progress.requests);
+    YTKACEAudioSwitching = YES;
+    ((void (*)(id, SEL, id, NSInteger))objc_msgSend)(controller, switcher, tracks[(NSUInteger)target], 0);
+    YTKACEAudioSwitching = NO;
+    YTKACEAudioCheckSoon(controller, 0.7);
 }
 
-static IMP OriginalAudioSetActiveVideo;
-static IMP OriginalAudioFormatsChanged;
-static IMP OriginalLegacyAudioSetActiveVideo;
-static IMP OriginalLegacyAudioFormatsChanged;
+// Never from inside the player's own callbacks.
+static void YTKACEAudioCheckSoon(id controller, NSTimeInterval delay) {
+    YTKACEAudioState *state = YTKACEAudioStateFor(controller);
+    if (delay == 0.0) {
+        if (state.scheduled) return;
+        state.scheduled = YES;
+    }
+    __weak id weakController = controller;
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(delay * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+        if (delay == 0.0) state.scheduled = NO;
+        id strong = weakController;
+        if (strong != nil && YTKACEAudioStateFor(strong) == state) YTKACEAudioCheck(strong);
+    });
+}
 
+static void YTKACEAudioPicked(id video, id track) {
+    if (video == nil) return;
+    YTKACEAudioPickedVideo = video;
+    YTKACEAudioPickedTrack = [YTKACEAudioIdentifier(track) copy];
+    YTKACEDebugLog(@"audio", @"picked by hand: %@ in %@", YTKACEAudioPickedTrack, YTKACEAudioVideoID(video));
+}
+
+// The newer audio menu goes to the player directly. 1 is a pick by hand.
+static IMP OriginalAudioPlayerSetTrack;
+
+static void YTKACEAudioPlayerSetTrack(id receiver, SEL selector, id track, NSInteger source) {
+    if (source == 1 && !YTKACEAudioSwitching) YTKACEAudioPicked(YTKACEGet(receiver, @"activeVideo"), track);
+    ((void (*)(id, SEL, id, NSInteger))OriginalAudioPlayerSetTrack)(receiver, selector, track, source);
+}
+
+// The track controller, under its name now (0) and its older one (1).
+static IMP OriginalAudioSetActiveVideo[2];
+static IMP OriginalAudioSetFormats[2];
+static IMP OriginalAudioFormatsChanged[2];
+static IMP OriginalAudioFormatSelected[2];
+static IMP OriginalAudioSwitchTrack[2];
+
+template <int Kind>
 static void YTKACEAudioSetActiveVideo(id receiver, SEL selector, id video) {
-    objc_setAssociatedObject(receiver, YTKACEAudioPickedKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-    ((void (*)(id, SEL, id))OriginalAudioSetActiveVideo)(receiver, selector, video);
+    // YouTube also calls this again for the same video, and then does nothing.
+    id current = YTKACEAudioIvar(receiver, @"_video");
+    if (video == nil || current != video) {
+        objc_setAssociatedObject(receiver, YTKACEAudioStateKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    }
+    ((void (*)(id, SEL, id))OriginalAudioSetActiveVideo[Kind])(receiver, selector, video);
+    if (video != nil) YTKACEAudioCheckSoon(receiver, 0.0);
 }
 
+template <int Kind>
+static void YTKACEAudioSetFormats(id receiver, SEL selector, id formats) {
+    ((void (*)(id, SEL, id))OriginalAudioSetFormats[Kind])(receiver, selector, formats);
+    YTKACEAudioCheckSoon(receiver, 0.0);
+}
+
+template <int Kind>
 static void YTKACEAudioFormatsChanged(id receiver, SEL selector, id video, id formats) {
-    ((void (*)(id, SEL, id, id))OriginalAudioFormatsChanged)(receiver, selector, video, formats);
-    YTKACEPickOriginalAudio(receiver);
+    ((void (*)(id, SEL, id, id))OriginalAudioFormatsChanged[Kind])(receiver, selector, video, formats);
+    YTKACEAudioCheckSoon(receiver, 0.0);
 }
 
-static void YTKACELegacyAudioSetActiveVideo(id receiver, SEL selector, id video) {
-    objc_setAssociatedObject(receiver, YTKACEAudioPickedKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-    ((void (*)(id, SEL, id))OriginalLegacyAudioSetActiveVideo)(receiver, selector, video);
+template <int Kind>
+static void YTKACEAudioFormatSelected(id receiver, SEL selector, id video, id format) {
+    ((void (*)(id, SEL, id, id))OriginalAudioFormatSelected[Kind])(receiver, selector, video, format);
+    id current = YTKACEAudioIvar(receiver, @"_video");
+    id track = YTKACEGet(format, @"audioTrack");
+    if (track == nil || (current != nil && current != video)) return;
+    YTKACEAudioStateFor(receiver).playing = track;
+    YTKACEAudioCheckSoon(receiver, 0.0);
 }
 
-static void YTKACELegacyAudioFormatsChanged(id receiver, SEL selector, id video, id formats) {
-    ((void (*)(id, SEL, id, id))OriginalLegacyAudioFormatsChanged)(receiver, selector, video, formats);
-    YTKACEPickOriginalAudio(receiver);
+template <int Kind>
+static void YTKACEAudioSwitchTrack(id receiver, SEL selector, id track, NSInteger source) {
+    // 2 is YouTube itself, for videos made of several.
+    if (!YTKACEAudioSwitching && source != 2) {
+        YTKACEAudioStateFor(receiver)->progress.pickedByHand = true;
+        YTKACEAudioPicked(YTKACEAudioIvar(receiver, @"_video"), track);
+    }
+    ((void (*)(id, SEL, id, NSInteger))OriginalAudioSwitchTrack[Kind])(receiver, selector, track, source);
+}
+
+template <int Kind>
+static void YTKACEInstallAudioController(NSString *name) {
+    YTKACEInstallInstanceHook(name, @"setActiveVideo:", (IMP)YTKACEAudioSetActiveVideo<Kind>,
+                              &OriginalAudioSetActiveVideo[Kind]);
+    YTKACEInstallInstanceHook(name, @"setUserSelectableFormats:", (IMP)YTKACEAudioSetFormats<Kind>,
+                              &OriginalAudioSetFormats[Kind]);
+    YTKACEInstallInstanceHook(name, @"singleVideo:selectableAudioFormatsDidChange:", (IMP)YTKACEAudioFormatsChanged<Kind>,
+                              &OriginalAudioFormatsChanged[Kind]);
+    YTKACEInstallInstanceHook(name, @"singleVideo:didSelectAudioFormat:", (IMP)YTKACEAudioFormatSelected<Kind>,
+                              &OriginalAudioFormatSelected[Kind]);
+    YTKACEInstallInstanceHook(name, @"switchToAudioTrack:source:", (IMP)YTKACEAudioSwitchTrack<Kind>,
+                              &OriginalAudioSwitchTrack[Kind]);
+}
+
+static void YTKACEInstallAudioTrack(void) {
+    YTKACEInstallInstanceHook(@"MLAudioFormatConstraint",
+                              @"initWithAudioTrack:audioQualityConfig:formatSelectionReason:DRCEnabled:",
+                              (IMP)YTKACEAudioConstraintInit, &OriginalAudioConstraintInit);
+    YTKACEInstallInstanceHook(@"YTSingleVideoController", @"setInitialAudioAndVideoConstraints",
+                              (IMP)YTKACEAudioInitialConstraints, &OriginalAudioInitialConstraints);
+    YTKACEInstallClassHook(@"YTQueuePlayerUtil", @"setInitialFormatConstraintsOnPlayerItem:withMediaStickySettings:",
+                           (IMP)YTKACEAudioQueueConstraints, &OriginalAudioQueueConstraints);
+    YTKACEInstallInstanceHook(@"YTPlayerViewController", @"setAudioTrack:source:",
+                              (IMP)YTKACEAudioPlayerSetTrack, &OriginalAudioPlayerSetTrack);
+    YTKACEInstallAudioController<0>(@"YTAudioTrackSwitchControllerImpl");
+    YTKACEInstallAudioController<1>(@"YTAudioTrackSwitchController");
 }
 
 #pragma mark - Shorts
@@ -347,14 +601,7 @@ void YTKACEInstallPlayerExtrasHooks(void) {
     YTKACEInstallInstanceHook(@"YTInlinePlayerBarContainerView",
                               @"inlinePlayerBarView:didScrubToChapteredTime:shouldSnap:",
                               (IMP)YTKACEScrubToChapter, &OriginalScrubToChapter);
-    YTKACEInstallInstanceHook(@"YTAudioTrackSwitchControllerImpl", @"setActiveVideo:",
-                              (IMP)YTKACEAudioSetActiveVideo, &OriginalAudioSetActiveVideo);
-    YTKACEInstallInstanceHook(@"YTAudioTrackSwitchControllerImpl", @"singleVideo:selectableAudioFormatsDidChange:",
-                              (IMP)YTKACEAudioFormatsChanged, &OriginalAudioFormatsChanged);
-    YTKACEInstallInstanceHook(@"YTAudioTrackSwitchController", @"setActiveVideo:",
-                              (IMP)YTKACELegacyAudioSetActiveVideo, &OriginalLegacyAudioSetActiveVideo);
-    YTKACEInstallInstanceHook(@"YTAudioTrackSwitchController", @"singleVideo:selectableAudioFormatsDidChange:",
-                              (IMP)YTKACELegacyAudioFormatsChanged, &OriginalLegacyAudioFormatsChanged);
+    YTKACEInstallAudioTrack();
     YTKACEInstallInstanceHook(@"YTReelTopBarView", @"didMoveToWindow",
                               (IMP)YTKACEReelTopBarMove, &OriginalReelTopBarMove);
     YTKACEInstallInstanceHook(@"YTReelTopBarView", @"setHidden:",

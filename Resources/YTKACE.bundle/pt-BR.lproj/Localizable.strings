@@ -1322,7 +1322,11 @@
 "Turn Off Hold to Speed Up" = "Desativar segurar para acelerar";
 "Holding the video does nothing." = "Segurar o vídeo não faz nada.";
 "Original Audio" = "Áudio original";
-"Play the video's own language instead of an AI dub." = "Tocar o idioma original do vídeo em vez de uma dublagem por IA.";
+"Audio Track" = "Faixa de áudio";
+"Choose Language" = "Escolher idioma";
+"Track Language" = "Idioma da faixa";
+"Skip Auto-Dubs" = "Pular dublagens automáticas";
+"Plays the original audio instead of YouTube's automatic dub. Dubs from the channel stay." = "Toca o áudio original no lugar da dublagem automática do YouTube. As dublagens do canal continuam.";
 "24-Hour End Time" = "Horário de término em 24 horas";
 "Time Left" = "Tempo restante";
 "Tap to Switch" = "Tocar para alternar";

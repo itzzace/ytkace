@@ -25,6 +25,8 @@ typedef NS_ENUM(NSInteger, YTKACEFullscreenOrientation) {
 };
 
 FOUNDATION_EXPORT void YTKACERegisterDefaults(void);
+// Moves settings from older versions over: at launch and after restoring a backup.
+FOUNDATION_EXPORT void YTKACEMigrateAudioTrack(void);
 FOUNDATION_EXPORT BOOL YTKACEMasterEnabled(void);
 FOUNDATION_EXPORT BOOL YTKACEFeatureEnabled(NSString *key);
 FOUNDATION_EXPORT BOOL YTKACEDownloadsEnabled(void);

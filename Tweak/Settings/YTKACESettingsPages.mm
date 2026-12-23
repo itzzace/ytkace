@@ -1909,6 +1909,30 @@ static NSDictionary *YTKACESponsorBlockDefinition(void) {
     return YTKACEPageDefinition(@"sponsorblock", @"SponsorBlock", sections, titles);
 }
 
+// Every language by its own name, so the list needs no translations.
+static NSString *YTKACEAudioLanguageName(NSString *code) {
+    NSString *base = [code componentsSeparatedByString:@"-"].firstObject;
+    NSLocale *locale = [NSLocale localeWithLocaleIdentifier:base];
+    NSString *name = [locale localizedStringForLanguageCode:base];
+    if (name.length == 0) return code;
+    return [[[name substringToIndex:1] uppercaseStringWithLocale:locale]
+        stringByAppendingString:[name substringFromIndex:1]];
+}
+
+static NSDictionary *YTKACEAudioLanguagePicker(void) {
+    NSArray<NSString *> *codes = @[@"en", @"es", @"pt", @"fr", @"de", @"it", @"nl", @"pl", @"tr", @"ru", @"uk",
+        @"ar", @"hi", @"id", @"vi", @"th", @"ja", @"ko", @"zh", @"bn", @"bg", @"cs", @"da", @"el", @"et", @"fa",
+        @"fi", @"fil", @"gu", @"he", @"hr", @"hu", @"kk", @"kn", @"lt", @"lv", @"ml", @"mr", @"ms", @"no", @"pa",
+        @"ro", @"sk", @"sl", @"sr", @"sv", @"sw", @"ta", @"te", @"ur"];
+    NSMutableArray<NSString *> *titles = [NSMutableArray arrayWithObject:[NSString stringWithFormat:@"%@ (%@)",
+        YTKACELocalized(@"Default"), YTKACEAudioLanguageName(YTKACEYouTubeRequestLanguage())]];
+    for (NSString *code in codes) [titles addObject:YTKACEAudioLanguageName(code)];
+    NSMutableDictionary *item = [YTKACEPicker(@"Track Language", @"YTKACE.Preference.Playback.AudioLanguage", @[],
+        [@[@""] arrayByAddingObjectsFromArray:codes], 0, @"", @"") mutableCopy];
+    item[@"titles"] = titles;
+    return item;
+}
+
 static NSDictionary *YTKACEPlayerDefinition(void) {
     return YTKACEPageDefinition(@"player", @"Player", @[
         @[
@@ -1957,8 +1981,12 @@ static NSDictionary *YTKACEPlayerDefinition(void) {
             YTKACEToggleDetail(@"Background Audio",
                                @"Keep playing when you leave the app or lock the screen.",
                                YTKACEBackgroundPlaybackKey),
-            YTKACEToggleDetail(@"Original Audio", @"Play the video's own language instead of an AI dub.",
-                               @"YTKACE.Preference.Playback.OriginalAudio"),
+            YTKACEPicker(@"Audio Track", @"YTKACE.Preference.Playback.AudioTrack",
+                         @[@"Default", @"Original Audio", @"Choose Language"], @[@0, @1, @2], 0, @"", @""),
+            YTKACEAudioLanguagePicker(),
+            YTKACEToggleDetail(@"Skip Auto-Dubs",
+                               @"Plays the original audio instead of YouTube's automatic dub. Dubs from the channel stay.",
+                               @"YTKACE.Preference.Playback.AutoDubsSkipped"),
             YTKACEToggleDetail(@"Lock Hold Speed", @"The hold speed stays after you let go.",
                                @"YTKACE.Preference.Player.HoldSpeedLock"),
             YTKACEToggleDetail(@"Turn Off Hold to Speed Up", @"Holding the video does nothing.",

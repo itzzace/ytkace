@@ -1321,7 +1321,11 @@
 "Turn Off Hold to Speed Up" = "Вимкнути прискорення утриманням";
 "Holding the video does nothing." = "Утримання відео нічого не робить.";
 "Original Audio" = "Оригінальна озвучка";
-"Play the video's own language instead of an AI dub." = "Відтворювати мову оригіналу замість ШІ-дубляжу.";
+"Audio Track" = "Звукова доріжка";
+"Choose Language" = "Вибрати мову";
+"Track Language" = "Мова доріжки";
+"Skip Auto-Dubs" = "Пропускати автодубляж";
+"Plays the original audio instead of YouTube's automatic dub. Dubs from the channel stay." = "Вмикає оригінал замість автодубляжу YouTube. Дубляж від каналу лишається.";
 "24-Hour End Time" = "24-годинний час завершення";
 "Time Left" = "Час, що лишився";
 "Tap to Switch" = "Торкнутися для зміни";
