@@ -41,6 +41,18 @@ static void YTKACEAnnouncePreferenceChange(NSString *key) {
     }
 }
 
+// Audio Track replaced the Original Audio switch (up to 1.3.1): on becomes Original
+// Audio, off becomes Default. A track chosen since then wins.
+void YTKACEMigrateAudioTrack(void) {
+    NSString *legacy = @"YTKACE.Preference.Playback.OriginalAudio";
+    NSString *current = @"YTKACE.Preference.Playback.AudioTrack";
+    if ([YTKACEDefaults() objectForKey:legacy] == nil) return;
+    if ([YTKACEDefaults() objectForKey:current] == nil) {
+        [YTKACEDefaults() setInteger:[YTKACEDefaults() boolForKey:legacy] ? 1 : 0 forKey:current];
+    }
+    [YTKACEDefaults() removeObjectForKey:legacy];
+}
+
 void YTKACERegisterDefaults(void) {
     id legacyBrightnessSide = [YTKACEDefaults()
         objectForKey:@"YTKACE.Preference.Gestures.BrightnessSide"];
@@ -179,6 +191,9 @@ void YTKACERegisterDefaults(void) {
         @"YTKACE.Preference.Shorts.SearchKept": @NO,
         @"YTKACE.Preference.Shorts.ChannelsKept": @NO,
         @"YTKACE.Preference.Playback.HLSMode": @NO,
+        @"YTKACE.Preference.Playback.AutoDubsSkipped": @NO,
+        @"YTKACE.Preference.Playback.AudioLanguage": @"",
+        // Playback.AudioTrack is left out on purpose: moving Original Audio over needs to see it unset.
         @"YTKACE.Preference.Playback.Fix": @NO,
         @"YTKACE.Preference.Shorts.LimitCount": @20,
         @"YTKACE.Preference.Tabs.FrostedHidden": @NO,
@@ -245,6 +260,7 @@ void YTKACERegisterDefaults(void) {
         }
     }
     [YTKACEDefaults() setBool:YES forKey:YTKACEMasterEnabledKey];
+    YTKACEMigrateAudioTrack();
     if ([YTKACEDefaults() objectForKey:@"YTKACE.Preference.Shorts.ProductsHidden"] != nil) {
         if ([YTKACEDefaults() boolForKey:@"YTKACE.Preference.Shorts.ProductsHidden"]) {
             [YTKACEDefaults() setBool:YES

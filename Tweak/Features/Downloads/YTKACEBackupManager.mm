@@ -146,6 +146,7 @@ static void YTKACEApplyBackupSettings(NSDictionary *settings) {
             applied++;
         }
     }];
+    YTKACEMigrateAudioTrack();
     [defaults synchronize];
     YTKACEDownloadLog(@"backup", @"restored %lu of %lu settings, cleared %lu",
                       (unsigned long)applied, (unsigned long)settings.count, (unsigned long)cleared);
