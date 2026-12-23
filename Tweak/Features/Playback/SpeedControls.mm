@@ -332,9 +332,11 @@ static void YTKACESetSpeedTitle(UIButton *button, NSString *title) {
     const double playing = [self rateFromObject:source depth:0];
     if ([self.primedVideo isEqualToString:identifier]) {
         // The same video again: opened again if its speed was reset, looping if not.
+        // One that didn't take the start speed before gets another try.
         const BOOL reopened = nonce != nil && self.primedNonce != nil &&
-            ![nonce isEqualToString:self.primedNonce] && fabs(playing - self.observedRate) >= 0.01;
-        self.primedNonce = nonce;
+            ![nonce isEqualToString:self.primedNonce] &&
+            (self.refusedRate > 0.0 || fabs(playing - self.observedRate) >= 0.01);
+        if (nonce != nil) self.primedNonce = nonce;
         if (!reopened) return [self sendPendingRateToSource:source];
     }
     self.primedVideo = identifier;
@@ -359,7 +361,10 @@ static void YTKACESetSpeedTitle(UIButton *button, NSString *title) {
     const double target = self.pendingRate;
     if (target <= 0.0) return NO;
     const double playing = [self rateFromObject:source depth:0];
-    if (fabs(playing - self.pendingFromRate) >= 0.01) {
+    // The speed can't always be read while a video is starting.
+    const BOOL readable = playing >= YTKACERateFloor;
+    if (readable && self.pendingFromRate < YTKACERateFloor) self.pendingFromRate = playing;
+    if (readable && (fabs(playing - target) < 0.01 || fabs(playing - self.pendingFromRate) >= 0.01)) {
         // It took, or the user picked another speed first.
         self.pendingRate = 0.0;
         return NO;
@@ -373,14 +378,14 @@ static void YTKACESetSpeedTitle(UIButton *button, NSString *title) {
     }
     self.pendingAttempts++;
     self.pendingTime = now;
+    // Without a readable speed there's nothing to check against, so send it only once.
+    if (!readable && self.pendingAttempts > 1) return YES;
     // The last laid out overlay can be another player's, so the video's own player goes first.
     if (![self applyRate:target toObject:source depth:0]) {
         [self applyRate:target toObject:self.eventsDelegate depth:0];
     }
     self.observedRate = target;
     YTKACESetSpeedTitle(self.valueButton, YTKACESpeedText(target));
-    // Without a readable speed there's nothing to check against.
-    if (playing < YTKACERateFloor) self.pendingRate = 0.0;
     return YES;
 }
 
