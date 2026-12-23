@@ -13,6 +13,10 @@ static IMP OriginalSetLoopMode;
 static IMP OriginalAutonavInit;
 // Set while YTKACE itself sets the loop mode, so only YouTube's own switch counts as the user.
 static BOOL YTKACESettingLoopMode;
+// YouTube resets the loop mode by itself after a video opens, when its "watch
+// next" data arrives (seen on 21.51.1). Holds when the video opened while that
+// is still to come, else 0.
+static CFTimeInterval YTKACELoopResetExpectedSince;
 static void YTKACEApplyLoop(id player, BOOL enabled);
 
 static BOOL YTKACELoopActive(void) {
@@ -172,15 +176,27 @@ static void YTKACEApplyLoop(id player, BOOL enabled) {
 // Each new video: YouTube can reset repeat without going through setLoopMode:,
 // so it's put back here.
 void YTKACELoopVideoActivated(id player) {
+    YTKACELoopResetExpectedSince = CACurrentMediaTime();
     if (!YTKACELoopActive()) return;
     YTKACEApplyLoop(player, YES);
     YTKACEDebugLog(@"loop", @"applied on new video");
 }
 
+// Whether a loop-off call is the user's own Loop switch: not the reset for a
+// new video (which can take long on a slow network), and right after a tap.
+// VoiceOver and Switch Control act without touch events.
+static BOOL YTKACELoopOffFromUser(void) {
+    const CFTimeInterval since = YTKACELoopResetExpectedSince;
+    YTKACELoopResetExpectedSince = 0;
+    if (since > 0 && CACurrentMediaTime() - since < 20.0) return NO;
+    return YTKACESecondsSinceTouch() < 1.0 || UIAccessibilityIsVoiceOverRunning() ||
+        UIAccessibilityIsSwitchControlRunning();
+}
+
 static void YTKACESetLoopMode(id receiver, SEL selector, NSInteger mode) {
     // YouTube's own Loop switch turned off: our loop turns off with it, instead of forcing it
     // back on (and on every video after).
-    if (!YTKACESettingLoopMode && mode == 0 && YTKACELoopActive()) {
+    if (!YTKACESettingLoopMode && mode == 0 && YTKACELoopOffFromUser() && YTKACELoopActive()) {
         [NSUserDefaults.standardUserDefaults setBool:NO forKey:@"defaultLoop_enabled"];
         [YTKACELoopCoordinator.sharedCoordinator updateButton];
         YTKACEDebugLog(@"loop", @"turned off from YouTube's switch");
@@ -195,6 +211,7 @@ static void YTKACESetLoopMode(id receiver, SEL selector, NSInteger mode) {
 
 static id YTKACEAutonavInit(id receiver, SEL selector, id parentResponder) {
     // YouTube sets up the controller's loop mode itself here; that isn't the user's switch.
+    YTKACELoopResetExpectedSince = CACurrentMediaTime();
     YTKACESettingLoopMode = YES;
     id result = OriginalAutonavInit == NULL
         ? receiver
