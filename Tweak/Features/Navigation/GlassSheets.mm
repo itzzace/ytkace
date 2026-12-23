@@ -837,6 +837,7 @@ static __weak UIView *YTKACELastMenuSource;
 @interface YTKACENativeMenuButton : UIButton
 @property(nonatomic, strong) UIViewController *card;
 @property(nonatomic, weak) UIView *source;
+@property(nonatomic) BOOL shown;
 @property(nonatomic) BOOL picked;
 @property(nonatomic, copy) void (^pendingPick)(void);
 @property(nonatomic) NSUInteger presentCountAtPick;
@@ -844,6 +845,7 @@ static __weak UIView *YTKACELastMenuSource;
 @end
 
 static BOOL YTKACEPresentNativeMenuForSheet(UIViewController *sheet, UIView *source);
+static void YTKACEShowYouTubeCard(UIViewController *card);
 
 @implementation YTKACENativeMenuButton
 - (id)_contextMenuInteraction:(UIContextMenuInteraction *)interaction styleForMenuWithConfiguration:(id)configuration {
@@ -855,6 +857,12 @@ static BOOL YTKACEPresentNativeMenuForSheet(UIViewController *sheet, UIView *sou
         ((void (*)(id, SEL, CGFloat))objc_msgSend)(style, internalWidth, MAX(MAX(self.menuWidth, CGRectGetWidth(self.bounds)), 200.0));
     }
     return style;
+}
+- (void)contextMenuInteraction:(UIContextMenuInteraction *)interaction
+    willDisplayMenuForConfiguration:(UIContextMenuConfiguration *)configuration
+                           animator:(id<UIContextMenuInteractionAnimating>)animator {
+    [super contextMenuInteraction:interaction willDisplayMenuForConfiguration:configuration animator:animator];
+    self.shown = YES;
 }
 - (void)contextMenuInteraction:(UIContextMenuInteraction *)interaction
        willEndForConfiguration:(UIContextMenuConfiguration *)configuration
@@ -890,7 +898,7 @@ static BOOL YTKACEPresentNativeMenuForSheet(UIViewController *sheet, UIView *sou
                         } else if (!card.isBeingDismissed) {
                             [card.view setNeedsLayout];
                             [card.view layoutIfNeeded];
-                            if (!YTKACEPresentNativeMenuForSheet(card, again.source)) card.view.alpha = 1.0;
+                            if (!YTKACEPresentNativeMenuForSheet(card, again.source)) YTKACEShowYouTubeCard(card);
                         }
                     }
                     again.card = nil;
@@ -910,7 +918,7 @@ static BOOL YTKACEPresentNativeMenuForSheet(UIViewController *sheet, UIView *sou
                     UIView *source = button.source;
                     [card.view setNeedsLayout];
                     [card.view layoutIfNeeded];
-                    if (!YTKACEPresentNativeMenuForSheet(card, source)) card.view.alpha = 1.0;
+                    if (!YTKACEPresentNativeMenuForSheet(card, source)) YTKACEShowYouTubeCard(card);
                 }
             }
             button.card = nil;
@@ -1073,21 +1081,37 @@ static UIColor *YTKACEReadTitleColor;
 static __weak id YTKACEReadSwitchNode;
 static __weak id YTKACEReadTitleNode;
 static __weak id YTKACEReadIconNode;
+// A row with a photo (an account): the photo is nil until it has loaded.
+static BOOL YTKACEReadHasPhoto;
+static UIImage *YTKACEReadPhoto;
 
-// A picture loaded from the web (an account's photo) is shown as YouTube shows it: in
-// its own colours, in a circle. Tinting it like an icon turns it into a solid square.
-static UIImage *YTKACEPhotoIconIfNeeded(id node, UIImage *image) {
+// A picture loaded from the web (an account's photo), not one of YouTube's icons.
+static NSURL *YTKACEPhotoURL(id node) {
     SEL urlSel = NSSelectorFromString(@"URL");
     NSURL *url = [node respondsToSelector:urlSel] ? ((id (*)(id, SEL))objc_msgSend)(node, urlSel) : nil;
-    if (![url isKindOfClass:NSURL.class] || ![url.scheme.lowercaseString hasPrefix:@"http"]) return image;
+    return [url isKindOfClass:NSURL.class] && [url.scheme.lowercaseString hasPrefix:@"http"] ? url : nil;
+}
+
+// The photo as YouTube shows it: in its own colours, in a circle (tinting it like an icon turns
+// it into a solid square). Kept once drawn, so the next menu doesn't wait for it to load again;
+// nil until it has loaded once.
+static UIImage *YTKACEAccountPhoto(NSURL *url, UIImage *image) {
+    static NSCache<NSURL *, UIImage *> *photos;
+    if (photos == nil) photos = [NSCache new];
+    if (![image isKindOfClass:UIImage.class] || image.size.width <= 0.0 || image.size.height <= 0.0) return [photos objectForKey:url];
     const CGFloat side = 28.0;
     UIGraphicsImageRenderer *renderer = [[UIGraphicsImageRenderer alloc] initWithSize:CGSizeMake(side, side)];
     UIImage *round = [renderer imageWithActions:^(__unused UIGraphicsImageRendererContext *context) {
         CGRect frame = CGRectMake(0.0, 0.0, side, side);
         [[UIBezierPath bezierPathWithOvalInRect:frame] addClip];
-        [image drawInRect:frame];
+        // Fill the circle without squashing a picture that isn't square.
+        CGFloat scale = MAX(side / image.size.width, side / image.size.height);
+        CGSize size = CGSizeMake(image.size.width * scale, image.size.height * scale);
+        [image drawInRect:CGRectMake((side - size.width) * 0.5, (side - size.height) * 0.5, size.width, size.height)];
     }];
-    return [round imageWithRenderingMode:UIImageRenderingModeAlwaysOriginal];
+    round = [round imageWithRenderingMode:UIImageRenderingModeAlwaysOriginal];
+    [photos setObject:round forKey:url];
+    return round;
 }
 
 static void YTKACEReadNode(id node, NSMutableArray<NSString *> *texts, UIImage **icon, NSInteger depth) {
@@ -1112,9 +1136,24 @@ static void YTKACEReadNode(id node, NSMutableArray<NSString *> *texts, UIImage *
     }
     if ([node respondsToSelector:@selector(image)]) {
         id image = ((id (*)(id, SEL))objc_msgSend)(node, @selector(image));
-        if ([image isKindOfClass:UIImage.class] && [(UIImage *)image size].width <= 40.0) {
+        NSURL *photoURL = YTKACEPhotoURL(node);
+        if (photoURL != nil) {
+            YTKACEReadHasPhoto = YES;
+            // Texture hands back its placeholder until the photo loads: don't keep that as the photo.
+            SEL placeholder = NSSelectorFromString(@"defaultImage");
+            if (image != nil && [node respondsToSelector:placeholder] &&
+                image == ((id (*)(id, SEL))objc_msgSend)(node, placeholder)) image = nil;
+            if ([image isKindOfClass:UIImage.class]) YTKACEReadImageCount++;
+            if (YTKACEReadPhoto == nil) {
+                YTKACEReadPhoto = YTKACEAccountPhoto(photoURL, image);
+                YTKACEReadIconNode = node;
+            }
+        } else if ([image isKindOfClass:UIImage.class] && [(UIImage *)image size].width <= 40.0) {
             YTKACEReadImageCount++;
-            if (*icon == nil) { *icon = YTKACEPhotoIconIfNeeded(node, image); YTKACEReadIconNode = node; }
+            if (*icon == nil) {
+                *icon = image;
+                if (!YTKACEReadHasPhoto) YTKACEReadIconNode = node;
+            }
         }
     }
     SEL subnodes = NSSelectorFromString(@"subnodes");
@@ -1144,6 +1183,8 @@ static UIImage *YTKACESwitchImageOfNode(id node) {
 // A row's texts (title first, then e.g. the current value) and its icon, from YouTube's
 // Texture row (its text and icons are layer-only nodes, so the node tree is walked).
 static void YTKACEReadMenuRow(UIButton *row, NSMutableArray<NSString *> *texts, UIImage **icon) {
+    YTKACEReadHasPhoto = NO;
+    YTKACEReadPhoto = nil;
     NSMutableArray<UIView *> *queue = [NSMutableArray arrayWithObject:row];
     NSUInteger visited = 0;
     while (queue.count != 0 && visited < 60) {
@@ -1157,6 +1198,12 @@ static void YTKACEReadMenuRow(UIButton *row, NSMutableArray<NSString *> *texts, 
         }
         [queue addObjectsFromArray:view.subviews];
     }
+}
+
+static BOOL YTKACERowPhotoLoading(UIButton *row) {
+    UIImage *icon = nil;
+    YTKACEReadMenuRow(row, [NSMutableArray array], &icon);
+    return YTKACEReadHasPhoto && YTKACEReadPhoto == nil;
 }
 
 static BOOL YTKACERunRowTap(UIView *view) {
@@ -1397,6 +1444,13 @@ static NSArray<UIAction *> *YTKACEMenuActionsForRows(UIViewController *sheet, NS
         }
         UIColor *highlight = nil;
         UIFont *rowFont = nil;
+        // Cleared for every kind of row, so none picks up the last read row's font or dimming.
+        YTKACEReadImageCount = 0;
+        YTKACEReadTitleFont = nil;
+        YTKACEReadTitleColor = nil;
+        YTKACEReadSwitchNode = nil;
+        YTKACEReadTitleNode = nil;
+        YTKACEReadIconNode = nil;
         if ([NSStringFromClass(row.class) isEqualToString:@"YTSubtitledDialogActionButton"] && row.currentTitle.length != 0) {
             // Picker rows (Quality): a title, maybe a subtitle, and a check on the current one.
             [texts addObject:row.currentTitle];
@@ -1439,17 +1493,11 @@ static NSArray<UIAction *> *YTKACEMenuActionsForRows(UIViewController *sheet, NS
                 }
             }
         } else {
-            YTKACEReadImageCount = 0;
-            YTKACEReadTitleFont = nil;
-            YTKACEReadTitleColor = nil;
-            YTKACEReadSwitchNode = nil;
-            YTKACEReadTitleNode = nil;
-            YTKACEReadIconNode = nil;
             YTKACEReadMenuRow(row, texts, &image);
             // YouTube's settings rows: title on the left, the current value and a chevron on the right.
             if (![row isKindOfClass:UIButton.class]) {
-                // Cell lists: only the current choice carries an icon (its check).
-                checked = YTKACEReadImageCount > 0;
+                // Cell lists: only the current choice carries an icon (its check); a photo isn't one.
+                checked = image != nil;
                 image = nil;
             } else {
                 switchImage = YTKACESwitchImageOfNode(YTKACEReadSwitchNode);
@@ -1457,6 +1505,13 @@ static NSArray<UIAction *> *YTKACEMenuActionsForRows(UIViewController *sheet, NS
                 // description under the title (a taller row with just its icon, like live chat's filter).
                 BOOL describedRow = texts.count > 1 && YTKACEReadImageCount <= 1 && CGRectGetHeight(row.bounds) >= 56.0;
                 if (switchImage != nil || (texts.count > 1 && !describedRow) || YTKACEReadImageCount > 1) trailing = YES;
+                // An account: its photo is the icon, and its other icon (the current account's check)
+                // goes on the right. Without its photo it would pass for a section header below.
+                if (YTKACEReadHasPhoto) {
+                    trailingImage = YTKACEMenuIcon(image);
+                    if (trailingImage != nil) trailing = YES;
+                    image = YTKACEReadPhoto ?: [UIImage systemImageNamed:@"person.crop.circle"];
+                }
                 rowFont = YTKACEReadTitleFont;
             }
         }
@@ -1543,7 +1598,7 @@ static NSArray<UIAction *> *YTKACEMenuActionsForRows(UIViewController *sheet, NS
         NSMutableAttributedString *shownTitle = nil;
         if (trailing && [item respondsToSelector:setAttributed]) {
             shownTitle = [YTKACETrailingTitle(texts.firstObject, texts.count > 1 ? texts[1] : nil, rowFont, menuTextWidth,
-                                              switchImage) mutableCopy];
+                                              switchImage ?: trailingImage) mutableCopy];
         } else if (texts.count > 1) {
             item.subtitle = texts[1];
         } else if (titleFont != nil && texts.count == 1 && [item respondsToSelector:setAttributed]) {
@@ -1605,11 +1660,13 @@ static void YTKACEReadHeaderTexts(id node, NSMutableArray<NSString *> *texts, NS
 }
 
 static BOOL YTKACEPresentNativeMenuForSheet(UIViewController *sheet, UIView *source) {
-    UIWindow *window = source.window ?: sheet.view.window;
+    // YouTube can take the source off screen while the card's rows load; iOS crashes on a menu
+    // from a button that isn't in a window.
+    UIWindow *window = source.window;
     // The card as drawn (the controller's view has padding around it).
     UIView *drawn = YTKACEFindViewOfClass(sheet.view, @"YTContextualWrapView") ?: sheet.view;
     CGRect card = sheet.view.window != nil ? [drawn convertRect:drawn.bounds toView:nil] : CGRectNull;
-    if (window == nil || source == nil || CGRectIsEmpty(card)) return NO;
+    if (window == nil || CGRectIsEmpty(card)) return NO;
     NSMutableArray<UIButton *> *rows = [NSMutableArray array];
     YTKACECollectMenuRows(sheet.view, rows);
     if (rows.count == 0) return NO;
@@ -1824,31 +1881,28 @@ static BOOL YTKACEPresentNativeMenuForSheet(UIViewController *sheet, UIView *sou
             });
         }
     }
-    // iOS ignores a new menu while the last one is still closing. Check it showed up; retry
-    // once, else show YouTube's card rather than leave it hidden.
-    __weak UIViewController *weakSheet = sheet;
+    // iOS ignores a new menu while the last one is still closing. Retry briefly, then
+    // show YouTube's card if it's still presented.
     __block NSInteger tries = 0;
     __block void (^verify)(void);
     void (^check)(void) = ^{
-        UIViewController *card = weakSheet;
-        YTKACENativeMenuButton *strong = weakButton;
-        if (card == nil || strong == nil || strong.picked) return;
-        if ([NSStringFromClass(card.presentedViewController.class) hasPrefix:@"_UIContextMenu"]) return;
-        // iOS may present the menu from another controller (Shorts' comments): any menu on screen counts.
-        for (UIWindow *each in strong.window.windowScene.windows ?: @[]) {
-            UIView *shown = YTKACEFindViewOfClass(each, @"_UIContextMenuView");
-            if (shown != nil && shown.window != nil && CGRectGetWidth(shown.bounds) > 40.0) return;
-        }
-        if (++tries <= 2) {
-            ((void (*)(id, SEL, CGPoint))objc_msgSend)(strong.contextMenuInteraction, present, location);
-            verify();
+        // The check keeps the button (YouTube can throw its source away, and the button with it);
+        // letting go of `verify` here frees both once the last check has run.
+        void (^again)(void) = verify;
+        verify = nil;
+        // Only this button's own menu counts: the last one can still be on screen, closing.
+        if (button.shown) return;
+        UIViewController *card = button.card;
+        BOOL cardStillPresented = card.presentingViewController != nil && card.viewIfLoaded.window != nil && !card.isBeingDismissed;
+        if (cardStillPresented && button.window != nil && ++tries <= 2) {
+            ((void (*)(id, SEL, CGPoint))objc_msgSend)(button.contextMenuInteraction, present, location);
+            verify = again;
+            again();
             return;
         }
-        strong.card = nil;
-        [strong removeFromSuperview];
-        card.view.alpha = 1.0;
-        card.popoverPresentationController.presentedView.alpha = 1.0;
-        card.popoverPresentationController.containerView.alpha = 1.0;
+        button.card = nil;
+        [button removeFromSuperview];
+        if (cardStillPresented) YTKACEShowYouTubeCard(card);
     };
     verify = ^{
         dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.25 * NSEC_PER_SEC)), dispatch_get_main_queue(), check);
@@ -1897,6 +1951,14 @@ static void YTKACESetPopoverFrameAlpha(UIViewController *popover, CGFloat alpha)
     popover.popoverPresentationController.containerView.alpha = alpha;
 }
 
+// No menu could stand in for YouTube's hidden card: show the card again, and let it take touches.
+static void YTKACEShowYouTubeCard(UIViewController *card) {
+    card.view.alpha = 1.0;
+    card.view.userInteractionEnabled = YES;
+    card.presentationController.containerView.userInteractionEnabled = YES;
+    if ([card.presentationController isKindOfClass:UIPopoverPresentationController.class]) YTKACESetPopoverFrameAlpha(card, 1.0);
+}
+
 #pragma mark - Our own sheet for YouTube's bottom sheets (iPhone)
 
 // A plain iOS sheet with YouTube's rows rebuilt as native rows, so it moves and stretches like
@@ -1922,6 +1984,7 @@ static void YTKACESetPopoverFrameAlpha(UIViewController *popover, CGFloat alpha)
     NSArray<NSString *> *texts = objc_getAssociatedObject(action, YTKACEActionTextsAssociation);
     UIImage *switchImage = objc_getAssociatedObject(action, YTKACEActionSwitchAssociation);
     BOOL trailing = objc_getAssociatedObject(action, YTKACEActionTrailingAssociation) != nil;
+    UIImage *trailingImage = objc_getAssociatedObject(action, YTKACEActionTrailingImageAssociation);
     UIButton *row = [UIButton buttonWithType:UIButtonTypeCustom];
     row.tag = (NSInteger)index;
     [row addTarget:self action:@selector(rowTapped:) forControlEvents:UIControlEventTouchUpInside];
@@ -1984,8 +2047,8 @@ static void YTKACESetPopoverFrameAlpha(UIViewController *popover, CGFloat alpha)
     title.textColor = UIColor.labelColor;
     [title setContentCompressionResistancePriority:UILayoutPriorityRequired forAxis:UILayoutConstraintAxisHorizontal];
     UIView *titleBlock = title;
-    if (!trailing && texts.count > 1) {
-        // Picker rows (Quality): a second line under the title.
+    if ((!trailing || trailingImage != nil) && texts.count > 1) {
+        // Picker rows (Quality), the current account: a second line under the title.
         UILabel *subtitle = [UILabel new];
         subtitle.text = texts[1];
         subtitle.font = [UIFont systemFontOfSize:13.0];
@@ -1996,7 +2059,6 @@ static void YTKACESetPopoverFrameAlpha(UIViewController *popover, CGFloat alpha)
         titleBlock = lines;
     }
     NSMutableArray<UIView *> *parts = [NSMutableArray arrayWithObjects:icon, titleBlock, [UIView new], nil];
-    UIImage *trailingImage = objc_getAssociatedObject(action, YTKACEActionTrailingImageAssociation);
     UIColor *highlight = objc_getAssociatedObject(action, YTKACEActionHighlightAssociation);
     if (highlight != nil) {
         // YouTube's highlight sits inside its own row, a little in from the sheet's edges.
@@ -2482,6 +2544,7 @@ static void YTKACEPresentController(UIViewController *receiver, SEL selector, UI
             // rows, Add a kid account, Incognito). Build the menu once the rows stop changing.
             __block NSString *lastRows = nil;
             __block NSUInteger checks = 0;
+            __block NSUInteger photoChecks = 0;
             // The loop holds itself through `settle` and lets go (settle = nil) once it builds; each
             // call runs on a strong local copy, so the block stays alive while it runs.
             __block void (^settle)(void) = nil;
@@ -2506,6 +2569,15 @@ static void YTKACEPresentController(UIViewController *receiver, SEL selector, UI
                     // the short gap between groups (More's 9pt divider). Quality's rows are 42pt;
                     // Accounts' blank placeholders are 36pt.
                     if (row != rows.firstObject && height >= 20.0 && height < 40.0) loading = YES;
+                }
+                // Accounts' photos load after their rows are laid out: give them a moment (0.25s) more.
+                if (!loading && photoChecks < 6) {
+                    for (UIButton *row in rows) {
+                        if (!YTKACERowPhotoLoading(row)) continue;
+                        photoChecks++;
+                        loading = YES;
+                        break;
+                    }
                 }
                 checks++;
                 // The system fades a popover's box in as it appears, undoing the hide; keep it hidden.
