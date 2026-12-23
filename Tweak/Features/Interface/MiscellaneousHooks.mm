@@ -735,12 +735,16 @@ static IMP OriginalActiveCaptionTrackDidChange;
 
 static const void *YTKACECaptionsChosenAssociation = &YTKACECaptionsChosenAssociation;
 
+// The user turned captions on for this video in Always Off.
+BOOL YTKACECaptionsChosen(id video) {
+    return [objc_getAssociatedObject(video, YTKACECaptionsChosenAssociation) boolValue];
+}
+
 // Always Off: turn captions off on this video, unless the user turned them on
 // for it. Source 4 is the one YouTube's CC button uses. Selecting no track,
 // unlike toggleClosedCaptions, can't turn captions on.
 static void YTKACEKeepCaptionsOff(id video) {
-    if (YTKACECaptionsMode() != 2 ||
-        [objc_getAssociatedObject(video, YTKACECaptionsChosenAssociation) boolValue]) return;
+    if (YTKACECaptionsMode() != 2 || YTKACECaptionsChosen(video)) return;
     SEL getter = NSSelectorFromString(@"activeCaptionTrack");
     SEL setter = NSSelectorFromString(@"setActiveCaptionTrack:source:");
     if (![video respondsToSelector:getter] || ![video respondsToSelector:setter]) return;
@@ -755,7 +759,9 @@ static void YTKACEActiveCaptionTrackDidChange(id receiver, SEL selector, id vide
     ((void (*)(id, SEL, id, id, long long))OriginalActiveCaptionTrackDidChange)(receiver, selector, video, track, reason);
     if (video == nil) return;
     if (reason == 1) {
-        objc_setAssociatedObject(video, YTKACECaptionsChosenAssociation, @(track != nil),
+        // In the other modes it can also be YTKACE picking the caption language.
+        const BOOL chosen = track != nil && YTKACECaptionsMode() == 2;
+        objc_setAssociatedObject(video, YTKACECaptionsChosenAssociation, @(chosen),
                                  OBJC_ASSOCIATION_RETAIN_NONATOMIC);
         return;
     }

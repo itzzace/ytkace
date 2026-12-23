@@ -53,6 +53,7 @@ static NSString *YTKACERememberedVSSID;
 static NSString *YTKACERememberedLanguage;
 static long long YTKACERememberedSource;
 static BOOL YTKACEHasRememberedTrack;
+static NSString *YTKACEChosenVideoID;
 static NSString *const YTKACECaptionsUserOffKey = @"YTKACE.State.CaptionsUserOff";
 
 static NSString *YTKACECaptionString(id track, NSString *name) {
@@ -338,14 +339,16 @@ void YTKACECaptionsSnapshot(id player) {
     id active = YTKACECaptionValueForKey(video, @"activeCaptionTrack");
     if (active != nil) {
         YTKACERememberTrack(active, YTKACERememberedSource);
-    } else if (video != nil && YTKACECaptionsMode() == 2) {
-        // Always Off: don't restore captions turned on for an earlier video.
-        YTKACEHasRememberedTrack = NO;
     }
+    YTKACEChosenVideoID = active != nil && YTKACECaptionsChosen(video)
+        ? [YTKACECurrentVideoID(player) copy] : nil;
 }
 
 void YTKACECaptionsRestore(id player) {
     if (!YTKACEHasRememberedTrack) return;
+    // Always Off: only captions the user turned on for this same video.
+    if (YTKACECaptionsMode() == 2 &&
+        ![YTKACECurrentVideoID(player) isEqualToString:YTKACEChosenVideoID]) return;
     if (YTKACECaptionBackoffUntil != 0 &&
         CACurrentMediaTime() < YTKACECaptionBackoffUntil) {
         return;
