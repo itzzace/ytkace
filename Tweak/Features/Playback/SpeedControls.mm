@@ -91,6 +91,26 @@ double YTKACEStartPlaybackRate(void) {
     return YTKACERateIsUsable(configured) ? configured : 1.0;
 }
 
+static id YTKACESpeedValue(id object, NSString *name);
+
+// YouTube's ID for one playback. Opening the same video again gets a new one.
+static NSString *YTKACEPlaybackNonce(id source) {
+    id data = YTKACESpeedValue(YTKACESpeedValue(source, @"activeVideo"), @"videoData");
+    id nonce = YTKACESpeedValue(data, @"CPN");
+    if (![nonce isKindOfClass:NSString.class]) nonce = YTKACESpeedValue(nonce, @"value");
+    return [nonce isKindOfClass:NSString.class] ? nonce : nil;
+}
+
+// Ads always play at 1x and ignore speed changes.
+static BOOL YTKACESourceTakesRate(id source) {
+    id video = YTKACESpeedValue(source, @"activeVideo");
+    SEL selector = NSSelectorFromString(@"supportsChangingPlaybackRate");
+    return ![video respondsToSelector:selector] || ((BOOL (*)(id, SEL))objc_msgSend)(video, selector);
+}
+
+static const NSInteger YTKACEStartRateAttempts = 10;
+static const NSTimeInterval YTKACEStartRateInterval = 0.5;
+
 static BOOL YTKACESpeedMenuStyle(void) {
     return [YTKACEPreferenceObject(@"YTKACE.Preference.Player.SpeedButtonStyle") integerValue] == 1;
 }
@@ -198,6 +218,14 @@ static void YTKACESetSpeedTitle(UIButton *button, NSString *title) {
 @property(nonatomic, weak) UIButton *valueButton;
 @property(nonatomic, weak) id rateSource;
 @property(nonatomic, copy) NSString *primedVideo;
+@property(nonatomic, copy) NSString *primedNonce;
+// The start speed still being applied (0 when done), and the speed it replaces.
+@property(nonatomic, assign) double pendingRate;
+@property(nonatomic, assign) double pendingFromRate;
+@property(nonatomic, assign) NSInteger pendingAttempts;
+@property(nonatomic, assign) NSTimeInterval pendingTime;
+// The speed a video stayed at when it wouldn't take the start speed.
+@property(nonatomic, assign) double refusedRate;
 @property(nonatomic, assign) double observedRate;
 @property(nonatomic, readonly) double currentRate;
 - (void)decrease;
@@ -300,16 +328,59 @@ static void YTKACESetSpeedTitle(UIButton *button, NSString *title) {
 - (BOOL)primeStartRateForSource:(id)source {
     NSString *identifier = [self identifierForSource:source];
     if (identifier.length == 0) return NO;
-    if ([self.primedVideo isEqualToString:identifier]) return NO;
+    NSString *nonce = YTKACEPlaybackNonce(source);
+    const double playing = [self rateFromObject:source depth:0];
+    if ([self.primedVideo isEqualToString:identifier]) {
+        // The same video again: opened again if its speed was reset, looping if not.
+        const BOOL reopened = nonce != nil && self.primedNonce != nil &&
+            ![nonce isEqualToString:self.primedNonce] && fabs(playing - self.observedRate) >= 0.01;
+        self.primedNonce = nonce;
+        if (!reopened) return [self sendPendingRateToSource:source];
+    }
     self.primedVideo = identifier;
+    self.primedNonce = nonce;
+    self.pendingRate = 0.0;
+    self.refusedRate = 0.0;
 
     const double target = YTKACESourceUsesShortsRate(source)
         ? YTKACEShortsRate() : YTKACEStartPlaybackRate();
     if (!YTKACERateIsUsable(target)) return NO;
-    const double playing = [self rateFromObject:source depth:0];
     if (fabs(playing - target) < 0.01) return NO;
 
-    [self setRate:target];
+    self.pendingRate = target;
+    self.pendingFromRate = playing;
+    self.pendingAttempts = 0;
+    return [self sendPendingRateToSource:source];
+}
+
+// YouTube drops speed changes without an error while a video is still
+// starting, so send the start speed again until the video plays at it.
+- (BOOL)sendPendingRateToSource:(id)source {
+    const double target = self.pendingRate;
+    if (target <= 0.0) return NO;
+    const double playing = [self rateFromObject:source depth:0];
+    if (fabs(playing - self.pendingFromRate) >= 0.01) {
+        // It took, or the user picked another speed first.
+        self.pendingRate = 0.0;
+        return NO;
+    }
+    const NSTimeInterval now = CACurrentMediaTime();
+    if (self.pendingAttempts > 0 && now - self.pendingTime < YTKACEStartRateInterval) return YES;
+    if (self.pendingAttempts >= YTKACEStartRateAttempts) {
+        self.pendingRate = 0.0;
+        self.refusedRate = playing;
+        return NO;
+    }
+    self.pendingAttempts++;
+    self.pendingTime = now;
+    // The last laid out overlay can be another player's, so the video's own player goes first.
+    if (![self applyRate:target toObject:source depth:0]) {
+        [self applyRate:target toObject:self.eventsDelegate depth:0];
+    }
+    self.observedRate = target;
+    YTKACESetSpeedTitle(self.valueButton, YTKACESpeedText(target));
+    // Without a readable speed there's nothing to check against.
+    if (playing < YTKACERateFloor) self.pendingRate = 0.0;
     return YES;
 }
 
@@ -330,6 +401,7 @@ static void YTKACESetSpeedTitle(UIButton *button, NSString *title) {
 
 - (void)playbackTimeChanged:(NSNotification *)notification {
     self.rateSource = notification.object;
+    if (!YTKACESourceTakesRate(notification.object)) return;
     if ([self primeStartRateForSource:notification.object]) {
         return;
     }
@@ -344,7 +416,8 @@ static void YTKACESetSpeedTitle(UIButton *button, NSString *title) {
         return;
     }
     self.observedRate = rate;
-    if (!YTKACESourceUsesShortsRate(notification.object)) {
+    if (self.refusedRate > 0.0 && fabs(rate - self.refusedRate) >= 0.01) self.refusedRate = 0.0;
+    if (self.refusedRate <= 0.0 && !YTKACESourceUsesShortsRate(notification.object)) {
         [NSUserDefaults.standardUserDefaults setFloat:(float)rate
                                                forKey:YTKACELastRateKey];
     }
@@ -421,6 +494,8 @@ static void YTKACESetSpeedTitle(UIButton *button, NSString *title) {
 
 - (void)setRate:(double)rate {
     rate = MIN(5.0, MAX(0.25, rate));
+    self.pendingRate = 0.0;
+    self.refusedRate = 0.0;
     if (![self applyRate:rate toObject:self.eventsDelegate depth:0]) {
         [self applyRate:rate toObject:self.rateSource depth:0];
     }
