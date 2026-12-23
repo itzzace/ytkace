@@ -598,6 +598,7 @@ static void YTKACEDidActivateVideo(id receiver,
     }
 
     YTKACEOpenPausedVideoActivated(receiver);
+    YTKACECaptionsVideoActivated(receiver);
     YTKACEFullscreenVideoActivated(receiver);
     YTKACELoopVideoActivated(receiver);
     YTKACELastPlayerController = receiver;

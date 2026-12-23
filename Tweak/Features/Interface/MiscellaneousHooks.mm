@@ -241,8 +241,6 @@ NSInteger YTKACECaptionsMode(void) {
     return 0;
 }
 
-CFTimeInterval YTKACELastUserTouchTime(void);
-
 static BOOL YTKACECaptionValue(id receiver, SEL selector) {
     NSString *name = NSStringFromSelector(selector).lowercaseString;
     BOOL negative = [name containsString:@"disabled"] ||
@@ -735,21 +733,44 @@ static void YTKACEDiscoverMiscHooks(void) {
 
 static IMP OriginalActiveCaptionTrackDidChange;
 
+static const void *YTKACECaptionsChosenAssociation = &YTKACECaptionsChosenAssociation;
+
+// Always Off: turn captions off on this video, unless the user turned them on
+// for it. Source 4 is the one YouTube's CC button uses. Selecting no track,
+// unlike toggleClosedCaptions, can't turn captions on.
+static void YTKACEKeepCaptionsOff(id video) {
+    if (YTKACECaptionsMode() != 2 ||
+        [objc_getAssociatedObject(video, YTKACECaptionsChosenAssociation) boolValue]) return;
+    SEL getter = NSSelectorFromString(@"activeCaptionTrack");
+    SEL setter = NSSelectorFromString(@"setActiveCaptionTrack:source:");
+    if (![video respondsToSelector:getter] || ![video respondsToSelector:setter]) return;
+    if (((id (*)(id, SEL))objc_msgSend)(video, getter) == nil) return;
+    ((void (*)(id, SEL, id, long long))objc_msgSend)(video, setter, nil, 4);
+}
+
 // YouTube tells the player when the active caption track changes, and why.
-// Always Off: YouTube turns captions on by itself for some videos (reason 2,
-// e.g. auto-generated or translated captions). Turn them back off with
-// YouTube's own CC toggle so its state stays right and the CC button works.
+// Reason 1 is the user: the CC button or the captions menu. Anything else is
+// YouTube turning captions on by itself (2 as the video loads, 4 when muted).
 static void YTKACEActiveCaptionTrackDidChange(id receiver, SEL selector, id video, id track, long long reason) {
     ((void (*)(id, SEL, id, id, long long))OriginalActiveCaptionTrackDidChange)(receiver, selector, video, track, reason);
-    if (track == nil || reason != 2 || YTKACECaptionsMode() != 2) return;
-    if (CACurrentMediaTime() - YTKACELastUserTouchTime() <= 2.0) return;
-    SEL toggle = NSSelectorFromString(@"toggleClosedCaptions");
-    if (![receiver respondsToSelector:toggle]) return;
-    __weak id weakPlayer = receiver;
+    if (video == nil) return;
+    if (reason == 1) {
+        objc_setAssociatedObject(video, YTKACECaptionsChosenAssociation, @(track != nil),
+                                 OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        return;
+    }
+    if (track == nil || YTKACECaptionsMode() != 2) return;
+    __weak id weakVideo = video;
     dispatch_async(dispatch_get_main_queue(), ^{
-        id player = weakPlayer;
-        if (player != nil) ((void (*)(id, SEL))objc_msgSend)(player, toggle);
+        YTKACEKeepCaptionsOff(weakVideo);
     });
+}
+
+// Captions that loaded before the video became active don't send a change.
+void YTKACECaptionsVideoActivated(id player) {
+    SEL selector = NSSelectorFromString(@"activeVideo");
+    if (![player respondsToSelector:selector]) return;
+    YTKACEKeepCaptionsOff(((id (*)(id, SEL))objc_msgSend)(player, selector));
 }
 
 void YTKACEInstallMiscellaneousHooks(void) {

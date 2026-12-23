@@ -69,6 +69,7 @@ void YTKACECaptionsSnapshot(id player);
 void YTKACECaptionsRestore(id player);
 void YTKACEApplyPreferredCaptionLanguage(id player);
 NSInteger YTKACECaptionsMode(void);
+void YTKACECaptionsVideoActivated(id player);
 void YTKACEInstallSleepTimerHooks(void);
 void YTKACEInstallDoubleTapHooks(void);
 void YTKACEInstallVideoZoomHooks(void);

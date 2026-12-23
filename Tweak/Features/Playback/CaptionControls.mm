@@ -338,6 +338,9 @@ void YTKACECaptionsSnapshot(id player) {
     id active = YTKACECaptionValueForKey(video, @"activeCaptionTrack");
     if (active != nil) {
         YTKACERememberTrack(active, YTKACERememberedSource);
+    } else if (video != nil && YTKACECaptionsMode() == 2) {
+        // Always Off: don't restore captions turned on for an earlier video.
+        YTKACEHasRememberedTrack = NO;
     }
 }
 
