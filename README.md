@@ -57,7 +57,7 @@ https://itzzace.github.io/ytkace/
 Rootless and roothide packages are both published. The repository page also has an
 [Add to Sileo](https://itzzace.github.io/ytkace/) button.
 
-**Sideloaded.** Download the IPA for your iOS version from the [latest release](https://github.com/itzzace/ytkace/releases/latest) and install it with TrollStore, AltStore, SideStore or LiveContainer.
+**Sideloaded.** Download the IPA for your iOS version from the [latest release](https://github.com/itzzace/ytkace/releases/latest) and install it with TrollStore, AltStore, SideStore or LiveContainer. In AltStore and SideStore you can also add `https://itzzace.github.io/ytkace/apps.json` as a source and install it from there. AltStore then offers every new release; SideStore offers one when its YouTube version is newer.
 
 **Open in YTKACE.** Sideloaded IPAs include a Safari extension that opens YouTube links in the app. Go to Settings → Apps → Safari → Extensions → Open in YTKACE (Settings → Safari on older iOS versions). Turn it on, set YouTube website access to **Allow**, then reload any open YouTube tabs.
 

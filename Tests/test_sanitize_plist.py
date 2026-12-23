@@ -1,3 +1,4 @@
+import os
 import pathlib
 import plistlib
 import subprocess
@@ -54,6 +55,22 @@ class SanitizePlistTests(unittest.TestCase):
             with path.open("rb") as handle:
                 result = plistlib.load(handle)
         self.assertEqual(result["UIBackgroundModes"], ["fetch", "audio"])
+
+    def test_stamps_build_with_tweak_version(self):
+        value = {"CFBundleShortVersionString": "21.51.1", "CFBundleVersion": "21.51.1"}
+        for tweak, expected in ((None, "21.51.1"), ("1.3.1", "21.51.10301"), ("1.4", "21.51.10400")):
+            env = {k: v for k, v in os.environ.items() if k != "YTKACE_VERSION"}
+            if tweak:
+                env["YTKACE_VERSION"] = tweak
+            with tempfile.TemporaryDirectory() as directory:
+                path = pathlib.Path(directory) / "Info.plist"
+                with path.open("wb") as handle:
+                    plistlib.dump(value, handle)
+                subprocess.run([sys.executable, str(SCRIPT), str(path)], check=True, env=env)
+                with path.open("rb") as handle:
+                    result = plistlib.load(handle)
+            self.assertEqual(result["CFBundleVersion"], expected)
+            self.assertEqual(result["CFBundleShortVersionString"], "21.51.1")
 
 
 if __name__ == "__main__":

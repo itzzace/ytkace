@@ -80,6 +80,17 @@ jobs:
           sed "s|Version 0\.0\.0|Version ${version}|" web/index.html > site/index.html
           grep -o 'Version [0-9.]*' site/index.html
 
+      - name: AltStore and SideStore source
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # A failure here must not stop the Cydia repo: keep the published copy.
+          if ! python3 Tools/altstore_source.py "$GITHUB_REPOSITORY" site/apps.json; then
+            echo "::warning::apps.json was not updated"
+            curl -fsSL "https://${GITHUB_REPOSITORY_OWNER}.github.io/${GITHUB_REPOSITORY#*/}/apps.json" \
+              -o site/apps.json || rm -f site/apps.json
+          fi
+
       - name: Icon
         run: |
           icon=$(find Resources -iname 'CydiaIcon.png' -o -iname 'icon*.png' | head -1)
