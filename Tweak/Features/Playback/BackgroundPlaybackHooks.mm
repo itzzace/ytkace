@@ -3,6 +3,8 @@
 #import "../../Runtime/Preferences.h"
 #import <UIKit/UIKit.h>
 #import <MediaPlayer/MediaPlayer.h>
+#import <dlfcn.h>
+#import "../Downloads/DownloadLog.h"
 
 static IMP OriginalPlayableInBackground;
 static IMP OriginalMLPlayableInBackground;
@@ -40,7 +42,31 @@ static IMP OriginalSetNowPlayingInfo;
 static NSDictionary *YTKACEHeldNowPlaying;
 static BOOL YTKACEAppActive;
 
+// Tapping the lock screen player or the Dynamic Island opens the app MediaRemote has as the
+// Now Playing session's parent. On sideloaded installs that isn't the installed app (and our
+// sideload fix reports YouTube's own ID), so nothing opens. Point it at the bundle ID on disk.
+static void YTKACEFixNowPlayingParent(void) {
+    static NSString *installed;
+    static void *(*getOrigin)(void);
+    static void (*setParent)(void *, CFStringRef);
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{
+        NSString *plist = [NSBundle.mainBundle.bundlePath stringByAppendingPathComponent:@"Info.plist"];
+        installed = [[NSDictionary dictionaryWithContentsOfFile:plist][@"CFBundleIdentifier"] copy];
+        void *handle = dlopen("/System/Library/PrivateFrameworks/MediaRemote.framework/MediaRemote", RTLD_LAZY);
+        if (handle != NULL) {
+            getOrigin = (void *(*)(void))dlsym(handle, "MRMediaRemoteGetLocalOrigin");
+            setParent = (void (*)(void *, CFStringRef))dlsym(handle, "MRMediaRemoteSetParentApplication");
+        }
+        YTKACEDebugLog(@"nowplaying", @"now playing parent=%@ api=%d/%d", installed, getOrigin != NULL, setParent != NULL);
+    });
+    if (installed.length == 0 || getOrigin == NULL || setParent == NULL) return;
+    void *origin = getOrigin();
+    if (origin != NULL) setParent(origin, (__bridge CFStringRef)installed);
+}
+
 static void YTKACESetNowPlaying(id center, SEL selector, NSDictionary *info) {
+    if (info != nil) dispatch_async(dispatch_get_main_queue(), ^{ YTKACEFixNowPlayingParent(); });
     if (YTKACEAppActive && YTKACEFeatureEnabled(YTKACEBackgroundPlaybackKey)) {
         @synchronized ([MPNowPlayingInfoCenter class]) {
             YTKACEHeldNowPlaying = [info copy];
@@ -60,6 +86,7 @@ static void YTKACEReleaseNowPlaying(void) {
     if (info == nil || OriginalSetNowPlayingInfo == NULL) return;
     ((void (*)(id, SEL, NSDictionary *))OriginalSetNowPlayingInfo)(
         [MPNowPlayingInfoCenter defaultCenter], @selector(setNowPlayingInfo:), info);
+    YTKACEFixNowPlayingParent();
 }
 
 static void YTKACEInstallNowPlayingHold(void) {
