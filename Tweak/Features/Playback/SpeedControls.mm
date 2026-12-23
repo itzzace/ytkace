@@ -105,7 +105,11 @@ static NSString *YTKACEPlaybackNonce(id source) {
 static BOOL YTKACESourceTakesRate(id source) {
     id video = YTKACESpeedValue(source, @"activeVideo");
     SEL selector = NSSelectorFromString(@"supportsChangingPlaybackRate");
-    return ![video respondsToSelector:selector] || ((BOOL (*)(id, SEL))objc_msgSend)(video, selector);
+    if (![video respondsToSelector:selector]) return YES;
+    // Read only if it really is a BOOL.
+    const char *type = [video methodSignatureForSelector:selector].methodReturnType;
+    if (type == NULL || (type[0] != 'B' && type[0] != 'c')) return YES;
+    return ((BOOL (*)(id, SEL))objc_msgSend)(video, selector);
 }
 
 static const NSInteger YTKACEStartRateAttempts = 10;
@@ -373,7 +377,9 @@ static void YTKACESetSpeedTitle(UIButton *button, NSString *title) {
     if (self.pendingAttempts > 0 && now - self.pendingTime < YTKACEStartRateInterval) return YES;
     if (self.pendingAttempts >= YTKACEStartRateAttempts) {
         self.pendingRate = 0.0;
-        self.refusedRate = playing;
+        // If the speed still can't be read, it most likely stayed at the speed it started at.
+        self.refusedRate = readable ? playing
+            : (self.pendingFromRate >= YTKACERateFloor ? self.pendingFromRate : 1.0);
         return NO;
     }
     self.pendingAttempts++;
@@ -951,7 +957,11 @@ static id YTKACEVarispeedInit(id receiver, SEL selector) {
 
 static id YTKACESpeedValue(id object, NSString *name) {
     SEL selector = NSSelectorFromString(name);
-    return [object respondsToSelector:selector] ? ((id (*)(id, SEL))objc_msgSend)(object, selector) : nil;
+    if (![object respondsToSelector:selector]) return nil;
+    // Only getters that return an object: a number read as one would crash.
+    NSMethodSignature *signature = [object methodSignatureForSelector:selector];
+    if (signature == nil || signature.methodReturnType[0] != '@') return nil;
+    return ((id (*)(id, SEL))objc_msgSend)(object, selector);
 }
 
 // Shorts open YouTube's speed sheet from the server, capped at 2x. Videos
