@@ -191,6 +191,9 @@ void YTKACERegisterDefaults(void) {
         @"YTKACE.Preference.Shorts.SearchKept": @NO,
         @"YTKACE.Preference.Shorts.ChannelsKept": @NO,
         @"YTKACE.Preference.Playback.HLSMode": @NO,
+        @"YTKACE.Preference.Playback.AutoDubsSkipped": @NO,
+        @"YTKACE.Preference.Playback.AudioLanguage": @"",
+        // Playback.AudioTrack is left out on purpose: moving Original Audio over needs to see it unset.
         @"YTKACE.Preference.Playback.Fix": @NO,
         @"YTKACE.Preference.Shorts.LimitCount": @20,
         @"YTKACE.Preference.Tabs.FrostedHidden": @NO,

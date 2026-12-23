@@ -106,6 +106,25 @@ static NSDictionary *YTKACEPickerDetail(NSString *title,
     };
 }
 
+// Rows marked "showWhen" @{key: value} only while that setting has that value.
+static NSArray<NSArray<NSDictionary *> *> *YTKACEVisibleSections(NSArray<NSArray<NSDictionary *> *> *sections) {
+    NSMutableArray *visible = [NSMutableArray arrayWithCapacity:sections.count];
+    for (NSArray<NSDictionary *> *section in sections) {
+        NSMutableArray *rows = [NSMutableArray arrayWithCapacity:section.count];
+        for (NSDictionary *item in section) {
+            NSDictionary *when = [item isKindOfClass:NSDictionary.class] ? item[@"showWhen"] : nil;
+            BOOL shown = YES;
+            for (NSString *key in when) {
+                id value = YTKACEPreferenceObject(key);
+                if (![value isEqual:when[key]]) shown = NO;
+            }
+            if (shown) [rows addObject:item];
+        }
+        [visible addObject:rows];
+    }
+    return visible;
+}
+
 static NSDictionary *YTKACEPicker(NSString *title,
                                    NSString *key,
                                    NSArray<NSString *> *titles,
@@ -626,6 +645,8 @@ static BOOL YTKACESettingsPageIsClear(UIViewController *controller) {
 
 @implementation YTKACEOptionsController {
     NSArray<NSArray<NSDictionary *> *> *_sections;
+    // Every row, including ones shown only for a certain value of another setting.
+    NSArray<NSArray<NSDictionary *> *> *_allSections;
     NSArray<NSString *> *_sectionTitles;
     NSInteger _pickerMode;
     NSString *_importCategory;
@@ -648,14 +669,26 @@ static BOOL YTKACESettingsPageIsClear(UIViewController *controller) {
     self = [super initWithStyle:UITableViewStylePlain];
     if (self != nil) {
         self.title = title;
-        _sections = [sections copy];
+        _allSections = [sections copy];
+        _sections = YTKACEVisibleSections(_allSections);
         _sectionTitles = [sectionTitles copy];
     }
     return self;
 }
 
+// A row with "showWhen" (a setting and the value it needs) shows only while that setting has it.
+- (void)visibleRowsChanged:(__unused NSNotification *)notification {
+    if (_allSections == nil) return;
+    NSArray *visible = YTKACEVisibleSections(_allSections);
+    if ([visible isEqualToArray:_sections]) return;
+    _sections = visible;
+    [self.tableView reloadData];
+}
+
 - (void)viewDidLoad {
     [super viewDidLoad];
+    [NSNotificationCenter.defaultCenter addObserver:self selector:@selector(visibleRowsChanged:)
+                                               name:YTKACEPreferencesDidChangeNotification object:nil];
     self.tableView.cellLayoutMarginsFollowReadableWidth = NO;
     self.tableView.separatorStyle = UITableViewCellSeparatorStyleNone;
     self.tableView.rowHeight = 50.0;
@@ -1167,7 +1200,8 @@ willDisplayHeaderView:(UIView *)view
 - (void)reloadSetupSections {
     NSDictionary *definition = YTKACESetupDefinition();
     const NSUInteger before = _sections.count;
-    _sections = [definition[@"sections"] copy];
+    _allSections = [definition[@"sections"] copy];
+    _sections = YTKACEVisibleSections(_allSections);
     _sectionTitles = [YTKACELocalizedList(definition[@"headers"]) copy];
     const NSUInteger after = _sections.count;
     if (after > before) {
@@ -1534,7 +1568,8 @@ didPickDocumentsAtURLs:(NSArray<NSURL *> *)urls {
 
 - (void)replaceSections:(NSArray<NSArray<NSDictionary *> *> *)sections
           sectionTitles:(NSArray<NSString *> *)sectionTitles {
-    _sections = [sections copy];
+    _allSections = [sections copy];
+    _sections = YTKACEVisibleSections(_allSections);
     _sectionTitles = [sectionTitles copy];
     [self.tableView reloadData];
 }
@@ -1930,6 +1965,8 @@ static NSDictionary *YTKACEAudioLanguagePicker(void) {
     NSMutableDictionary *item = [YTKACEPicker(@"Track Language", @"YTKACE.Preference.Playback.AudioLanguage", @[],
         [@[@""] arrayByAddingObjectsFromArray:codes], 0, @"", @"") mutableCopy];
     item[@"titles"] = titles;
+    // Only for "Choose Language".
+    item[@"showWhen"] = @{@"YTKACE.Preference.Playback.AudioTrack": @2};
     return item;
 }
 

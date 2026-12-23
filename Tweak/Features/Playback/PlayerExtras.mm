@@ -347,6 +347,8 @@ static void YTKACEAudioFormatSelected(id receiver, SEL selector, id video, id fo
 
 template <int Kind>
 static void YTKACEAudioSwitchTrack(id receiver, SEL selector, id track, NSInteger source) {
+    YTKACEDebugLog(@"audio", @"track switch source=%ld %@ on %@", (long)source,
+                   YTKACEAudioSwitching ? @"(ours)" : @"(not ours)", NSStringFromClass([receiver class]));
     // 2 is YouTube itself, for videos made of several.
     if (!YTKACEAudioSwitching && source != 2) {
         YTKACEAudioStateFor(receiver)->progress.pickedByHand = true;
