@@ -211,8 +211,8 @@ static void YTKACEMirrorCompanion(UIView *companion, UIVisualEffectView *glass) 
     source.userInteractionEnabled = NO;
 }
 
-// Individual: a glass circle (a capsule for wider ones, like Accounts) behind each button.
-// The buttons stay where YouTube put them; the glass only sits under them.
+// Individual: a glass circle (a capsule for wider ones, like Accounts) around each button.
+// The button sits inside its glass, so both stretch together when it's pressed.
 static const void *YTKACESeparateGlassAssociation = &YTKACESeparateGlassAssociation;
 static const NSInteger YTKACESeparateGlassTag = 0x59544B53;
 
@@ -225,18 +225,30 @@ static NSMapTable<UIView *, UIVisualEffectView *> *YTKACESeparateGlasses(UIView 
     return table;
 }
 
-static void YTKACERemoveSeparateGlass(UIView *container) {
-    NSMapTable<UIView *, UIVisualEffectView *> *table = YTKACESeparateGlasses(container, NO);
-    for (UIVisualEffectView *glass in table.objectEnumerator) [glass removeFromSuperview];
-    [table removeAllObjects];
-    for (UIView *subview in container.subviews.copy) {
-        if (subview.tag == YTKACESeparateGlassTag) [subview removeFromSuperview];
+// Takes the glass away and puts its button back where it was.
+static void YTKACEUnwrapSeparateGlass(UIView *glassView) {
+    UIVisualEffectView *glass = (UIVisualEffectView *)glassView;
+    UIView *host = glass.superview;
+    for (UIView *item in glass.contentView.subviews.copy) {
+        CGRect frame = item.frame;
+        if (host != nil) [host insertSubview:item aboveSubview:glass];
+        else [item removeFromSuperview];
+        item.frame = frame;
     }
+    [glass removeFromSuperview];
+}
+
+static void YTKACERemoveSeparateGlass(UIView *container) {
+    if (container == nil) return;
+    for (UIView *subview in container.subviews.copy) {
+        if (subview.tag == YTKACESeparateGlassTag && [subview isKindOfClass:UIVisualEffectView.class]) {
+            YTKACEUnwrapSeparateGlass(subview);
+        }
+    }
+    [YTKACESeparateGlasses(container, NO) removeAllObjects];
 }
 
 static void YTKACEPlaceSeparateGlass(UIView *owner, UIView *item) {
-    UIView *host = item.superview;
-    if (host == nil) return;
     NSMapTable<UIView *, UIVisualEffectView *> *table = YTKACESeparateGlasses(owner, YES);
     UIVisualEffectView *glass = [table objectForKey:item];
     if (glass == nil) {
@@ -245,46 +257,62 @@ static void YTKACEPlaceSeparateGlass(UIView *owner, UIView *item) {
         UIVisualEffect *effect = [effectClass respondsToSelector:styleSelector]
             ? ((id (*)(id, SEL, NSInteger))objc_msgSend)(effectClass, styleSelector, 0)
             : [effectClass new];
+        SEL interactive = NSSelectorFromString(@"setInteractive:");
+        if ([effect respondsToSelector:interactive]) {
+            ((void (*)(id, SEL, BOOL))objc_msgSend)(effect, interactive, YES);
+        }
         glass = [[UIVisualEffectView alloc] initWithEffect:effect];
-        glass.userInteractionEnabled = NO;
-        glass.clipsToBounds = YES;
+        glass.clipsToBounds = NO;
         glass.tag = YTKACESeparateGlassTag;
         glass.layer.cornerCurve = kCACornerCurveContinuous;
         [table setObject:glass forKey:item];
     }
-    if (glass.superview != host) {
-        [glass removeFromSuperview];
-        [host insertSubview:glass belowSubview:item];
-    } else if ([host.subviews indexOfObjectIdenticalTo:glass] + 1 != [host.subviews indexOfObjectIdenticalTo:item]) {
-        [host insertSubview:glass belowSubview:item];
+    // The content keeps the row's coordinates, so YouTube can keep placing its buttons as usual.
+    const CGRect frame = item.frame;
+    if (glass.superview != owner) [owner addSubview:glass];
+    if (item.superview != glass.contentView) {
+        [glass.contentView addSubview:item];
+        item.frame = frame;
     }
     // As tall as the bar's buttons usually are, centered on the button; wider ones keep their width.
-    const CGRect frame = item.frame;
     const CGFloat side = MIN(MAX(CGRectGetHeight(frame), 36.0), 44.0);
     const CGFloat width = MAX(side, CGRectGetWidth(frame) > side + 8.0 ? CGRectGetWidth(frame) : side);
-    glass.hidden = item.hidden || item.alpha <= 0.01;
-    glass.frame = CGRectMake(CGRectGetMidX(frame) - width * 0.5, CGRectGetMidY(frame) - side * 0.5, width, side);
+    const CGRect target = CGRectMake(CGRectGetMidX(frame) - width * 0.5, CGRectGetMidY(frame) - side * 0.5,
+                                     width, side);
+    if (!CGRectEqualToRect(glass.frame, target)) glass.frame = target;
     glass.layer.cornerRadius = side * 0.5;
+    CGRect content = glass.contentView.bounds;
+    if (!CGPointEqualToPoint(content.origin, target.origin)) {
+        content.origin = target.origin;
+        glass.contentView.bounds = content;
+    }
+    YTKACEQuietButtonsIn(glass.contentView);
 }
 
 static void YTKACEApplySeparateGlass(UIView *container) {
     NSMapTable<UIView *, UIVisualEffectView *> *table = YTKACESeparateGlasses(container, YES);
     NSMutableArray<UIView *> *items = [NSMutableArray array];
     for (UIView *subview in container.subviews) {
-        if (subview.tag == YTKACESeparateGlassTag || subview.tag == 0x59544B51) continue;
-        if (subview.hidden || subview.alpha <= 0.01 || CGRectIsEmpty(subview.bounds)) continue;
-        [items addObject:subview];
+        const BOOL ours = subview.tag == YTKACESeparateGlassTag && [subview isKindOfClass:UIVisualEffectView.class];
+        for (UIView *item in ours ? ((UIVisualEffectView *)subview).contentView.subviews : @[subview]) {
+            if (item.tag == 0x59544B51 || item.hidden || item.alpha <= 0.01 || CGRectIsEmpty(item.bounds)) continue;
+            [items addObject:item];
+        }
     }
-    // Glass left behind by a button that's gone.
+    // Glass left behind by a button that's gone or hidden.
     for (UIView *item in table.keyEnumerator.allObjects) {
         if (![items containsObject:item]) {
-            [[table objectForKey:item] removeFromSuperview];
+            YTKACEUnwrapSeparateGlass([table objectForKey:item]);
             [table removeObjectForKey:item];
         }
     }
-    for (UIView *item in items) {
-        YTKACEPlaceSeparateGlass(container, item);
-        YTKACEQuietButtonsIn(item);
+    for (UIView *item in items) YTKACEPlaceSeparateGlass(container, item);
+    // Glass whose button was freed.
+    for (UIView *subview in container.subviews.copy) {
+        if (subview.tag == YTKACESeparateGlassTag && [subview isKindOfClass:UIVisualEffectView.class] &&
+            ((UIVisualEffectView *)subview).contentView.subviews.count == 0) {
+            [subview removeFromSuperview];
+        }
     }
     container.backgroundColor = UIColor.clearColor;
 }
@@ -303,12 +331,13 @@ static void YTKACEApplyNativeGlass(UIView *container, const void *key) {
                 source.alpha = 1.0;
                 source.userInteractionEnabled = YES;
                 companion.userInteractionEnabled = YES;
-                YTKACEPlaceSeparateGlass(companion, source);
+                YTKACEPlaceSeparateGlass(companion == source ? companion.superview : companion, source);
             }
         }
         return;
     }
     YTKACERemoveSeparateGlass(container);
+    if (key == YTKACETopGlassAssociation) YTKACERemoveSeparateGlass(YTKACETopGlassCompanion(container));
     UIVisualEffectView *glass = YTKACEChromeGlass(container, key);
     if (glass.superview != container) {
         [glass removeFromSuperview];
@@ -388,6 +417,7 @@ void YTKACEApplyTopNavigationGlass(UIView *container) {
         YTKACERestoreButtons(container);
         YTKACERemoveChromeGlass(container, YTKACETopGlassAssociation);
         YTKACERemoveSeparateGlass(container);
+        YTKACERemoveSeparateGlass(YTKACETopGlassCompanion(container));
         return;
     }
     NSMutableArray<UIView *> *controls = [NSMutableArray array];
@@ -628,8 +658,9 @@ static void YTKACEUpdateHeader(UIView *header) {
                 [glass removeFromSuperview];
             }
             YTKACEApplySeparateGlass(row);
-        } else if (!YTKACEApplySplitLeftGlass(row)) {
-            YTKACEApplyNativeGlass(row, YTKACELeftGlassAssociation);
+        } else {
+            YTKACERemoveSeparateGlass(row);
+            if (!YTKACEApplySplitLeftGlass(row)) YTKACEApplyNativeGlass(row, YTKACELeftGlassAssociation);
         }
         return;
     }
