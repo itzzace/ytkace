@@ -15,6 +15,7 @@ static IMP OriginalTopSetFrame;
 static IMP OriginalHeaderLayout;
 static IMP OriginalMultiSearchLayout;
 static IMP OriginalSettingsLayout;
+static IMP OriginalNavigationBarLayout;
 static IMP OriginalSetHidesShared;
 static IMP OriginalSetLeftItems;
 static IMP OriginalSetRightItems;
@@ -780,9 +781,34 @@ static void YTKACEQTMSetBackground(UIView *receiver, SEL selector, UIColor *colo
     if (OriginalQTMSetBackground != NULL) ((void (*)(id, SEL, id))OriginalQTMSetBackground)(receiver, selector, color);
 }
 
+static BOOL YTKACEInNavigationBar(UIView *view) {
+    for (UIView *current = view.superview; current != nil; current = current.superview) {
+        if ([current isKindOfClass:UINavigationBar.class]) return YES;
+    }
+    return NO;
+}
+
+// YouTube colors the area behind the clock with a plain view on top of the bar's buttons, which
+// cut off the top of a stretched one. Under the buttons it still covers the page scrolling below.
+// Its layout puts the view back on top every time, so lower the layer instead of moving it.
+static void YTKACENavigationBarLayout(UIView *bar, SEL selector) {
+    if (OriginalNavigationBarLayout != NULL) ((void (*)(id, SEL))OriginalNavigationBarLayout)(bar, selector);
+    if (!YTKACEGlassChromeEnabled()) return;
+    for (UIView *view in bar.subviews) {
+        if (view.class != UIView.class || view.subviews.count != 0) continue;
+        if (CGRectGetMinY(view.frame) > -1.0 || fabs(CGRectGetMaxY(view.frame)) > 1.0) continue;
+        view.layer.zPosition = -1.0;
+    }
+}
+
 static void YTKACEQTMTouchesBegan(UIView *receiver, SEL selector, NSSet *touches, UIEvent *event) {
     if (OriginalQTMTouchesBegan != NULL) {
         ((void (*)(id, SEL, id, id))OriginalQTMTouchesBegan)(receiver, selector, touches, event);
+    }
+    // The bar already puts glass around its own buttons (the X in Settings), so YouTube's
+    // press circle would show as a second one inside it.
+    if (YTKACEGlassChromeEnabled() && !YTKACEButtonIsQuiet(receiver) && YTKACEInNavigationBar(receiver)) {
+        YTKACEQuietButton(receiver);
     }
     if (YTKACEButtonIsQuiet(receiver)) YTKACEHideButtonFeedback(receiver);
 }
@@ -1144,6 +1170,8 @@ __attribute__((constructor)) static void YTKACEInstallGlassChrome(void) {
                                               (IMP)YTKACESetLeftItem, &OriginalSetLeftItem);
     YTKACEInstallInstanceHook(@"UINavigationItem", @"setRightBarButtonItem:animated:",
                                                (IMP)YTKACESetRightItem, &OriginalSetRightItem);
+    YTKACEInstallInstanceHook(@"YTNavigationBar", @"layoutSubviews",
+                              (IMP)YTKACENavigationBarLayout, &OriginalNavigationBarLayout);
     YTKACEInstallInstanceHook(@"YTSettingsViewController", @"viewDidLayoutSubviews",
                                               (IMP)YTKACESettingsLayout, &OriginalSettingsLayout);
     YTKACEInstallInstanceHook(@"YTHeaderView", @"layoutSubviews",

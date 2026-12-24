@@ -1389,3 +1389,13 @@
 "Tap a button in ⋯ to rename it." = "Toque em um botão em ⋯ para renomeá-lo.";
 "Grouped" = "Agrupados";
 "Individual" = "Individuais";
+"Everything" = "Tudo";
+"Settings Only" = "Somente ajustes";
+"%@ (auto-translated)" = "%@ (tradução automática)";
+"AirPlay Caption Position" = "Posição das legendas no AirPlay";
+"Where captions sit on the TV. Applies to the next video." = "Onde as legendas ficam na TV. Vale para o próximo vídeo.";
+"Raised" = "Elevada";
+"Hide Speaker Markers on AirPlay" = "Ocultar marcadores de falante no AirPlay";
+"Removes the >> that auto captions put where the speaker changes." = "Remove o >> que as legendas automáticas colocam quando muda quem fala.";
+"Disable Ambient Mode" = "Desativar modo ambiente";
+"Remove the colored glow around videos." = "Remove o brilho colorido ao redor dos vídeos.";
