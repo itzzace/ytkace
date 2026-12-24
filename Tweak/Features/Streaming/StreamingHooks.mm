@@ -187,6 +187,8 @@ BOOL YTKACEPlayerIsShorts(id player) {
     return NO;
 }
 
+void YTKACEPiPVideoLoaded(id player, id playbackData); // PiPControls.mm
+
 static void YTKACEDidLoadContentPlaybackData(id receiver,
                                               SEL selector,
                                               id playbackController,
@@ -195,6 +197,7 @@ static void YTKACEDidLoadContentPlaybackData(id receiver,
         ((void (*)(id, SEL, id, id))OriginalDidLoadContentPlaybackData)(
             receiver, selector, playbackController, playbackData);
     }
+    if (playbackData != nil) YTKACEPiPVideoLoaded(receiver, playbackData);
     if (playbackController == nil || playbackData == nil ||
         YTKACEQualityIndex() == 0) {
         return;

@@ -539,6 +539,23 @@ static void YTKACEEvaluateSponsorTime(id controller, double time) {
 
 static __weak id YTKACELastPlayerController;
 
+// YTKACE's own PiP is another player. It skips with the segments of the YouTube player it took
+// over from. A nil seeker means PiP just started: forget earlier skips.
+void YTKACESponsorEvaluatePiP(id seeker, id source, double time) {
+    static __weak id last;
+    if (seeker == nil) {
+        if (last != nil) objc_setAssociatedObject(last, YTKACESponsorSkippedAssociation, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        return;
+    }
+    last = seeker;
+    if (objc_getAssociatedObject(source, YTKACESponsorSegmentsAssociation) == nil) source = YTKACELastPlayerController;
+    objc_setAssociatedObject(seeker, YTKACESponsorSegmentsAssociation,
+                             objc_getAssociatedObject(source, YTKACESponsorSegmentsAssociation), OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    objc_setAssociatedObject(seeker, YTKACESponsorWhitelistedAssociation,
+                             objc_getAssociatedObject(source, YTKACESponsorWhitelistedAssociation), OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    YTKACEEvaluateSponsorTime(seeker, time);
+}
+
 id YTKACESponsorActiveController(void) {
     return YTKACELastPlayerController;
 }

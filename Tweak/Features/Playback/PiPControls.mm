@@ -14,6 +14,7 @@
 #import <objc/runtime.h>
 #import "../Downloads/DownloadLog.h"
 #import "../../Runtime/Hooking.h"
+#import "AudioTrackChoice.h"
 
 // "PiP Only With Button": YouTube may ask for PiP by itself (leaving the app,
 // closing a video). Only a tap on the YTKACE PiP button opens a short window
@@ -34,9 +35,110 @@ BOOL YTKACEPiPUserStartActive(void);
 @property(nonatomic, assign) BOOL observingItem;
 @property(nonatomic, assign) BOOL polling;
 @property(nonatomic, weak) AVPictureInPictureController *nativeController;
+@property(nonatomic, assign) BOOL nativeStarted;
 @property(nonatomic, assign) double fallbackRate;
+@property(nonatomic, assign) double fallbackVolume;
+@property(nonatomic, copy) NSString *videoID;
+@property(nonatomic, strong) id timeObserver;
+@property(nonatomic, assign) double startTime;
+@property(nonatomic, copy) NSString *captionsURL;
+@property(nonatomic, copy) NSArray<NSDictionary *> *captionCues;
+@property(nonatomic, copy) NSString *audioTrack;
 - (void)togglePiP;
+- (id)activeYouTubePlayer;
 @end
+
+void YTKACESponsorEvaluatePiP(id seeker, id source, double time); // SponsorHooks.mm
+void YTKACESponsorSeekActive(double time);
+
+static id YTKACEPiPGet(id object, NSString *name) {
+    SEL selector = NSSelectorFromString(name);
+    return [object respondsToSelector:selector] ? ((id (*)(id, SEL))objc_msgSend)(object, selector) : nil;
+}
+
+static NSString *YTKACEPiPVideoID(id object) {
+    for (NSString *name in @[@"videoID", @"contentVideoID", @"currentVideoID"]) {
+        id value = YTKACEPiPGet(object, name);
+        if ([value isKindOfClass:NSString.class] && [value length] != 0) return value;
+    }
+    return nil;
+}
+
+static BOOL YTKACEPiPFloat(id object, NSString *name, float *value) {
+    SEL get = NSSelectorFromString(name);
+    SEL has = NSSelectorFromString([@"has" stringByAppendingString:
+        [[name substringToIndex:1].uppercaseString stringByAppendingString:[name substringFromIndex:1]]]);
+    if (object == nil || ![object respondsToSelector:get]) return NO;
+    if ([object respondsToSelector:has] && !((BOOL (*)(id, SEL))objc_msgSend)(object, has)) return NO;
+    *value = ((float (*)(id, SEL))objc_msgSend)(object, get);
+    return isfinite(*value);
+}
+
+// YouTube turns loud videos down (loudnessDb in the player response). YTKACE's own player
+// does the same, so the sound doesn't jump when PiP takes over.
+static double YTKACEPiPNormalizedVolume(id response) {
+    id config = YTKACEPiPGet(response, @"playerConfig") ?: YTKACEPiPGet(YTKACEPiPGet(response, @"playerData"), @"playerConfig");
+    id audio = YTKACEPiPGet(config, @"audioConfig");
+    float db = 0.0f, lkfs = 0.0f, target = -14.0f;
+    double gain = 0.0; // dB
+    if (YTKACEPiPFloat(audio, @"loudnessDb", &db)) {
+        gain = -db;
+    } else if (YTKACEPiPFloat(audio, @"trackAbsoluteLoudnessLkfs", &lkfs)) {
+        YTKACEPiPFloat(audio, @"loudnessTargetLkfs", &target);
+        gain = target - lkfs;
+    } else if (YTKACEPiPFloat(audio, @"perceptualLoudnessDb", &db)) {
+        gain = -db;
+    } else {
+        YTKACEDebugLog(@"pip", @"loudness unknown audio=%@", audio != nil ? NSStringFromClass([audio class]) : @"nil");
+        return 1.0;
+    }
+    // Like YouTube: loud videos go down, quiet ones stay as they are.
+    const double volume = gain < 0.0 ? MAX(0.05, pow(10.0, gain / 20.0)) : 1.0;
+    YTKACEDebugLog(@"pip", @"loudness db=%.2f lkfs=%.2f target=%.2f volume %.2f", db, lkfs, target, volume);
+    return volume;
+}
+
+// The track YouTube's player plays, like "en.4": the language, then what kind of track it is.
+static NSString *YTKACEPiPAudioTrack(id player) {
+    id format = YTKACEPiPGet(YTKACEPiPGet(player, @"activeVideo"), @"selectedAudioFormat");
+    id identifier = YTKACEPiPGet(YTKACEPiPGet(format, @"audioTrack"), @"id_p");
+    return [identifier isKindOfClass:NSString.class] ? identifier : nil;
+}
+
+// AVPlayer picks a track by the device's language. Play the one YouTube's player was playing.
+static void YTKACEPiPPickAudio(AVPlayerItem *item, NSString *track) {
+    AVMediaSelectionGroup *group = [item.asset mediaSelectionGroupForMediaCharacteristic:AVMediaCharacteristicAudible];
+    if (track.length == 0 || group.options.count < 2) return;
+    const BOOL wantsOriginal = YTKACEAudioChoice::isOriginal({track.UTF8String ?: "", false});
+    const std::string wanted = YTKACEAudioChoice::languageTag(track.UTF8String ?: "");
+    AVMediaSelectionOption *pick = nil;
+    int best = 0;
+    for (AVMediaSelectionOption *option in group.options) {
+        const BOOL original = [option hasMediaCharacteristic:AVMediaCharacteristicIsOriginalContent] ||
+            [option.displayName localizedCaseInsensitiveContainsString:@"original"];
+        const std::string tag = YTKACEAudioChoice::languageTag(option.extendedLanguageTag.UTF8String ?: "");
+        // Not every stream says which track is the original: then its language decides.
+        int score = 0;
+        if (original && wantsOriginal) score = 3;
+        else if (original) continue;
+        else if (tag == wanted) score = 2;
+        else if (YTKACEAudioChoice::baseLanguage(tag) == YTKACEAudioChoice::baseLanguage(wanted)) score = 1;
+        if (score > best) { best = score; pick = option; }
+    }
+    YTKACEDebugLog(@"pip", @"audio tracks=%lu wanted=%@ pick=%@", (unsigned long)group.options.count, track,
+        pick.displayName ?: @"default");
+    if (pick != nil) [item selectMediaOption:pick inMediaSelectionGroup:group];
+}
+
+// From iOS 27 AVPlayer turns on captions the system makes from the sound, and they show under
+// YTKACE's in PiP. YouTube's player turns them off too.
+static void YTKACEPiPTurnOffSystemCaptions(AVPlayerItem *item) {
+    AVMediaSelectionGroup *group = [item.asset mediaSelectionGroupForMediaCharacteristic:AVMediaCharacteristicLegible];
+    if (group == nil) return;
+    AVMediaSelectionOption *current = [item.currentMediaSelection selectedMediaOptionInMediaSelectionGroup:group];
+    [item selectMediaOption:nil inMediaSelectionGroup:group];
+    YTKACEDebugLog(@"pip", @"system captions off, was=%@", current.displayName ?: @"none");
+}
 
 @implementation YTKACEPiPCoordinator
 
@@ -248,6 +350,8 @@ BOOL YTKACEPiPUserStartActive(void);
 
 - (void)clearPlayer {
     self.polling = NO;
+    if (self.timeObserver != nil) [self.player removeTimeObserver:self.timeObserver];
+    self.timeObserver = nil;
     [self stopObservingItem];
     [self.player pause];
     [self.playerView removeFromSuperview];
@@ -310,12 +414,16 @@ double YTKACECurrentPlaybackRate(void);
     }
     if (![avpip isKindOfClass:AVPictureInPictureController.class]) return NO;
     self.nativeController = avpip;
+    self.nativeStarted = NO;
     [self startNative:avpip attempts:8];
     return YES;
 }
 
 - (void)startNative:(AVPictureInPictureController *)avpip attempts:(NSInteger)attempts {
-    if (avpip == nil || avpip.isPictureInPictureActive || attempts <= 0) return;
+    if (avpip.isPictureInPictureActive) self.nativeStarted = YES;
+    // It opened and was closed again meanwhile.
+    if (self.nativeStarted) return;
+    if (avpip == nil || attempts <= 0) return;
     // A controller YouTube just made can say it's ready and still ignore the
     // first start, so keep asking until it opens.
     if (avpip.isPictureInPicturePossible) [avpip startPictureInPicture];
@@ -352,7 +460,9 @@ double YTKACECurrentPlaybackRate(void);
             AVPictureInPictureController *avpip = strongSelf.nativeController;
             BOOL active = avpip.isPictureInPictureActive;
             YTKACEDebugLog(@"pip", @"native active=%d possible=%d", active, avpip.isPictureInPicturePossible);
-            if (!active && UIApplication.sharedApplication.applicationState == UIApplicationStateActive) {
+            // Not if it opened and was closed again within those 2.5 s.
+            if (!active && !strongSelf.nativeStarted &&
+                UIApplication.sharedApplication.applicationState == UIApplicationStateActive) {
                 [strongSelf startFallbackPiP];
             }
         });
@@ -366,15 +476,22 @@ double YTKACECurrentPlaybackRate(void);
     [self resumeYouTubePlayer];
     [self clearPlayer];
     self.youtubePlayer = [self activeYouTubePlayer];
+    self.videoID = YTKACEPiPVideoID(self.youtubePlayer);
+    self.audioTrack = YTKACEPiPAudioTrack(self.youtubePlayer);
     NSTimeInterval currentTime = [self currentVideoTime];
+    self.startTime = currentTime;
     self.fallbackRate = YTKACECurrentPlaybackRate();
     YTKACEStreamOption *option = [YTKACEStreamResolver
         bestPiPVideoFromPlayerResponse:[self currentPlayerResponse]];
+    self.fallbackVolume = 1.0;
     YTKACEDebugLog(@"pip", @"fallback start time=%.1f rate=%.2f stream=%@", currentTime, self.fallbackRate,
         option.qualityLabel ?: (option != nil ? @"?" : @"none"));
     if (option != nil) {
         [self pauseYouTubePlayer];
         self.playerItem = [AVPlayerItem playerItemWithURL:option.URL];
+        // Good pitch at speeds other than 1x, as in YouTube.
+        self.playerItem.audioTimePitchAlgorithm = AVAudioTimePitchAlgorithmSpectral;
+        self.fallbackVolume = YTKACEPiPNormalizedVolume([self currentPlayerResponse]);
         self.player = [AVPlayer playerWithPlayerItem:self.playerItem];
         self.player.volume = 0.0;
         self.player.allowsExternalPlayback = YES;
@@ -431,7 +548,9 @@ double YTKACECurrentPlaybackRate(void);
         return;
     }
     if (self.playerItem.status == AVPlayerItemStatusReadyToPlay) {
-        if (!self.polling) {
+        YTKACEPiPPickAudio(self.playerItem, self.audioTrack);
+        YTKACEPiPTurnOffSystemCaptions(self.playerItem);
+        if (!self.polling && !self.controller.isPictureInPictureActive) {
             self.polling = YES;
             [self startPiPWithAttempts:10];
         }
@@ -443,16 +562,71 @@ double YTKACECurrentPlaybackRate(void);
     }
 }
 
+// SponsorBlock skips in YouTube's player, which is paused while YTKACE's own plays in PiP, so
+// the same segments are checked against this player's time.
+- (void)watchSponsorSegments {
+    if (self.player == nil || self.timeObserver != nil) return;
+    __weak YTKACEPiPCoordinator *weakSelf = self;
+    self.timeObserver = [self.player addPeriodicTimeObserverForInterval:CMTimeMakeWithSeconds(0.25, 600)
+                                                                  queue:dispatch_get_main_queue()
+                                                             usingBlock:^(CMTime time) {
+        YTKACEPiPCoordinator *strongSelf = weakSelf;
+        const double seconds = CMTimeGetSeconds(time);
+        if (strongSelf.player.rate == 0.0f || !isfinite(seconds)) return;
+        // Not until it got to where YouTube was.
+        if (seconds < strongSelf.startTime - 2.0) return;
+        strongSelf.startTime = 0.0;
+        YTKACESponsorEvaluatePiP(strongSelf, strongSelf.youtubePlayer, seconds);
+    }];
+}
+
+// Called by SponsorBlock to skip and to undo a skip.
+- (void)seekToTime:(double)time {
+    if (self.player == nil) {
+        YTKACESponsorSeekActive(time);
+        return;
+    }
+    YTKACEDebugLog(@"pip", @"sponsor seek %.1f -> %.1f", CMTimeGetSeconds(self.player.currentTime), time);
+    [self.player seekToTime:CMTimeMakeWithSeconds(time, 600) toleranceBefore:kCMTimeZero toleranceAfter:kCMTimeZero];
+}
+
+// YTKACE's own player would keep going when another video starts. Only the watch page and
+// Shorts count: previews in the feed load videos too. Nothing goes back to YouTube's player
+// here: it already has the new video.
+- (void)closeForVideo:(NSString *)videoID player:(id)player {
+    if (self.player == nil) return;
+    BOOL page = NO;
+    id parent = player;
+    for (int depth = 0; parent != nil && depth < 6 && !page; depth++) {
+        NSString *name = NSStringFromClass([parent class]);
+        page = [name containsString:@"YTWatchViewController"] || [name containsString:@"Reel"] || [name containsString:@"Shorts"];
+        parent = YTKACEPiPGet(parent, @"parentViewController");
+    }
+    const BOOL same = videoID != nil && [videoID isEqualToString:self.videoID];
+    YTKACEDebugLog(@"pip", @"video loaded new=%@ pip=%@ page=%d active=%d", videoID, self.videoID, page,
+        self.controller.isPictureInPictureActive);
+    if (!page || same) return;
+    self.youtubePlayer = nil;
+    [self hideLoading];
+    const BOOL active = self.controller.isPictureInPictureActive;
+    AVPictureInPictureController *controller = self.controller;
+    [self clearPlayer];
+    if (active) [controller stopPictureInPicture];
+    else self.controller = nil;
+}
+
 - (void)startPiPWithAttempts:(NSInteger)attempts {
+    if (!self.polling) return;
     if (self.controller.isPictureInPicturePossible) {
-        self.polling = NO;
         [self hideLoading];
-        self.player.volume = 1.0;
+        self.player.volume = (float)self.fallbackVolume;
         const float rate = self.fallbackRate > 0.0 ? (float)self.fallbackRate : 1.0f;
         if (@available(iOS 16.0, *)) self.player.defaultRate = rate;
         [self.player play];
         self.player.rate = rate;
-        [self.controller startPictureInPicture];
+        YTKACESponsorEvaluatePiP(nil, nil, 0.0);
+        [self watchSponsorSegments];
+        [self askToStart:self.controller attempts:8];
         return;
     }
     if (attempts <= 0) {
@@ -462,10 +636,44 @@ double YTKACECurrentPlaybackRate(void);
         [self resumeYouTubePlayer];
         return;
     }
+    // Only for this controller: a second tap while the video loads makes a new one, and the
+    // count left from the first would cancel it.
+    __weak AVPictureInPictureController *controller = self.controller;
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.5 * NSEC_PER_SEC)),
                    dispatch_get_main_queue(), ^{
+        if (controller != self.controller) return;
         [self startPiPWithAttempts:attempts - 1];
     });
+}
+
+// A controller made just now can say it's ready and ignore the first start without an error
+// (seen when there is no stream and PiP shows YouTube's own layer: the button did nothing).
+// So it's asked until it opens, as with YouTube's PiP.
+- (void)askToStart:(AVPictureInPictureController *)controller attempts:(NSInteger)attempts {
+    if (!self.polling || controller == nil || controller != self.controller) return;
+    // Already open: asking again would end in the error below and take its player away.
+    if (controller.isPictureInPictureActive) {
+        self.polling = NO;
+        return;
+    }
+    if (attempts <= 0) {
+        YTKACEDebugLog(@"pip", @"fallback never started");
+        [self showError:@"PiP failed to start."];
+        [self clearPlayer];
+        [self resumeYouTubePlayer];
+        return;
+    }
+    [controller startPictureInPicture];
+    __weak YTKACEPiPCoordinator *weakSelf = self;
+    __weak AVPictureInPictureController *weakController = controller;
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.5 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+        [weakSelf askToStart:weakController attempts:attempts - 1];
+    });
+}
+
+- (void)pictureInPictureControllerWillStartPictureInPicture:
+    (AVPictureInPictureController *)pictureInPictureController {
+    if (pictureInPictureController == self.controller) self.polling = NO;
 }
 
 - (void)pictureInPictureControllerDidStartPictureInPicture:
@@ -485,7 +693,6 @@ double YTKACECurrentPlaybackRate(void);
 
 - (void)pictureInPictureControllerDidStopPictureInPicture:
     (AVPictureInPictureController *)pictureInPictureController {
-    (void)pictureInPictureController;
     [self hideLoading];
     // Pick up in the app where PiP got to.
     const double time = self.player != nil ? CMTimeGetSeconds(self.player.currentTime) : NAN;
@@ -493,9 +700,14 @@ double YTKACECurrentPlaybackRate(void);
     if (isfinite(time) && time > 0.0 && [self.youtubePlayer respondsToSelector:seek]) {
         ((void (*)(id, SEL, double))objc_msgSend)(self.youtubePlayer, seek, time);
     }
-    YTKACEDebugLog(@"pip", @"fallback stop time=%.1f", time);
+    // Paused in PiP (closing it pauses too) stays paused in the app.
+    // With no player of YTKACE's own, the one in PiP is YouTube's.
+    AVPlayer *shown = self.player ?: pictureInPictureController.playerLayer.player;
+    const BOOL paused = shown != nil && shown.timeControlStatus == AVPlayerTimeControlStatusPaused;
+    YTKACEDebugLog(@"pip", @"fallback stop time=%.1f paused=%d", time, paused);
     [self clearPlayer];
-    [self resumeYouTubePlayer];
+    if (paused) self.youtubePlayer = nil;
+    else [self resumeYouTubePlayer];
 }
 
 @end
@@ -588,6 +800,72 @@ static BOOL YTKACEPiPHotConfigEnabled(id receiver, SEL selector) {
     IMP original = sel_isEqual(selector, NSSelectorFromString(@"enablePictureInPicture"))
         ? OriginalEnablePiP : OriginalEnableNonPremiumPiP;
     return original != NULL && ((BOOL (*)(id, SEL))original)(receiver, selector);
+}
+
+// Whether YTKACE's own player is in PiP. YouTube's player is paused then, so its captions stay
+// on the line it stopped at. With no stream, PiP shows YouTube's own layer, which goes on
+// playing: then YouTube's captions are the right ones.
+BOOL YTKACEPiPOwnPlayerActive(void) {
+    YTKACEPiPCoordinator *coordinator = YTKACEPiPCoordinator.sharedCoordinator;
+    return coordinator.player != nil && coordinator.controller.isPictureInPictureActive;
+}
+
+// The captions for YTKACE's own player, from the track YouTube's player has on, timed by this
+// player. CC and the track chosen in the paused player still count while PiP plays.
+static BOOL YTKACEPiPCaptionsOn(YTKACEPiPCoordinator *coordinator) {
+    Class overlayClass = NSClassFromString(@"YTMainAppVideoPlayerOverlayViewController");
+    SEL enabled = NSSelectorFromString(@"captionsEnabled");
+    for (UIResponder *responder = coordinator.overlay; responder != nil; responder = responder.nextResponder) {
+        if (overlayClass == Nil || ![responder isKindOfClass:overlayClass]) continue;
+        return ![responder respondsToSelector:enabled] || ((BOOL (*)(id, SEL))objc_msgSend)(responder, enabled);
+    }
+    return YES;
+}
+
+NSString *YTKACEPiPOwnCaptionText(void) {
+    YTKACEPiPCoordinator *coordinator = YTKACEPiPCoordinator.sharedCoordinator;
+    if (coordinator.player == nil || !YTKACEPiPCaptionsOn(coordinator)) return nil;
+    NSString *key = YTKACECaptionTrackURL(YTKACEPiPGet(YTKACEPiPGet(
+        coordinator.youtubePlayer ?: [coordinator activeYouTubePlayer], @"activeVideo"), @"activeCaptionTrack")).absoluteString;
+    if (key.length == 0) return nil;
+    if (![key isEqualToString:coordinator.captionsURL]) {
+        coordinator.captionsURL = key;
+        coordinator.captionCues = nil;
+        __weak YTKACEPiPCoordinator *weakCoordinator = coordinator;
+        YTKACEFetchCuesForURL([NSURL URLWithString:key], ^(NSArray<NSDictionary *> *cues) {
+            YTKACEPiPCoordinator *strong = weakCoordinator;
+            if (![strong.captionsURL isEqualToString:key]) return;
+            YTKACEDebugLog(@"pip", @"captions %lu cues", (unsigned long)cues.count);
+            strong.captionCues = cues;
+            // A failed download is tried again a little later.
+            if (cues.count == 0) {
+                dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(5.0 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+                    if ([weakCoordinator.captionsURL isEqualToString:key]) weakCoordinator.captionsURL = nil;
+                });
+            }
+        });
+        return nil;
+    }
+    const double time = CMTimeGetSeconds(coordinator.player.currentTime);
+    if (!isfinite(time)) return nil;
+    NSMutableArray<NSString *> *texts = [NSMutableArray array];
+    for (NSDictionary *cue in coordinator.captionCues) {
+        // Hand-made captions can have the same cue twice at once: once is enough.
+        if ([cue[@"start"] doubleValue] <= time && time < [cue[@"end"] doubleValue] &&
+            ![texts containsObject:cue[@"text"]]) [texts addObject:cue[@"text"]];
+    }
+    // Auto-generated cues run into the next one and already hold two lines each:
+    // only the newest, or the caption jumps between two and four lines.
+    // In a hand-made track two at once are two people talking.
+    const BOOL generated = [key rangeOfString:@"kind=asr"].location != NSNotFound;
+    const NSUInteger most = generated ? 1 : 2;
+    if (texts.count > most) [texts removeObjectsInRange:NSMakeRange(0, texts.count - most)];
+    return texts.count != 0 ? [texts componentsJoinedByString:@"\n"] : nil;
+}
+
+void YTKACEPiPVideoLoaded(id player, id playbackData) {
+    [YTKACEPiPCoordinator.sharedCoordinator closeForVideo:YTKACEPiPVideoID(playbackData) ?: YTKACEPiPVideoID(player)
+                                                   player:player];
 }
 
 static IMP OriginalPiPFailed;

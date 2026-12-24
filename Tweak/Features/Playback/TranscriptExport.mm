@@ -387,7 +387,7 @@ NSString *YTKACECaptionTrackLanguage(id track) {
 }
 
 NSURL *YTKACECaptionTrackURL(id track) {
-    NSURL *URL = YTKACEURLFromValue(YTKACEProbe(track, @[@"baseUrl", @"baseURL"]));
+    NSURL *URL = YTKACEURLFromValue(YTKACEProbe(track, @[@"baseUrl", @"baseURL", @"URL"]));
     if (URL == nil) return nil;
     NSURLComponents *components =
         [NSURLComponents componentsWithURL:URL resolvingAgainstBaseURL:NO];

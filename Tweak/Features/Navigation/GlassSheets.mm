@@ -1025,6 +1025,12 @@ static void YTKACECollectCellRows(UIView *root, NSMutableArray<UIButton *> *rows
         }
         // Wrapped rows are always menu rows (even just Report); bare cells need a run of 3.
         if (cells.count >= 3 || (wrapped && cells.count >= 1)) {
+            // Audio Track has a small wrapped row (Edit your preferred languages) next to one tall
+            // wrapper with every track in it: take the tracks too.
+            for (UIView *subview in view.subviews) {
+                if (wrapped && CGRectGetHeight(subview.bounds) > 110.0 &&
+                    [NSStringFromClass(subview.class) isEqualToString:@"YTSpacerButton"]) YTKACECollectCellRows(subview, rows);
+            }
             [rows addObjectsFromArray:(NSArray *)cells];
             return;
         }
@@ -1057,12 +1063,14 @@ static void YTKACECollectMenuRows(UIView *view, NSMutableArray<UIButton *> *rows
     // The fullscreen ⋯ card mixes YTKACE's moved buttons with YouTube's own wrapped rows: keep both.
     NSMutableArray<UIButton *> *cells = [NSMutableArray array];
     YTKACECollectCellRows(view, cells);
+    // Read before the loop, which adds to rows: otherwise only the first bare cell gets in.
+    const BOOL onlyCells = rows.count == 0;
     for (UIButton *cell in cells) {
         BOOL inside = NO;
         for (UIButton *row in rows) {
             if ([cell isDescendantOfView:row] || [row isDescendantOfView:cell]) { inside = YES; break; }
         }
-        if (!inside && (rows.count == 0 || [NSStringFromClass(cell.class) isEqualToString:@"YTSpacerButton"])) [rows addObject:cell];
+        if (!inside && (onlyCells || [NSStringFromClass(cell.class) isEqualToString:@"YTSpacerButton"])) [rows addObject:cell];
     }
 }
 
@@ -2562,13 +2570,15 @@ static void YTKACEPresentController(UIViewController *receiver, SEL selector, UI
                 // A short row after the first (the header) is a row still loading: Accounts shows
                 // blank 36pt rows for a moment before the accounts fill in.
                 BOOL loading = NO;
+                // A list of bare cells (Audio Track) can end in a 34pt row, and it isn't loading.
+                const BOOL cellRun = rows.count != 0 && ![rows.firstObject isKindOfClass:UIButton.class];
                 for (UIButton *row in rows) {
                     CGFloat height = CGRectGetHeight(row.bounds);
                     [shape appendFormat:@"%.0f,", height];
                     // Not loading: a row YouTube keeps hidden (Audio Track with one track, no height) or
                     // the short gap between groups (More's 9pt divider). Quality's rows are 42pt;
                     // Accounts' blank placeholders are 36pt.
-                    if (row != rows.firstObject && height >= 20.0 && height < 40.0) loading = YES;
+                    if (!cellRun && row != rows.firstObject && height >= 20.0 && height < 40.0) loading = YES;
                 }
                 // Accounts' photos load after their rows are laid out: give them a moment (0.25s) more.
                 if (!loading && photoChecks < 6) {
