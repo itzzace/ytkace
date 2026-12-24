@@ -79,6 +79,7 @@ void YTKACEPauseYouTubePlayer(void);
 void YTKACEConfigureTapToSeek(UIView *view);
 void YTKACEInstallShortsLimitHooks(void);
 void YTKACEInstallShortsStartupHooks(void);
+id _Nullable YTKACEShortsAsVideoCommand(id _Nullable command);
 void YTKACEInstallShortsPinchHooks(void);
 void YTKACEInstallShortsCommentsSwipeHooks(void);
 void YTKACEInstallPiPCaptionsHooks(void);

@@ -2378,6 +2378,9 @@ static NSDictionary *YTKACEFeedDefinition(void) {
 static NSDictionary *YTKACEShortsOptionsDefinition(void) {
     return YTKACEPageDefinition(@"shorts", @"Shorts", @[
         @[
+            YTKACEToggleDetail(@"Open Shorts as Videos",
+                               @"Tapped Shorts open in the regular player. The Shorts tab stays the same.",
+                               @"YTKACE.Preference.Shorts.OpenAsVideos"),
             YTKACEToggle(@"Auto-Scroll to Next Short", @"autoSkipShorts", @"", @""),
             YTKACEPicker(@"Auto-Scroll Delay", @"YTKACE.Preference.Shorts.AutoScrollDelay",
                          @[@"Off", @"0.5s", @"1s", @"2s", @"3s"],

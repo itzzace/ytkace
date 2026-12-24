@@ -2395,6 +2395,7 @@ static BOOL YTKACEQueueRouterHandle(id receiver, SEL selector, id command,
     if (YTKACEQueueHandleMenuAdd(command, view)) return YES;
     if (YTKACEQueueHandleSentinel(command)) return YES;
     if (YTKACEQueueHandleDiscovery(command, view)) return YES;
+    command = YTKACEShortsAsVideoCommand(command);
     if (OriginalRouterHandle == NULL) return NO;
     return ((BOOL (*)(id, SEL, id, id, id, id))OriginalRouterHandle)(
         receiver, selector, command, entry, view, sender);
@@ -2408,6 +2409,7 @@ static BOOL YTKACEQueueRouterHandleCompletion(id receiver, SEL selector,
     if (YTKACEQueueHandleMenuAdd(command, view)) return YES;
     if (YTKACEQueueHandleSentinel(command)) return YES;
     if (YTKACEQueueHandleDiscovery(command, view)) return YES;
+    command = YTKACEShortsAsVideoCommand(command);
     if (OriginalRouterHandleCompletion == NULL) return NO;
     return ((BOOL (*)(id, SEL, id, id, id, id, id))OriginalRouterHandleCompletion)(
         receiver, selector, command, entry, view, sender, block);
@@ -2420,6 +2422,7 @@ static BOOL YTKACEQueueScopedRouterHandle(id receiver, SEL selector, id command,
     if (YTKACEQueueHandleMenuAdd(command, view)) return YES;
     if (YTKACEQueueHandleSentinel(command)) return YES;
     if (YTKACEQueueHandleDiscovery(command, view)) return YES;
+    command = YTKACEShortsAsVideoCommand(command);
     if (OriginalScopedRouterHandle == NULL) return NO;
     return ((BOOL (*)(id, SEL, id, id, id, id))OriginalScopedRouterHandle)(
         receiver, selector, command, entry, view, sender);
@@ -2434,6 +2437,7 @@ static BOOL YTKACEQueueScopedRouterHandleCompletion(id receiver, SEL selector,
     if (YTKACEQueueHandleMenuAdd(command, view)) return YES;
     if (YTKACEQueueHandleSentinel(command)) return YES;
     if (YTKACEQueueHandleDiscovery(command, view)) return YES;
+    command = YTKACEShortsAsVideoCommand(command);
     if (OriginalScopedRouterHandleCompletion == NULL) return NO;
     return ((BOOL (*)(id, SEL, id, id, id, id, id))
         OriginalScopedRouterHandleCompletion)(

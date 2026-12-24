@@ -82,6 +82,7 @@ YTKACE_FILES = \
 	Tweak/Features/Shorts/ShortsFeedFilter.mm \
 	Tweak/Features/Shorts/ShortsSessionLimit.mm \
 	Tweak/Features/Shorts/ShortsStartup.mm \
+	Tweak/Features/Shorts/ShortsAsVideos.mm \
 	Tweak/Features/Shorts/ShortsPinch.mm \
 	Tweak/Features/Shorts/ShortsCommentsSwipe.mm \
 	Tweak/Features/Playback/PiPCaptions.mm \

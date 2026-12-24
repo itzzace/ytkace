@@ -1445,3 +1445,5 @@ Wird erst nach einem Neustart von YouTube wirksam.";
 "Find segments without sending SponsorBlock the exact video (K-anonymity)." = "Findet Segmente, ohne SponsorBlock das genaue Video zu senden (K-anonymity).";
 "Hide Download in Fullscreen" = "Download im Vollbild ausblenden";
 "Hides the download button when you pinch out or use Clear Screen." = "Blendet die Download-Taste aus, wenn du aufziehst oder den Bildschirm leerst.";
+"Open Shorts as Videos" = "Shorts als Videos öffnen";
+"Tapped Shorts open in the regular player. The Shorts tab stays the same." = "Angetippte Shorts öffnen sich im normalen Player. Der Shorts-Tab bleibt gleich.";
