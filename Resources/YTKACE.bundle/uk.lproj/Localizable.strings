@@ -1388,3 +1388,7 @@
 "Tap a button in ⋯ to rename it." = "Торкніться кнопки в ⋯, щоб перейменувати її.";
 "Grouped" = "Разом";
 "Individual" = "Окремо";
+"Everything" = "Усе";
+"Settings Only" = "Лише налаштування";
+"Disable Ambient Mode" = "Вимкнути режим підсвічування";
+"Remove the colored glow around videos." = "Прибирає кольорове сяйво навколо відео.";
