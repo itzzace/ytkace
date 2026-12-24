@@ -13,7 +13,6 @@
 static NSHashTable<UIView *> *YTKACEReelViews;
 static NSMutableDictionary<NSString *, NSValue *> *YTKACEShortsOriginals;
 static NSMutableSet<NSString *> *YTKACEShortsInstalledHooks;
-static const void *YTKACEShortsSkipAssociation = &YTKACEShortsSkipAssociation;
 static const void *YTKACEShortsLastTimeAssociation = &YTKACEShortsLastTimeAssociation;
 static const void *YTKACEShortsDownloadAssociation = &YTKACEShortsDownloadAssociation;
 static const void *YTKACEShortsHiddenAssociation = &YTKACEShortsHiddenAssociation;
@@ -1408,6 +1407,18 @@ static BOOL YTKACEShortsPanelOpen(id shorts) {
     return NO;
 }
 
+// Auto-scroll's progress through the Short a player has now.
+@interface YTKACEShortsRun : NSObject
+@property(nonatomic, strong) id videoID;
+@property(nonatomic) CFTimeInterval since;
+@property(nonatomic) double lastTime;
+@property(nonatomic) BOOL started; // seen in its first half
+@property(nonatomic) BOOL left;    // already scrolled on from it
+@end
+@implementation YTKACEShortsRun
+@end
+static const void *YTKACEShortsRunAssociation = &YTKACEShortsRunAssociation;
+
 static void YTKACEShortsTimeChanged(NSNotification *notification) {
     id player = notification.object;
     id shorts = YTKACEFindShortsController(player);
@@ -1457,48 +1468,45 @@ static void YTKACEShortsTimeChanged(NSNotification *notification) {
     if (!YTKACEFeatureEnabled(@"autoSkipShorts") || duration <= 1.0) {
         return;
     }
-    const double previous =
-        [objc_getAssociatedObject(shorts, YTKACEShortsLastTimeAssociation) doubleValue];
-    objc_setAssociatedObject(shorts, YTKACEShortsLastTimeAssociation, @(time),
-                             OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    SEL currentVideo = NSSelectorFromString(@"currentVideoID");
+    id playingID = [player respondsToSelector:currentVideo]
+        ? ((id (*)(id, SEL))objc_msgSend)(player, currentVideo) : nil;
+    if (playingID == nil) playingID = [NSString stringWithFormat:@"%p", shorts];
+    // The player already has the next Short while the last time updates of the one that ended
+    // still arrive. Those look like the end of the new one and would skip it, so a Short can
+    // only end once it was seen playing its first half.
+    YTKACEShortsRun *run = objc_getAssociatedObject(player, YTKACEShortsRunAssociation);
+    if (![run.videoID isEqual:playingID]) {
+        run = [YTKACEShortsRun new];
+        run.videoID = playingID;
+        run.since = CACurrentMediaTime();
+        objc_setAssociatedObject(player, YTKACEShortsRunAssociation, run, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    }
+    if (!run.started) {
+        if (time < duration * 0.5) run.started = YES;
+        run.lastTime = run.started ? time : 0.0;
+        return;
+    }
+    const double previous = run.lastTime;
+    run.lastTime = time;
     // Wait for the real end: either the last frames, or the jump back to the
     // start when the Short loops.
     const BOOL ended = time >= duration - 0.08 ||
         (previous >= duration - 1.0 && time < 1.0);
-    // Each Short has its own controller but they share one player, so the last time
-    // updates of a Short that just ended can arrive for the next Short's controller and
-    // advance again (skipping 2-3). Remember the video we left, app-wide.
-    SEL currentVideo = NSSelectorFromString(@"currentVideoID");
-    id playingID = [player respondsToSelector:currentVideo]
-        ? ((id (*)(id, SEL))objc_msgSend)(player, currentVideo) : nil;
-    static id leftVideoID;
     if (!ended) {
-        if (time < duration * 0.5 && time >= 1.0) {
-            objc_setAssociatedObject(shorts, YTKACEShortsSkipAssociation, nil,
-                                     OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-        }
-        // The next Short is really playing: coming back to the one we left can advance again.
-        if (time >= 2.0 && leftVideoID != nil && playingID != nil && ![playingID isEqual:leftVideoID]) leftVideoID = nil;
+        // Playing again after a loop: its next end counts again.
+        if (time < duration * 0.5 && time >= 1.0) run.left = NO;
         return;
     }
-    if ([objc_getAssociatedObject(shorts, YTKACEShortsSkipAssociation) boolValue]) {
-        return;
-    }
-    if (playingID != nil && [playingID isEqual:leftVideoID]) return;
+    if (run.left || CACurrentMediaTime() - run.since < 0.7) return;
     // Hold off while comments are open; the next loop end tries again.
     if (YTKACEShortsPanelOpen(shorts)) return;
-    objc_setAssociatedObject(shorts, YTKACEShortsSkipAssociation, @YES,
-                             OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-    if (playingID != nil) leftVideoID = playingID;
+    run.left = YES;
     id delayValue = YTKACEPreferenceObject(@"YTKACE.Preference.Shorts.AutoScrollDelay");
     const double delay = [delayValue respondsToSelector:@selector(doubleValue)]
         ? MAX(0.0, MIN([delayValue doubleValue], 5.0)) : 0.0;
     if (delay <= 0.0) {
-        if (!YTKACEAdvanceShort(shorts, player)) {
-            objc_setAssociatedObject(shorts, YTKACEShortsSkipAssociation, nil,
-                                     OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-            leftVideoID = nil;
-        }
+        if (!YTKACEAdvanceShort(shorts, player)) run.left = NO;
         return;
     }
     __weak id weakShorts = shorts;
@@ -1519,16 +1527,10 @@ static void YTKACEShortsTimeChanged(NSNotification *notification) {
             ? ((id (*)(id, SEL))objc_msgSend)(strongPlayer, videoGetter) : nil;
         if (videoID != nil && ![videoID isEqual:nowID]) return;
         if (YTKACEShortsPanelOpen(strongShorts)) {
-            objc_setAssociatedObject(strongShorts, YTKACEShortsSkipAssociation, nil,
-                                     OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-            leftVideoID = nil;
+            run.left = NO;
             return;
         }
-        if (!YTKACEAdvanceShort(strongShorts, strongPlayer)) {
-            objc_setAssociatedObject(strongShorts, YTKACEShortsSkipAssociation, nil,
-                                     OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-            leftVideoID = nil;
-        }
+        if (!YTKACEAdvanceShort(strongShorts, strongPlayer)) run.left = NO;
     });
 }
 
