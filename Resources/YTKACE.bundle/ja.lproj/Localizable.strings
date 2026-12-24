@@ -1443,3 +1443,5 @@ This requires a YouTube restart to take effect." = "✅ 再生の復帰機能は
 "Remove the colored glow around videos." = "動画の周りの色の光を消します。";
 "Private Lookups" = "プライベート検索";
 "Find segments without sending SponsorBlock the exact video (K-anonymity)." = "どの動画かをSponsorBlockに送らずに区間を探します（K-anonymity）。";
+"Hide Download in Fullscreen" = "全画面でダウンロードを隠す";
+"Hides the download button when you pinch out or use Clear Screen." = "ピンチアウトや画面クリアの時にダウンロードボタンを隠します。";

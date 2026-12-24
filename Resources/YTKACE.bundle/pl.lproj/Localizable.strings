@@ -1426,3 +1426,5 @@ This requires a YouTube restart to take effect." = "✅ Przywracanie odtwarzania
 "Remove the colored glow around videos." = "Usuwa kolorową poświatę wokół filmów.";
 "Private Lookups" = "Prywatne zapytania";
 "Find segments without sending SponsorBlock the exact video (K-anonymity)." = "Znajduje segmenty bez wysyłania do SponsorBlock dokładnego filmu (K-anonymity).";
+"Hide Download in Fullscreen" = "Ukryj pobieranie na pełnym ekranie";
+"Hides the download button when you pinch out or use Clear Screen." = "Ukrywa przycisk pobierania po rozsunięciu palców lub wyczyszczeniu ekranu.";

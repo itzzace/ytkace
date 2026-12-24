@@ -1426,3 +1426,5 @@ This requires a YouTube restart to take effect." = "✅ Los hooks de recuperaci�
 "Remove the colored glow around videos." = "Quita el brillo de color alrededor de los videos.";
 "Private Lookups" = "Búsquedas privadas";
 "Find segments without sending SponsorBlock the exact video (K-anonymity)." = "Encuentra segmentos sin enviar a SponsorBlock el video exacto (K-anonymity).";
+"Hide Download in Fullscreen" = "Ocultar descarga en pantalla completa";
+"Hides the download button when you pinch out or use Clear Screen." = "Oculta el botón de descarga al ampliar con dos dedos o limpiar la pantalla.";

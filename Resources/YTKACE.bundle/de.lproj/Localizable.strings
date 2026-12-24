@@ -1443,3 +1443,5 @@ Wird erst nach einem Neustart von YouTube wirksam.";
 "Remove the colored glow around videos." = "Entfernt das farbige Leuchten um Videos.";
 "Private Lookups" = "Private Abfragen";
 "Find segments without sending SponsorBlock the exact video (K-anonymity)." = "Findet Segmente, ohne SponsorBlock das genaue Video zu senden (K-anonymity).";
+"Hide Download in Fullscreen" = "Download im Vollbild ausblenden";
+"Hides the download button when you pinch out or use Clear Screen." = "Blendet die Download-Taste aus, wenn du aufziehst oder den Bildschirm leerst.";

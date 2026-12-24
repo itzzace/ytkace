@@ -1443,3 +1443,5 @@ This requires a YouTube restart to take effect." = "✅ چاککەرەکانی �
 "Remove the colored glow around videos." = "لابردنی درەوشانەوەی ڕەنگاوڕەنگی دەوری ڤیدیۆکان.";
 "Private Lookups" = "گەڕانی تایبەت";
 "Find segments without sending SponsorBlock the exact video (K-anonymity)." = "دۆزینەوەی بەشەکان بەبێ ناردنی ڤیدیۆی دیاریکراو بۆ SponsorBlock (K-anonymity).";
+"Hide Download in Fullscreen" = "شاردنەوەی داگرتن لە پڕ شاشەدا";
+"Hides the download button when you pinch out or use Clear Screen." = "دوگمەی داگرتن دەشارێتەوە کاتێک بە دوو پەنجە گەورەی دەکەیت یان شاشە پاک دەکەیتەوە.";

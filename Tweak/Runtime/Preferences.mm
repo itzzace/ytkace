@@ -125,6 +125,7 @@ void YTKACERegisterDefaults(void) {
         @"YTKACE.Preference.Overlay.ProductsHidden": @NO,
         @"YTKACE.Preference.Player.HoldSpeedSwipe": @NO,
         @"YTKACE.Preference.Shorts.AutoScrollWaitForComments": @NO,
+        @"YTKACE.Preference.Shorts.DownloadHiddenFullscreen": @NO,
         @"YTKACE.Preference.Overlay.MoreVideosHidden": @NO,
         @"YTKACE.Preference.Fullscreen.LikeHidden": @NO,
         @"YTKACE.Preference.Fullscreen.DislikeHidden": @NO,

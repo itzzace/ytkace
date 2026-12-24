@@ -166,6 +166,7 @@ void YTKACERegisterFadedShortsContainer(UIView *container) {
 
 void YTKACESetShortsNewFullscreen(UIView *container, BOOL fullscreen) {
     YTKACEShortsGlobalFullscreen = fullscreen;
+    YTKACERefreshShortsDownloadButtons();
     SEL pivotSelector = NSSelectorFromString(fullscreen ? @"hidePivotBar" : @"showPivotBar");
     YTKACEShortsPivotBypass = YES;
     for (UIScene *scene in UIApplication.sharedApplication.connectedScenes) {

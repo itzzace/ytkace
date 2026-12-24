@@ -1166,6 +1166,41 @@ static void YTKACEShortsScrubberLayout(UIView *receiver, SEL selector) {
     YTKACESetShortsHidden(receiver, YTKACEFeatureEnabled(@"YTKACE.Preference.Shorts.ProgressHidden"));
 }
 
+// Hide Download in Fullscreen: with the overlay hidden (pinch, or YouTube's Clear Screen) the
+// download button goes too.
+static BOOL YTKACEShortsClearScreen;
+static NSHashTable<UIView *> *YTKACEShortsDownloadButtons;
+static const void *YTKACEShortsDownloadHiddenAssociation = &YTKACEShortsDownloadHiddenAssociation;
+
+static void YTKACEApplyShortsDownloadHidden(UIView *download) {
+    const BOOL cleared = (YTKACEShortsClearScreen || YTKACEShortsNewFullscreenActive()) &&
+        YTKACEFeatureEnabled(@"YTKACE.Preference.Shorts.DownloadHiddenFullscreen");
+    download.hidden = cleared || [objc_getAssociatedObject(download, YTKACEShortsDownloadHiddenAssociation) boolValue];
+}
+
+void YTKACERefreshShortsDownloadButtons(void) {
+    for (UIView *download in YTKACEShortsDownloadButtons.allObjects) YTKACEApplyShortsDownloadHidden(download);
+}
+
+static void YTKACEShortsClearScreenChanged(id controller) {
+    SEL active = NSSelectorFromString(@"isClearModeStateActive");
+    if (![controller respondsToSelector:active]) return;
+    YTKACEShortsClearScreen = ((BOOL (*)(id, SEL))objc_msgSend)(controller, active);
+    YTKACERefreshShortsDownloadButtons();
+}
+
+static IMP OriginalSetClearScreen;
+static void YTKACESetClearScreen(id receiver, SEL selector, BOOL active) {
+    ((void (*)(id, SEL, BOOL))OriginalSetClearScreen)(receiver, selector, active);
+    YTKACEShortsClearScreenChanged(receiver);
+}
+
+static IMP OriginalCommitClearScreen;
+static void YTKACECommitClearScreen(id receiver, SEL selector) {
+    ((void (*)(id, SEL))OriginalCommitClearScreen)(receiver, selector);
+    YTKACEShortsClearScreenChanged(receiver);
+}
+
 static void YTKACEConfigureReelView(UIView *receiver, BOOL showDownload) {
     [YTKACEReelViews addObject:receiver];
     YTKACEPrepareNewShortsContainer(receiver);
@@ -1235,8 +1270,13 @@ static void YTKACEConfigureReelView(UIView *receiver, BOOL showDownload) {
         BOOL anchored = [objc_getAssociatedObject(download,
             YTKACEShortsDownloadAnchoredAssociation) boolValue];
         BOOL legacyHost = [NSStringFromClass(downloadHost.class) containsString:@"ReelWatchPlaybackOverlayView"];
-        download.hidden = !YTKACEDownloadsEnabled() ||
+        const BOOL hidden = !YTKACEDownloadsEnabled() ||
             (railMode && !anchored && (legacyHost || !YTKACEShortsNewFullscreenActive()));
+        objc_setAssociatedObject(download, YTKACEShortsDownloadHiddenAssociation, @(hidden),
+                                 OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        if (YTKACEShortsDownloadButtons == nil) YTKACEShortsDownloadButtons = [NSHashTable weakObjectsHashTable];
+        [YTKACEShortsDownloadButtons addObject:download];
+        YTKACEApplyShortsDownloadHidden(download);
         YTKACEPositionShortsDownload(downloadHost, action, download);
         [downloadHost bringSubviewToFront:download];
         NSMutableArray<UIView *> *stack =
@@ -1535,6 +1575,12 @@ static void YTKACEShortsTimeChanged(NSNotification *notification) {
 }
 
 void YTKACEInstallShortsHooks(void) {
+    NSString *clearScreen = @"googlemac_iPhone_YouTube_Modules_Reel_Features_ClearModeState_"
+        "YTReelClearModeStateController_Impl_ImplLib.ReelClearModeStateControllerImpl";
+    YTKACEInstallInstanceHook(clearScreen, @"setIsClearModeStateActive:",
+                              (IMP)YTKACESetClearScreen, &OriginalSetClearScreen);
+    YTKACEInstallInstanceHook(clearScreen, @"commitPendingClearModeState",
+                              (IMP)YTKACECommitClearScreen, &OriginalCommitClearScreen);
     YTKACEInstallInstanceHook(@"_ASDisplayView", @"setHidden:",
                               (IMP)YTKACEDisplayViewSetHidden, &YTKACEOrigDisplayViewSetHidden);
     YTKACEInstallInstanceHook(@"_ASDisplayView", @"layoutSubviews",

@@ -1454,3 +1454,5 @@ This requires a YouTube restart to take effect.";
 "Remove the colored glow around videos." = "Remove the colored glow around videos.";
 "Private Lookups" = "Private Lookups";
 "Find segments without sending SponsorBlock the exact video (K-anonymity)." = "Find segments without sending SponsorBlock the exact video (K-anonymity).";
+"Hide Download in Fullscreen" = "Hide Download in Fullscreen";
+"Hides the download button when you pinch out or use Clear Screen." = "Hides the download button when you pinch out or use Clear Screen.";

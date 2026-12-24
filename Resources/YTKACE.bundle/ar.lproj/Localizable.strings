@@ -1443,3 +1443,5 @@ This requires a YouTube restart to take effect." = "✅ سيتم تثبيت آل
 "Remove the colored glow around videos." = "إزالة التوهج الملوّن حول الفيديوهات.";
 "Private Lookups" = "بحث خاص";
 "Find segments without sending SponsorBlock the exact video (K-anonymity)." = "العثور على المقاطع دون إرسال الفيديو المحدد إلى SponsorBlock (K-anonymity).";
+"Hide Download in Fullscreen" = "إخفاء زر التنزيل في ملء الشاشة";
+"Hides the download button when you pinch out or use Clear Screen." = "يخفي زر التنزيل عند التكبير بإصبعين أو استخدام إخلاء الشاشة.";

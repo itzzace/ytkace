@@ -87,6 +87,7 @@ void YTKACESetShortsOverlayFullscreen(UIView *overlay, BOOL fullscreen);
 void YTKACESetShortsElementsFullscreen(UIView *container, BOOL fullscreen);
 UIView *YTKACEShortsContainerForView(UIView *view, UIView *fallbackRoot);
 BOOL YTKACEShortsNewFullscreenActive(void);
+void YTKACERefreshShortsDownloadButtons(void);
 void YTKACERegisterFadedShortsContainer(UIView *container);
 void YTKACEFadeShortsElement(UIView *element);
 BOOL YTKACEShortsPivotShowBlocked(void);

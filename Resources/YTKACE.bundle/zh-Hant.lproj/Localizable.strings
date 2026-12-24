@@ -1443,3 +1443,5 @@ This requires a YouTube restart to take effect." = "✅ 播放復原功能將於
 "Remove the colored glow around videos." = "移除影片周圍的彩色光暈。";
 "Private Lookups" = "私密查詢";
 "Find segments without sending SponsorBlock the exact video (K-anonymity)." = "尋找片段時不向 SponsorBlock 傳送具體影片（K-anonymity）。";
+"Hide Download in Fullscreen" = "全螢幕時隱藏下載按鈕";
+"Hides the download button when you pinch out or use Clear Screen." = "雙指放大或清除畫面時隱藏下載按鈕。";

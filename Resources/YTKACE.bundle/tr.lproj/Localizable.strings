@@ -1443,3 +1443,5 @@ Geçerli olması için YouTube'un yeniden başlatılması gerekir.";
 "Remove the colored glow around videos." = "Videoların çevresindeki renkli parıltıyı kaldırır.";
 "Private Lookups" = "Gizli Sorgular";
 "Find segments without sending SponsorBlock the exact video (K-anonymity)." = "SponsorBlock’a tam videoyu göndermeden bölümleri bulur (K-anonymity).";
+"Hide Download in Fullscreen" = "Tam Ekranda İndirmeyi Gizle";
+"Hides the download button when you pinch out or use Clear Screen." = "Parmaklarını açtığında veya ekranı temizlediğinde indirme düğmesini gizler.";

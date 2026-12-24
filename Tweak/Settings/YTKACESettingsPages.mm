@@ -2437,7 +2437,10 @@ static NSDictionary *YTKACEShortsOptionsDefinition(void) {
             YTKACEToggle(@"Remove Ask", @"YTKACE.Preference.Shorts.AskHidden", @"", @""),
             YTKACEPickerDetail(@"Download Button Position", @"Needs Download Button turned on in Downloads.",
                          @"YTKACE.Preference.Shorts.DownloadPosition",
-                         @[@"Top Corner", @"Action Buttons"], @[@0, @1], 0)
+                         @[@"Top Corner", @"Action Buttons"], @[@0, @1], 0),
+            YTKACEToggleDetail(@"Hide Download in Fullscreen",
+                               @"Hides the download button when you pinch out or use Clear Screen.",
+                               @"YTKACE.Preference.Shorts.DownloadHiddenFullscreen")
         ],
         @[
             YTKACEToggleDetail(@"Remove Channel", @"The channel picture and name.",
