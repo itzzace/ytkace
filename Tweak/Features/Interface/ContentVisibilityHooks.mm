@@ -2151,7 +2151,10 @@ static NSData *YTKACEDescendantBytes(id section) {
 }
 
 
-static BOOL YTKACEBytesContain(NSData *haystack, NSArray<NSString *> *needles) {
+static BOOL YTKACEBytesContainFirst(NSData *haystack,
+                                   NSArray<NSString *> *needles,
+                                   NSString **outMatched) {
+    if (outMatched != NULL) *outMatched = nil;
     if (haystack.length == 0) return NO;
     for (NSString *needle in needles) {
         if ([needle containsString:@"renderer"] &&
@@ -2164,10 +2167,15 @@ static BOOL YTKACEBytesContain(NSData *haystack, NSArray<NSString *> *needles) {
                            options:0
                              range:NSMakeRange(0, haystack.length)].location
                 != NSNotFound) {
+            if (outMatched != NULL) *outMatched = needle;
             return YES;
         }
     }
     return NO;
+}
+
+static BOOL YTKACEBytesContain(NSData *haystack, NSArray<NSString *> *needles) {
+    return YTKACEBytesContainFirst(haystack, needles, NULL);
 }
 
 static NSArray<NSString *> *YTKACEProductsMarkers(void) {
@@ -2183,34 +2191,50 @@ static NSArray<NSString *> *YTKACEProductsMarkers(void) {
     return v;
 }
 
-static NSArray<NSString *> *YTKACEShortsBytesMarkers(void) {
+// oar*.jpg is also used in posts, so it does not identify Shorts on its own.
+static NSArray<NSString *> *YTKACEShortsThumbBytesMarkers(void) {
     static NSArray<NSString *> *v;
     static dispatch_once_t t;
     dispatch_once(&t, ^{ v = @[
-        @"/frame0.jpg",
         @"/oar1.jpg",
         @"/oar2.jpg",
         @"/oar3.jpg",
-        @"/oardefault.jpg",
-        @"inline_shorts",
-        @"reel_carousel",
-        @"reel_item",
-        @"reel_shelf",
-        @"reelitem",
-        @"reelwatchendpoint",
-        @"shorts-shelf-item",
-        @"shorts_grid",
-        @"shorts_lockup",
-        @"shorts_lockup_cell",
-        @"shorts_pivot_item",
-        @"shorts_shelf",
-        @"shorts_shelf_carousel",
-        @"shorts_video_cell",
-        @"shortslockup",
-        @"shortslockupviewmodel",
-        @"shortsshelfeml"
+        @"/oardefault.jpg"
     ]; });
     return v;
+}
+
+static NSArray<NSString *> *YTKACEShortsBytesMarkers(void) {
+    static NSArray<NSString *> *v;
+    static dispatch_once_t t;
+    dispatch_once(&t, ^{
+        v = [@[
+            @"/frame0.jpg",
+            @"inline_shorts",
+            @"reel_carousel",
+            @"reel_item",
+            @"reel_shelf",
+            @"reelitem",
+            @"reelwatchendpoint",
+            @"shorts-shelf-item",
+            @"shorts_grid",
+            @"shorts_lockup",
+            @"shorts_lockup_cell",
+            @"shorts_pivot_item",
+            @"shorts_shelf",
+            @"shorts_shelf_carousel",
+            @"shorts_video_cell",
+            @"shortslockup",
+            @"shortslockupviewmodel",
+            @"shortsshelfeml"
+        ] arrayByAddingObjectsFromArray:YTKACEShortsThumbBytesMarkers()];
+    });
+    return v;
+}
+
+static BOOL YTKACEIsGenericShortsThumbMarker(NSString *marker) {
+    return marker.length != 0 &&
+        [YTKACEShortsThumbBytesMarkers() containsObject:marker];
 }
 static NSArray<NSString *> *YTKACECommunityBytesMarkers(void) {
     static NSArray<NSString *> *v;
@@ -2356,9 +2380,15 @@ static YTKACEFeedKind YTKACEFeedKindForSection(id section,
         NSData *bytes = YTKACESectionBytes(section);
         if (bytes.length == 0) bytes = YTKACEDescendantBytes(section);
         if (bytes.length != 0) {
+            NSString *shortsMarker = nil;
             if ((missing & YTKACEFeedKindShorts) &&
-                YTKACEBytesContain(bytes, YTKACEShortsBytesMarkers())) {
-                structural |= YTKACEFeedKindShorts;
+                YTKACEBytesContainFirst(bytes, YTKACEShortsBytesMarkers(), &shortsMarker)) {
+                BOOL genericThumb = YTKACEIsGenericShortsThumbMarker(shortsMarker);
+                BOOL isCommunity = genericThumb &&
+                    YTKACEBytesContain(bytes, YTKACECommunityBytesMarkers());
+                if (!isCommunity) {
+                    structural |= YTKACEFeedKindShorts;
+                }
             }
             if ((missing & YTKACEFeedKindProducts) &&
                 YTKACEBytesContain(bytes, YTKACEProductsMarkers())) {
