@@ -1399,3 +1399,5 @@
 "Removes the >> that auto captions put where the speaker changes." = "Remove o >> que as legendas automáticas colocam quando muda quem fala.";
 "Disable Ambient Mode" = "Desativar modo ambiente";
 "Remove the colored glow around videos." = "Remove o brilho colorido ao redor dos vídeos.";
+"Private Lookups" = "Buscas privadas";
+"Find segments without sending SponsorBlock the exact video (K-anonymity)." = "Encontra trechos sem enviar ao SponsorBlock o vídeo exato (K-anonymity).";

@@ -1441,3 +1441,5 @@ This requires a YouTube restart to take effect." = "✅ سيتم تثبيت آل
 "Removes the >> that auto captions put where the speaker changes." = "يزيل علامة >> التي تضعها الترجمة التلقائية عند تغيّر المتحدث.";
 "Disable Ambient Mode" = "تعطيل الإضاءة المحيطة";
 "Remove the colored glow around videos." = "إزالة التوهج الملوّن حول الفيديوهات.";
+"Private Lookups" = "بحث خاص";
+"Find segments without sending SponsorBlock the exact video (K-anonymity)." = "العثور على المقاطع دون إرسال الفيديو المحدد إلى SponsorBlock (K-anonymity).";

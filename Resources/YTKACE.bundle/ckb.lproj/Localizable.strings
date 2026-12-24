@@ -1441,3 +1441,5 @@ This requires a YouTube restart to take effect." = "✅ چاککەرەکانی �
 "Removes the >> that auto captions put where the speaker changes." = "ئەو >> لادەبات کە ژێرنووسی خۆکار لە کاتی گۆڕانی قسەکەردا دایدەنێت.";
 "Disable Ambient Mode" = "ناچالاککردنی دۆخی ڕووناکی دەوروبەر";
 "Remove the colored glow around videos." = "لابردنی درەوشانەوەی ڕەنگاوڕەنگی دەوری ڤیدیۆکان.";
+"Private Lookups" = "گەڕانی تایبەت";
+"Find segments without sending SponsorBlock the exact video (K-anonymity)." = "دۆزینەوەی بەشەکان بەبێ ناردنی ڤیدیۆی دیاریکراو بۆ SponsorBlock (K-anonymity).";

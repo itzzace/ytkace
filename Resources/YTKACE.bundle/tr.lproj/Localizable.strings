@@ -1441,3 +1441,5 @@ Geçerli olması için YouTube'un yeniden başlatılması gerekir.";
 "Removes the >> that auto captions put where the speaker changes." = "Otomatik altyazıların konuşmacı değişince koyduğu >> işaretini kaldırır.";
 "Disable Ambient Mode" = "Ambiyans Modunu Kapat";
 "Remove the colored glow around videos." = "Videoların çevresindeki renkli parıltıyı kaldırır.";
+"Private Lookups" = "Gizli Sorgular";
+"Find segments without sending SponsorBlock the exact video (K-anonymity)." = "SponsorBlock’a tam videoyu göndermeden bölümleri bulur (K-anonymity).";

@@ -1424,3 +1424,5 @@ This requires a YouTube restart to take effect." = "✅ Przywracanie odtwarzania
 "Removes the >> that auto captions put where the speaker changes." = "Usuwa znak >>, który automatyczne napisy dodają przy zmianie mówcy.";
 "Disable Ambient Mode" = "Wyłącz tryb nastrojowy";
 "Remove the colored glow around videos." = "Usuwa kolorową poświatę wokół filmów.";
+"Private Lookups" = "Prywatne zapytania";
+"Find segments without sending SponsorBlock the exact video (K-anonymity)." = "Znajduje segmenty bez wysyłania do SponsorBlock dokładnego filmu (K-anonymity).";

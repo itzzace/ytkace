@@ -211,6 +211,7 @@ void YTKACERegisterDefaults(void) {
         @"YTKACE.Preference.SponsorBlock.Mode": @0,
         @"YTKACE.Preference.SponsorBlock.SkipAlertSeconds": @4.0,
         @"YTKACE.Preference.SponsorBlock.UnskipAlertSeconds": @4.0,
+        @"YTKACE.Preference.SponsorBlock.PrivateLookups": @NO,
         @"YTKACE.Preference.Downloads.ClearOnStartup": @NO,
         @"YTKACE.Preference.Tabs.Hidden.Create": @YES,
         @"YTKACE.Preference.Tabs.Hidden.Music": @YES,

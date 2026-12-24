@@ -1441,3 +1441,5 @@ Cần khởi động lại YouTube để có hiệu lực.";
 "Removes the >> that auto captions put where the speaker changes." = "Bỏ dấu >> mà phụ đề tự động thêm khi đổi người nói.";
 "Disable Ambient Mode" = "Tắt chế độ môi trường";
 "Remove the colored glow around videos." = "Bỏ ánh sáng màu quanh video.";
+"Private Lookups" = "Tra cứu riêng tư";
+"Find segments without sending SponsorBlock the exact video (K-anonymity)." = "Tìm phân đoạn mà không gửi video chính xác cho SponsorBlock (K-anonymity).";

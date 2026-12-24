@@ -1441,3 +1441,5 @@ This requires a YouTube restart to take effect." = "✅ 再生の復帰機能は
 "Removes the >> that auto captions put where the speaker changes." = "自動字幕が話者の交代時に付ける >> を消します。";
 "Disable Ambient Mode" = "アンビエントモードを無効化";
 "Remove the colored glow around videos." = "動画の周りの色の光を消します。";
+"Private Lookups" = "プライベート検索";
+"Find segments without sending SponsorBlock the exact video (K-anonymity)." = "どの動画かをSponsorBlockに送らずに区間を探します（K-anonymity）。";

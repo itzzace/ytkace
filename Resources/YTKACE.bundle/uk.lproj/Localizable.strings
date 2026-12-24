@@ -1392,3 +1392,5 @@
 "Settings Only" = "Лише налаштування";
 "Disable Ambient Mode" = "Вимкнути режим підсвічування";
 "Remove the colored glow around videos." = "Прибирає кольорове сяйво навколо відео.";
+"Private Lookups" = "Приватні запити";
+"Find segments without sending SponsorBlock the exact video (K-anonymity)." = "Знаходить сегменти, не надсилаючи SponsorBlock точне відео (K-anonymity).";

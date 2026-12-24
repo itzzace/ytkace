@@ -1441,3 +1441,5 @@ This requires a YouTube restart to take effect." = "✅ 재생 복구 기능이 
 "Removes the >> that auto captions put where the speaker changes." = "자동 자막이 화자가 바뀔 때 넣는 >> 표시를 제거합니다.";
 "Disable Ambient Mode" = "앰비언트 모드 끄기";
 "Remove the colored glow around videos." = "동영상 주변의 색상 빛을 제거합니다.";
+"Private Lookups" = "비공개 조회";
+"Find segments without sending SponsorBlock the exact video (K-anonymity)." = "정확한 동영상을 SponsorBlock에 보내지 않고 구간을 찾습니다 (K-anonymity).";

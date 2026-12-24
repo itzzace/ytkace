@@ -1441,3 +1441,5 @@ This requires a YouTube restart to take effect." = "✅ 播放復原功能將於
 "Removes the >> that auto captions put where the speaker changes." = "移除自動字幕在說話者切換時加入的 >>。";
 "Disable Ambient Mode" = "關閉氛圍模式";
 "Remove the colored glow around videos." = "移除影片周圍的彩色光暈。";
+"Private Lookups" = "私密查詢";
+"Find segments without sending SponsorBlock the exact video (K-anonymity)." = "尋找片段時不向 SponsorBlock 傳送具體影片（K-anonymity）。";

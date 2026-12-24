@@ -1892,6 +1892,9 @@ static NSDictionary *YTKACESponsorBlockDefinition(void) {
         YTKACEToggleDetail(@"Full Video Label",
                            @"Tell you when the whole video is one category, like an ad.",
                            @"YTKACE.Preference.SponsorBlock.FullVideoLabel"),
+        YTKACEToggleDetail(@"Private Lookups",
+                           @"Find segments without sending SponsorBlock the exact video (K-anonymity).",
+                           @"YTKACE.Preference.SponsorBlock.PrivateLookups"),
         YTKACEActionDetail(@"User ID", @"See, copy or replace the private ID used to vote and submit.",
                            ^(UIViewController *controller) {
             YTKACEEditSponsorUserID(controller);
