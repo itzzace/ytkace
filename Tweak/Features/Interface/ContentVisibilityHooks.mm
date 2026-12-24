@@ -3537,6 +3537,39 @@ static BOOL YTKACEViewHasSubsChannels(UIView *view, NSUInteger depth) {
     return NO;
 }
 
+// Beside the panel the feed has one column, so YouTube turns its grid off when the phone is
+// rotated or unfolded. With the panel gone more fit, and without the grid they'd all stack on
+// the left.
+static IMP OriginalSetGridLayout;
+static IMP OriginalSetGridColumns;
+
+static BOOL YTKACEGridWithoutPanel(UICollectionViewLayout *layout) {
+    if (!YTKACEHideSubsChannels()) return NO;
+    Class pairClass = NSClassFromString(@"YTParentChildView");
+    SEL primarySel = NSSelectorFromString(@"primaryView");
+    UIView *view = layout.collectionView;
+    while (view != nil && ![view isKindOfClass:pairClass]) view = view.superview;
+    if (view == nil || ![view respondsToSelector:primarySel]) return NO;
+    UIView *panel = ((id (*)(id, SEL))objc_msgSend)(view, primarySel);
+    return panel != nil && objc_getAssociatedObject(panel, &YTKACESubsChannelPanelKey) != nil;
+}
+
+static void YTKACESetGridLayout(UICollectionViewLayout *receiver, SEL selector, BOOL enabled) {
+    SEL columns = NSSelectorFromString(@"numberOfColumns");
+    if (!enabled && [receiver respondsToSelector:columns] &&
+        ((NSUInteger (*)(id, SEL))objc_msgSend)(receiver, columns) > 1 && YTKACEGridWithoutPanel(receiver)) {
+        enabled = YES;
+    }
+    ((void (*)(id, SEL, BOOL))OriginalSetGridLayout)(receiver, selector, enabled);
+}
+
+static void YTKACESetGridColumns(UICollectionViewLayout *receiver, SEL selector, NSUInteger columns) {
+    ((void (*)(id, SEL, NSUInteger))OriginalSetGridColumns)(receiver, selector, columns);
+    if (columns > 1 && OriginalSetGridLayout != NULL && YTKACEGridWithoutPanel(receiver)) {
+        ((void (*)(id, SEL, BOOL))OriginalSetGridLayout)(receiver, NSSelectorFromString(@"setEnableGridLayout:"), YES);
+    }
+}
+
 // The panel beside the feed. YouTube lays the two out by frame and hides the
 // panel itself on a narrow screen, so the panel is faded out rather than
 // hidden, and the feed is given the panel's room.
@@ -4103,6 +4136,10 @@ void YTKACEInstallContentVisibilityHooks(void) {
                               (IMP)YTKACESubsHeaderLayout, &OriginalSubsHeaderLayout);
     YTKACEInstallInstanceHook(@"YTMySubsFilterHeaderView", @"hideView:",
                               (IMP)YTKACESubsHideView, &OriginalSubsHideView);
+    YTKACEInstallInstanceHook(@"YTGridCollectionViewFlowLayout", @"setEnableGridLayout:",
+                              (IMP)YTKACESetGridLayout, &OriginalSetGridLayout);
+    YTKACEInstallInstanceHook(@"YTGridCollectionViewFlowLayout", @"setNumberOfColumns:",
+                              (IMP)YTKACESetGridColumns, &OriginalSetGridColumns);
     YTKACEInstallInstanceHook(@"YTParentChildView", @"layoutSubviews",
                               (IMP)YTKACEParentChildLayout, &OriginalParentChildLayout);
     YTKACEInstallInstanceHook(@"YTMySubsFilterHeaderView",
