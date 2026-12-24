@@ -1441,3 +1441,5 @@ Wird erst nach einem Neustart von YouTube wirksam.";
 "Removes the >> that auto captions put where the speaker changes." = "Entfernt das >>, das automatische Untertitel bei einem Sprecherwechsel setzen.";
 "Disable Ambient Mode" = "Ambientemodus deaktivieren";
 "Remove the colored glow around videos." = "Entfernt das farbige Leuchten um Videos.";
+"Private Lookups" = "Private Abfragen";
+"Find segments without sending SponsorBlock the exact video (K-anonymity)." = "Findet Segmente, ohne SponsorBlock das genaue Video zu senden (K-anonymity).";

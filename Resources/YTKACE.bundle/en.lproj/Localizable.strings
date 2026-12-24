@@ -1452,3 +1452,5 @@ This requires a YouTube restart to take effect.";
 "Settings Only" = "Settings Only";
 "Disable Ambient Mode" = "Disable Ambient Mode";
 "Remove the colored glow around videos." = "Remove the colored glow around videos.";
+"Private Lookups" = "Private Lookups";
+"Find segments without sending SponsorBlock the exact video (K-anonymity)." = "Find segments without sending SponsorBlock the exact video (K-anonymity).";

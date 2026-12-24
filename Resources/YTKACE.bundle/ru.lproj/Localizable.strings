@@ -1441,3 +1441,5 @@ This requires a YouTube restart to take effect." = "✅ Восстановлен
 "Removes the >> that auto captions put where the speaker changes." = "Убирает >>, который автосубтитры ставят при смене говорящего.";
 "Disable Ambient Mode" = "Отключить фоновую подсветку";
 "Remove the colored glow around videos." = "Убирает цветное свечение вокруг видео.";
+"Private Lookups" = "Приватные запросы";
+"Find segments without sending SponsorBlock the exact video (K-anonymity)." = "Находит сегменты, не отправляя SponsorBlock точное видео (K-anonymity).";

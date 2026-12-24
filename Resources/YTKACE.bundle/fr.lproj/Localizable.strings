@@ -1441,3 +1441,5 @@ YouTube doit être redémarré pour que cela prenne effet.";
 "Removes the >> that auto captions put where the speaker changes." = "Retire le >> que les sous-titres automatiques ajoutent quand l’intervenant change.";
 "Disable Ambient Mode" = "Désactiver le mode ambiant";
 "Remove the colored glow around videos." = "Retire la lueur colorée autour des vidéos.";
+"Private Lookups" = "Recherches privées";
+"Find segments without sending SponsorBlock the exact video (K-anonymity)." = "Trouve les segments sans envoyer la vidéo exacte à SponsorBlock (K-anonymity).";

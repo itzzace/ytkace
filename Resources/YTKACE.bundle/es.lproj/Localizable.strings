@@ -1424,3 +1424,5 @@ This requires a YouTube restart to take effect." = "✅ Los hooks de recuperaci�
 "Removes the >> that auto captions put where the speaker changes." = "Quita el >> que los subtítulos automáticos ponen cuando cambia quien habla.";
 "Disable Ambient Mode" = "Desactivar modo ambiente";
 "Remove the colored glow around videos." = "Quita el brillo de color alrededor de los videos.";
+"Private Lookups" = "Búsquedas privadas";
+"Find segments without sending SponsorBlock the exact video (K-anonymity)." = "Encuentra segmentos sin enviar a SponsorBlock el video exacto (K-anonymity).";

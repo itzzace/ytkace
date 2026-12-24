@@ -1441,3 +1441,5 @@ Richiede il riavvio di YouTube.";
 "Removes the >> that auto captions put where the speaker changes." = "Rimuove il >> che i sottotitoli automatici mettono quando cambia chi parla.";
 "Disable Ambient Mode" = "Disattiva modalità Ambient";
 "Remove the colored glow around videos." = "Rimuove il bagliore colorato attorno ai video.";
+"Private Lookups" = "Ricerche private";
+"Find segments without sending SponsorBlock the exact video (K-anonymity)." = "Trova i segmenti senza inviare a SponsorBlock il video esatto (K-anonymity).";
