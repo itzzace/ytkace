@@ -13,6 +13,7 @@
 // posture, flat and closed keep YouTube's layout.
 #import <AVFoundation/AVFoundation.h>
 #import <UIKit/UIKit.h>
+#import "CCSpeedSliderView.h"
 #import <objc/message.h>
 #import <objc/runtime.h>
 #import "DuoKit.h"
@@ -543,7 +544,7 @@ static void YTKACEShowPlayerControls(UIViewController *self, SEL _cmd, BOOL anim
 }
 
 static void YTKACEResetAutoHide(UIViewController *self, SEL _cmd) {
-    if (YTKACEDeskControllerSplit(self)) {
+    if (YTKACEDeskControllerSplit(self) || YTKACECCSliderInteracting()) {
         YTKACEStopAutoHide(self);
         return;
     }
@@ -551,7 +552,7 @@ static void YTKACEResetAutoHide(UIViewController *self, SEL _cmd) {
 }
 
 static void YTKACEResetAutoHideAfterDelay(UIViewController *self, SEL _cmd, double delay) {
-    if (YTKACEDeskControllerSplit(self)) {
+    if (YTKACEDeskControllerSplit(self) || YTKACECCSliderInteracting()) {
         YTKACEStopAutoHide(self);
         return;
     }
@@ -559,6 +560,9 @@ static void YTKACEResetAutoHideAfterDelay(UIViewController *self, SEL _cmd, doub
 }
 
 static void YTKACEBackgroundTap(UIViewController *self, SEL _cmd) {
+    if (YTKACECCSliderActive() && YTKACECCSliderRecentlyTouched(0.25)) {
+        return;
+    }
     if (YTKACEDeskControllerSplit(self)) {
         SEL show = NSSelectorFromString(@"showPlayerControlsAnimated:");
         ((void (*)(id, SEL, BOOL))objc_msgSend)(self, show, YES);
@@ -633,7 +637,10 @@ void YTKACEDuoDeskControlsLayout(UIView *self) {
 }
 
 void YTKACEInstallDuoDeskPlayerHooks(void) {
-    if (!DUOIsDuo()) return;
+    if (!DUOIsDuo()) {
+        YTKACECCSliderInstallAutoHideHooks();
+        return;
+    }
     YTKACEInstallDuoDeskPanelHooks();
     NSString *overlayController = @"YTMainAppVideoPlayerOverlayViewController";
     if ([NSClassFromString(overlayController)

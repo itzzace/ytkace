@@ -1,4 +1,5 @@
 #import "../../YTKACE.h"
+#import "CCSpeedSliderView.h"
 #import "../../Runtime/Hooking.h"
 #import "../../Runtime/Preferences.h"
 #import "../../UI/Assets.h"
@@ -433,6 +434,7 @@ static void YTKACESetSpeedTitle(UIButton *button, NSString *title) {
                                                forKey:YTKACELastRateKey];
     }
     YTKACESetSpeedTitle(self.valueButton, YTKACESpeedText(rate));
+    YTKACECCSliderSyncRate(rate);
 }
 
 - (id)eventsDelegate {
@@ -516,6 +518,7 @@ static void YTKACESetSpeedTitle(UIButton *button, NSString *title) {
     }
     self.observedRate = rate;
     YTKACESetSpeedTitle(self.valueButton, YTKACESpeedText(rate));
+    YTKACECCSliderSyncRate(rate);
 }
 
 - (void)decrease {
@@ -563,6 +566,14 @@ static void YTKACESetSpeedTitle(UIButton *button, NSString *title) {
 
 double YTKACECurrentPlaybackRate(void) {
     return [YTKACESpeedCoordinator sharedCoordinator].currentRate;
+}
+
+void YTKACEApplySpeedRateFromSlider(double rate, UIView *overlay) {
+    YTKACESpeedCoordinator *coordinator = [YTKACESpeedCoordinator sharedCoordinator];
+    if (overlay != nil) {
+        coordinator.overlay = overlay;
+    }
+    [coordinator setRate:rate];
 }
 
 static IMP YTKACEMaximumOriginal(id receiver, SEL selector) {
@@ -803,6 +814,23 @@ static void YTKACESpeedmasterActivated(id receiver, SEL selector, BOOL active) {
 
 static void YTKACESpeedmasterLongPress(id receiver, SEL selector,
                                        UILongPressGestureRecognizer *recognizer) {
+    static NSHashTable<UIGestureRecognizer *> *suppressed;
+    if (suppressed == nil) suppressed = [NSHashTable weakObjectsHashTable];
+    if (YTKACECCSliderActive() && recognizer != nil) {
+        if (recognizer.state == UIGestureRecognizerStateBegan && recognizer.view.window != nil &&
+            YTKACECCSliderContainsWindowPoint([recognizer locationInView:recognizer.view.window])) {
+            [suppressed addObject:recognizer];
+            return;
+        }
+        if ([suppressed containsObject:recognizer]) {
+            if (recognizer.state == UIGestureRecognizerStateEnded ||
+                recognizer.state == UIGestureRecognizerStateCancelled ||
+                recognizer.state == UIGestureRecognizerStateFailed) {
+                [suppressed removeObject:recognizer];
+            }
+            return;
+        }
+    }
     if (recognizer.state == UIGestureRecognizerStateBegan) YTKACEHoldPillActive = YES;
     if (OriginalSpeedmasterLongPress != NULL) {
         ((void (*)(id, SEL, id))OriginalSpeedmasterLongPress)(receiver, selector,
@@ -1230,8 +1258,9 @@ void YTKACEInstallSpeedHooks(void) {
         [value sizeToFit];
 
         BOOL hidden = !YTKACEFeatureEnabled(YTKACESpeedKey);
-        minus.hidden = hidden || YTKACESpeedMenuStyle();
-        value.hidden = hidden;
-        plus.hidden = hidden || YTKACESpeedMenuStyle();
+        BOOL sliderStyle = YTKACECCSliderStyle();
+        minus.hidden = hidden || YTKACESpeedMenuStyle() || sliderStyle;
+        value.hidden = hidden || sliderStyle;
+        plus.hidden = hidden || YTKACESpeedMenuStyle() || sliderStyle;
     });
 }

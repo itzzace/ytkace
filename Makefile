@@ -56,6 +56,7 @@ YTKACE_FILES = \
 	Tweak/Features/Playback/PlaybackHeartbeat.mm \
 	Tweak/Features/Playback/ChallengeSolver.mm \
 	Tweak/Features/Playback/SpeedControls.mm \
+	Tweak/Features/Playback/CCSpeedSliderView.mm \
 	Tweak/Features/Playback/LoopControls.mm \
 	Tweak/Features/Playback/QualityButton.mm \
 	Tweak/Features/Playback/FullscreenControls.mm \

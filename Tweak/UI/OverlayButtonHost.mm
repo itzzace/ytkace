@@ -1,5 +1,6 @@
 #import "OverlayButtonHost.h"
 #import "OverlayButtonLayout.h"
+#import "../Features/Playback/CCSpeedSliderView.h"
 #import "../Features/Downloads/DownloadLog.h"
 #import "../YTKACE.h"
 #import "../Runtime/Hooking.h"
@@ -291,12 +292,14 @@ static void YTKACESetHostedControlsHidden(UIView *view, BOOL hidden) {
 }
 
 static void YTKACEUpdateHostedVisibility(UIView *receiver, BOOL visible) {
+    if (YTKACECCSliderInteracting() && !visible) return;
     YTKACENativeControlsVisible = visible;
     YTKACESetHostedControlsHidden(receiver, !visible);
+    YTKACECCSliderSetVisibleInOverlay(receiver, visible);
 }
 
 static void YTKACEControlsSetOverlayVisible(UIView *receiver, SEL selector, BOOL visible) {
-    visible = visible || YTKACEKeepControlsVisible();
+    visible = visible || YTKACEKeepControlsVisible() || YTKACECCSliderInteracting();
     if (OriginalControlsSetOverlayVisible != NULL) {
         ((void (*)(id, SEL, BOOL))OriginalControlsSetOverlayVisible)(receiver, selector, visible);
     }
@@ -304,7 +307,7 @@ static void YTKACEControlsSetOverlayVisible(UIView *receiver, SEL selector, BOOL
 }
 
 static void YTKACEControlsSetControlsVisible(UIView *receiver, SEL selector, BOOL visible) {
-    visible = visible || YTKACEKeepControlsVisible();
+    visible = visible || YTKACEKeepControlsVisible() || YTKACECCSliderInteracting();
     if (OriginalControlsSetControlsVisible != NULL) {
         ((void (*)(id, SEL, BOOL))OriginalControlsSetControlsVisible)(receiver, selector, visible);
     }
@@ -312,7 +315,7 @@ static void YTKACEControlsSetControlsVisible(UIView *receiver, SEL selector, BOO
 }
 
 static void YTKACEVideoSetOverlayVisible(UIView *receiver, SEL selector, BOOL visible) {
-    visible = visible || YTKACEKeepControlsVisible();
+    visible = visible || YTKACEKeepControlsVisible() || YTKACECCSliderInteracting();
     if (OriginalVideoSetOverlayVisible != NULL) {
         ((void (*)(id, SEL, BOOL))OriginalVideoSetOverlayVisible)(receiver, selector, visible);
     }
@@ -320,7 +323,7 @@ static void YTKACEVideoSetOverlayVisible(UIView *receiver, SEL selector, BOOL vi
 }
 
 static void YTKACEVideoSetControlsVisible(UIView *receiver, SEL selector, BOOL visible) {
-    visible = visible || YTKACEKeepControlsVisible();
+    visible = visible || YTKACEKeepControlsVisible() || YTKACECCSliderInteracting();
     if (OriginalVideoSetControlsVisible != NULL) {
         ((void (*)(id, SEL, BOOL))OriginalVideoSetControlsVisible)(receiver, selector, visible);
     }
@@ -328,7 +331,7 @@ static void YTKACEVideoSetControlsVisible(UIView *receiver, SEL selector, BOOL v
 }
 
 static void YTKACEControlsSetHidden(UIView *receiver, SEL selector, BOOL hidden) {
-    hidden = hidden && !YTKACEKeepControlsVisible();
+    hidden = hidden && !YTKACEKeepControlsVisible() && !YTKACECCSliderInteracting();
     if (OriginalControlsSetHidden != NULL) {
         ((void (*)(id, SEL, BOOL))OriginalControlsSetHidden)(receiver, selector, hidden);
     }
@@ -1509,6 +1512,7 @@ static void YTKACEControlsOverlayLayout(UIView *receiver, SEL selector) {
     bottom.hidden = !YTKACEStackHasVisibleButton(bottom) || !YTKACELayoutBottomStack(receiver, stacks);
     YTKACEColumnStackView *leftColumn = (YTKACEColumnStackView *)stacks[YTKACEOverlayZoneLeft];
     leftColumn.hidden = !YTKACEStackHasVisibleButton((UIStackView *)leftColumn) || !YTKACELayoutLeftStack(receiver, leftColumn);
+    YTKACECCSliderLayoutInOverlay(receiver, leftColumn);
     UIStackView *fullscreen = stacks[YTKACEOverlayZoneFullscreen];
     // Always laid out: it also clears the room in YouTube's pill when empty.
     fullscreen.hidden = !YTKACELayoutFullscreenStack(receiver, fullscreen);

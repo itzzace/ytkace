@@ -1996,7 +1996,7 @@ static NSDictionary *YTKACEPlayerDefinition(void) {
             YTKACEPickerDetail(@"Speed Button Style",
                 @"Speed Menu shows the current speed and opens YouTube's speed menu with speeds up to 5x.",
                 @"YTKACE.Preference.Player.SpeedButtonStyle",
-                @[@"− / +", @"Speed Menu"], @[@0, @1], 0)
+                @[@"− / +", @"Speed Menu", @"CC Slider"], @[@0, @1, @2], 0)
         ],
         @[
             YTKACEPicker(@"Default Playback Speed",
