@@ -3,6 +3,7 @@
 #import "../../Runtime/Preferences.h"
 #import "../../UI/Notice.h"
 #import "../Downloads/DownloadLog.h"
+#import "../Playback/CCSpeedSliderView.h"
 #import "../Playback/YouTubeVolume.h"
 
 #import <AVFoundation/AVFoundation.h>
@@ -251,6 +252,7 @@ shouldRecognizeSimultaneouslyWithGestureRecognizer:(UIGestureRecognizer *)other 
 // The pan only starts after the finger has moved a bit; remember where it
 // touched down so swipe to seek measures the whole travel.
 - (BOOL)gestureRecognizer:(UIGestureRecognizer *)gestureRecognizer shouldReceiveTouch:(UITouch *)touch {
+    if (YTKACECCSliderContainsTouch(touch)) return NO;
     if ([gestureRecognizer isKindOfClass:UIPanGestureRecognizer.class]) {
         objc_setAssociatedObject(gestureRecognizer, YTKACETouchDownAssociation,
             [NSValue valueWithCGPoint:[touch locationInView:gestureRecognizer.view]],
@@ -260,6 +262,10 @@ shouldRecognizeSimultaneouslyWithGestureRecognizer:(UIGestureRecognizer *)other 
 }
 
 - (BOOL)gestureRecognizerShouldBegin:(UIGestureRecognizer *)gestureRecognizer {
+    if (YTKACECCSliderActive() && gestureRecognizer.view.window != nil &&
+        YTKACECCSliderContainsWindowPoint([gestureRecognizer locationInView:gestureRecognizer.view.window])) {
+        return NO;
+    }
     if (YTKACEFeatureEnabled(@"YTKACE.Preference.Gestures.LandscapeOnly")) {
         const CGSize screen = gestureRecognizer.view.window.bounds.size;
         if (screen.height > 0.0 && screen.width <= screen.height) return NO;

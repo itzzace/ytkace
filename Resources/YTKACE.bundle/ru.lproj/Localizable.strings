@@ -800,6 +800,7 @@ This requires a YouTube restart to take effect." = "✅ Восстановлен
 "Speed Menu shows the current speed and opens YouTube's speed menu with speeds up to 5x." = "«Меню скорости» показывает текущую скорость и открывает меню YouTube со скоростями до 5x.";
 "− / +" = "− / +";
 "Speed Menu" = "Меню скорости";
+"CC Slider" = "Ползунок (iOS)";
 "Restart YouTube after changing." = "После изменения перезапустите YouTube.";
 "Keep Shorts in Subscriptions" = "Оставить Shorts в подписках";
 "Still show Shorts in the Subscriptions feed when shelves are removed." = "Показывать Shorts в ленте подписок, даже если блоки Shorts скрыты.";
