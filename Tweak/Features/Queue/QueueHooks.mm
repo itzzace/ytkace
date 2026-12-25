@@ -43,6 +43,10 @@ static void YTKACEQueueStoreLoopMode(long long mode);
 static void YTKACEQueueApplyLoopMode(id controller, long long mode);
 static void YTKACEQueueAppendToController(NSDictionary *entry,
                                           NSUInteger insertIndex);
+static BOOL YTKACEQueueSendToTV(NSString *videoID, BOOL playNext);
+static void YTKACEQueueLocalVideoOpened(NSString *videoID);
+static BOOL YTKACEQueueTVConnected(void);
+static id YTKACEQueueMessage(NSString *className);
 
 static IMP OriginalDiscoveryExecute;
 static IMP OriginalPanelParse;
@@ -414,6 +418,14 @@ static void YTKACEQueueAdd(NSString *videoID, NSString *title,
         YTKACEQueueIndexOfVideo(videoID) != NSNotFound) {
         return;
     }
+    // While casting, the video belongs in the TV's queue, not a local one.
+    // YouTube's handler shows its own notice once it takes the command.
+    if (YTKACEQueueTVConnected()) {
+        if (!YTKACEQueueSendToTV(videoID, playNext)) {
+            YTKACEShowNotice(YTKACELocalized(@"Could not add to queue"));
+        }
+        return;
+    }
     // With nothing open the old queue went away with the player, so this
     // starts a new one, opened paused in the miniplayer like YouTube's own.
     if (playing.length == 0) {
@@ -512,6 +524,151 @@ static BOOL YTKACEQueueSendViaEvent(id command, id view, id responder) {
         return NO;
     }
     return YES;
+}
+
+// Like YTKACEQueueSendViaEvent, but only YES when a handler took the
+// command: -[YTResponderEvent send] is sendWithStrictHandling:YES, whose
+// result says so.
+static BOOL YTKACEQueueSendViaEventHandled(id command, id view, id responder) {
+    Class eventClass = NSClassFromString(@"YTCommandResponderEvent");
+    SEL eventSelector =
+        @selector(eventWithCommand:fromView:displayTitle:firstResponder:);
+    SEL strict = NSSelectorFromString(@"sendWithStrictHandling:");
+    if (command == nil || responder == nil ||
+        ![eventClass respondsToSelector:eventSelector] ||
+        ![eventClass instancesRespondToSelector:strict]) {
+        return NO;
+    }
+    @try {
+        id event = ((id (*)(id, SEL, id, id, id, id))objc_msgSend)(
+            eventClass, eventSelector, command, view, nil, responder);
+        if (event == nil) return NO;
+        return ((BOOL (*)(id, SEL, BOOL))objc_msgSend)(event, strict, YES);
+    } @catch (__unused NSException *exception) {
+        return NO;
+    }
+}
+
+// Cast queue. YouTube's own remote queue menu items go through device
+// discovery, which the server answers with a Premium page; its
+// InsertInRemoteQueueEndpoint / AddToRemoteQueueEndpoint handlers instead
+// send insertVideo / addVideo straight down the open cast channel.
+static NSInteger const YTKACEQueueInsertInRemoteQueueField = 122330696;
+static NSInteger const YTKACEQueueAddToRemoteQueueField = 76177954;
+
+static BOOL YTKACEQueueTVConnected(void) {
+    Class managerClass = NSClassFromString(@"MDXSessionManager");
+    SEL shared = NSSelectorFromString(@"sharedInstance");
+    SEL connected = NSSelectorFromString(@"isConnectedToScreen");
+    if (managerClass == Nil || ![managerClass respondsToSelector:shared]) return NO;
+    id manager = ((id (*)(id, SEL))objc_msgSend)(managerClass, shared);
+    if (![manager respondsToSelector:connected]) return NO;
+    return ((BOOL (*)(id, SEL))objc_msgSend)(manager, connected);
+}
+
+static id YTKACEQueueCommandExtension(NSInteger field) {
+    Class registryClass = NSClassFromString(@"GoogleGlobalExtensionRegistry");
+    Class commandClass = NSClassFromString(@"YTICommand");
+    SEL registrySelector = NSSelectorFromString(@"extensionRegistry");
+    SEL lookup = NSSelectorFromString(@"extensionForDescriptor:fieldNumber:");
+    if (registryClass == Nil || commandClass == Nil ||
+        ![registryClass respondsToSelector:registrySelector] ||
+        ![commandClass respondsToSelector:@selector(descriptor)]) {
+        return nil;
+    }
+    id registry = ((id (*)(id, SEL))objc_msgSend)(registryClass, registrySelector);
+    if (![registry respondsToSelector:lookup]) return nil;
+    id descriptor = ((id (*)(id, SEL))objc_msgSend)(commandClass, @selector(descriptor));
+    return ((id (*)(id, SEL, id, NSInteger))objc_msgSend)(registry, lookup,
+                                                           descriptor, field);
+}
+
+static id YTKACEQueueRemoteCommand(NSString *videoID, BOOL playNext) {
+    id endpoint = YTKACEQueueMessage(playNext ? @"YTIInsertInRemoteQueueEndpoint"
+                                              : @"YTIAddToRemoteQueueEndpoint");
+    id command = YTKACEQueueMessage(@"YTICommand");
+    id extension = YTKACEQueueCommandExtension(playNext
+        ? YTKACEQueueInsertInRemoteQueueField : YTKACEQueueAddToRemoteQueueField);
+    SEL setter = NSSelectorFromString(@"setExtension:value:");
+    if (endpoint == nil || command == nil || extension == nil ||
+        ![command respondsToSelector:setter]) {
+        return nil;
+    }
+    @try {
+        [endpoint setValue:videoID forKey:@"videoId"];
+        ((void (*)(id, SEL, id, id))objc_msgSend)(command, setter, extension, endpoint);
+    } @catch (__unused NSException *exception) {
+        return nil;
+    }
+    return command;
+}
+
+static BOOL YTKACEQueueSendToTV(NSString *videoID, BOOL playNext) {
+    if (videoID.length == 0 || !YTKACEQueueTVConnected()) return NO;
+    id command = YTKACEQueueRemoteCommand(videoID, playNext);
+    if (command == nil) {
+        YTKACEDebugLog(@"queue", @"tv %@ next=%d: command unavailable", videoID, playNext);
+        return NO;
+    }
+    id view = YTKACEQueueCommandView;
+    id sender = YTKACEQueueCommandSender;
+    const BOOL sent = YTKACEQueueSendViaRouter(command, view, sender) ||
+        YTKACEQueueSendViaEventHandled(command, view, sender);
+    YTKACEDebugLog(@"queue", @"tv %@ next=%d sent=%d", videoID, playNext, sent);
+    return sent;
+}
+
+// Cast flags turned off while Local Queue is on. YouTube reads each one
+// through its MDXFeatureFlags getter only.
+// - Server queue insert / add / move: when on, YouTube leaves the change to
+//   its server queue, which needs Premium; when off, it goes down the cast
+//   channel (insertVideo / addVideo / moveVideo).
+// - Close button on the remote watch page: shows an X instead of the
+//   collapse button.
+// - MediaHub swipe down dismissal: collapsing the remote watch page ends the
+//   session instead of leaving a miniplayer. Swipe down on the remote watch
+//   page: with the former off, blocks the swipe altogether.
+// - Prevent watch dismiss on empty first video ID: keeps the miniplayer up
+//   after the TV queue is cleared.
+// - Play queue dialog disabled: skips the "Watch / Queue" choice when a
+//   video is opened while casting.
+// - MediaHub disconnect on playback started by user: opening a video while
+//   casting ends the session and plays it here.
+static NSMutableDictionary<NSString *, NSValue *> *YTKACEQueueCastFlagOriginals;
+
+static BOOL YTKACEQueueCastFlagOff(id receiver, SEL selector) {
+    if (YTKACEFeatureEnabled(YTKACEQueueKey)) return NO;
+    IMP original = (IMP)[YTKACEQueueCastFlagOriginals[NSStringFromSelector(selector)]
+                             pointerValue];
+    return original != NULL ? ((BOOL (*)(id, SEL))original)(receiver, selector) : NO;
+}
+
+static void YTKACEQueueInstallCastFlags(void) {
+    YTKACEQueueCastFlagOriginals = [NSMutableDictionary dictionary];
+    for (NSString *name in @[
+        @"isServerQueueInsertVideoEnabled",
+        @"isServerQueueAddVideoEnabled",
+        @"isServerQueueMoveVideoEnabled",
+        @"isCloseButtonOnRemoteWatchPageEnabled",
+        @"isMediaHubWatchPageSwipeDownDismissalEnabled",
+        @"isSwipeDownOnRemoteWatchPageEnabled",
+        @"isPreventWatchDismissOnEmptyFirstVideoIdEnabled",
+        @"isPlayQueueDialogDisabled",
+        @"isMediaHubDisconnectOnPlaybackStartedByUserEnabled",
+    ]) {
+        // Without the getter's own IMP the hook would report YouTube's
+        // value as off with Local Queue off too: take it before hooking.
+        Method method = class_getInstanceMethod(NSClassFromString(@"MDXFeatureFlags"),
+                                                NSSelectorFromString(name));
+        if (method == NULL) continue;
+        IMP before = method_getImplementation(method);
+        IMP original = NULL;
+        if (YTKACEInstallInstanceHook(@"MDXFeatureFlags", name,
+                                      (IMP)YTKACEQueueCastFlagOff, &original)) {
+            YTKACEQueueCastFlagOriginals[name] =
+                [NSValue valueWithPointer:(const void *)(original ?: before)];
+        }
+    }
 }
 
 static void YTKACEQueueNoteSent(NSString *videoID) {
@@ -1301,6 +1458,7 @@ static void YTKACEQueueSetWatchNext(id receiver, SEL selector, id response) {
         YTKACEQueueActiveVideo = YTKACEQueueCurrentOverride;
         YTKACEQueueActiveVideoTime = 0;
     }
+    YTKACEQueueLocalVideoOpened(YTKACEQueueCurrentOverride);
     YTKACEQueuePauseIfPending(receiver, YTKACEQueueCurrentOverride, NO);
     YTKACEQueueInjectPanel(response);
     YTKACEQueueCurrentOverride = nil;
@@ -2251,6 +2409,8 @@ static BOOL YTKACEQueueHandleDiscovery(id command, id view) {
 
 static void YTKACEQueueDiscoveryExecute(id receiver, SEL selector, id command,
                                         id entry, id view, id sender) {
+    YTKACEQueueCommandView = view;
+    YTKACEQueueCommandSender = sender;
     if (YTKACEQueueHandleDiscovery(command, view)) return;
     if (OriginalDiscoveryExecute == NULL) return;
     ((void (*)(id, SEL, id, id, id, id))OriginalDiscoveryExecute)(
@@ -2527,6 +2687,535 @@ static void YTKACEImplWatchNextExecuteCompletion(id receiver, SEL selector,
         receiver, selector, command, entry, view, sender, block);
 }
 
+// Reopen the player from MediaHub. On iPad, MediaHub's "watch companion"
+// panel shows the TV's video, but its picture has no action, and closing the
+// miniplayer ends the session (MDX error 62). A tap on the picture joins the
+// TV again if needed, then opens the player.
+//
+// The same join brings a session back when the app is reopened: the TV is
+// kept when the app goes to the background while sending to it, and joined
+// again on the next activation, with its video opened in the miniplayer.
+// A TV that can't be found, joined, or reports no video is disconnected and
+// forgotten.
+static NSInteger const YTKACEQueueMdxWatchCommandField = 494020468;
+static NSString *const YTKACEQueueCastScreenKey = @"YTKACE.Queue.CastScreenID";
+static NSString *const YTKACEQueueHubPanelTag = @"media_hub_watch_companion";
+static id YTKACEQueueHubScreen;
+static BOOL YTKACEQueueHubJoining;
+static BOOL YTKACEQueueHubDetached;
+static BOOL YTKACEQueueRestoring;
+static IMP OriginalHubDismissMiniplayer;
+static IMP OriginalCastDisconnectWithError;
+static IMP OriginalScreenDidLoad;
+// While the restore joins the TV, until it reports its video: YouTube opens
+// the lounge's last video as soon as it joins, even with the TV off.
+static BOOL YTKACEQueueRestoreHolding;
+// The restore's own open of the TV's video, to show it in the miniplayer.
+static NSDate *YTKACEQueueRestoreCollapseUntil;
+static IMP OriginalHubSetPanelIdentifier;
+static char YTKACEQueueHubTapKey;
+
+static id YTKACEQueueObject(id object, NSString *name) {
+    SEL selector = NSSelectorFromString(name);
+    if (object == nil || ![object respondsToSelector:selector]) return nil;
+    return ((id (*)(id, SEL))objc_msgSend)(object, selector);
+}
+
+static BOOL YTKACEQueueCastBool(id object, NSString *name) {
+    SEL selector = NSSelectorFromString(name);
+    if (object == nil || ![object respondsToSelector:selector]) return NO;
+    return ((BOOL (*)(id, SEL))objc_msgSend)(object, selector);
+}
+
+static id YTKACEQueueCastManager(void) {
+    return YTKACEQueueObject(NSClassFromString(@"MDXSessionManager"), @"sharedInstance");
+}
+
+static void YTKACEQueueHubRememberScreen(void) {
+    id screen = YTKACEQueueObject(YTKACEQueueObject(YTKACEQueueCastManager(), @"session"),
+                                  @"screen");
+    if (screen != nil) YTKACEQueueHubScreen = screen;
+}
+
+static NSString *YTKACEQueueScreenID(id screen) {
+    NSString *screenID = YTKACEQueueObject(screen, @"screenID");
+    return [screenID isKindOfClass:NSString.class] && screenID.length != 0 ? screenID : nil;
+}
+
+static id YTKACEQueueOnlineScreen(NSString *screenID) {
+    if (screenID == nil) return nil;
+    id discovery = YTKACEQueueObject(NSClassFromString(@"MDXScreenDiscoveryManager"),
+                                     @"sharedInstance");
+    for (NSString *name in @[@"onlineScreenWithScreenID:", @"onlineCloudScreenWithID:"]) {
+        SEL lookup = NSSelectorFromString(name);
+        if (![discovery respondsToSelector:lookup]) continue;
+        id online = ((id (*)(id, SEL, id))objc_msgSend)(discovery, lookup, screenID);
+        if (online != nil) return online;
+    }
+    return nil;
+}
+
+// The screen to join: the last one seen in a session, looked up again among
+// the online screens when discovery still lists it.
+static id YTKACEQueueHubTargetScreen(void) {
+    id online = YTKACEQueueOnlineScreen(YTKACEQueueScreenID(YTKACEQueueHubScreen));
+    return online != nil ? online : YTKACEQueueHubScreen;
+}
+
+// What the classic Cast sheet does on a tap: the watch page expands itself.
+static BOOL YTKACEQueueHubExpandWatch(void) {
+    id controller = YTKACEQueueObject(NSClassFromString(@"MDXRoutePresentationController"),
+                                      @"sharedInstance");
+    NSHashTable *observers = YTKACEQueueObject(controller,
+                                               @"routePresentationControllerObservers");
+    if (![observers isKindOfClass:NSHashTable.class]) return NO;
+    SEL tapped = NSSelectorFromString(
+        @"nowPlayingMetadataWasTappedForRoutePresentationController:");
+    BOOL expanded = NO;
+    for (id observer in observers.allObjects) {
+        if (![observer respondsToSelector:tapped]) continue;
+        ((void (*)(id, SEL, id))objc_msgSend)(observer, tapped, controller);
+        if ([NSStringFromClass([observer class]) containsString:@"WatchViewController"]) {
+            expanded = YES;
+        }
+    }
+    return expanded;
+}
+
+static UIViewController *YTKACEQueueHubResponder(void) {
+    for (UIScene *scene in UIApplication.sharedApplication.connectedScenes) {
+        if (![scene isKindOfClass:UIWindowScene.class]) continue;
+        for (UIWindow *window in ((UIWindowScene *)scene).windows) {
+            if (window.isKeyWindow && window.rootViewController != nil) {
+                return window.rootViewController;
+            }
+        }
+    }
+    return nil;
+}
+
+// YouTube's MDX watch command opens the watch page for the session's video,
+// and waits for the TV to report it when it isn't known yet.
+static BOOL YTKACEQueueHubOpenWatch(void) {
+    id command = YTKACEQueueMessage(@"YTICommand");
+    id watch = YTKACEQueueMessage(@"YTIMdxWatchCommand");
+    id extension = YTKACEQueueCommandExtension(YTKACEQueueMdxWatchCommandField);
+    SEL setter = NSSelectorFromString(@"setExtension:value:");
+    if (command == nil || watch == nil || extension == nil ||
+        ![command respondsToSelector:setter]) {
+        YTKACEDebugLog(@"cast", @"hub watch command unavailable");
+        return NO;
+    }
+    @try {
+        ((void (*)(id, SEL, id, id))objc_msgSend)(command, setter, extension, watch);
+    } @catch (__unused NSException *exception) {
+        YTKACEDebugLog(@"cast", @"hub watch command rejected");
+        return NO;
+    }
+    UIViewController *responder = YTKACEQueueHubResponder();
+    const BOOL sent = YTKACEQueueSendViaRouter(command, responder.view, responder) ||
+        YTKACEQueueSendViaEvent(command, responder.view, responder);
+    YTKACEDebugLog(@"cast", @"hub watch command sent=%d", sent);
+    return sent;
+}
+
+static void YTKACEQueueAfter(double seconds, dispatch_block_t block) {
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(seconds * NSEC_PER_SEC)),
+                   dispatch_get_main_queue(), block);
+}
+
+// Ends the session or pending connect only when it is to this TV (or to no
+// known TV yet), so one the user started with another TV is left alone.
+static void YTKACEQueueDisconnectScreen(NSString *screenID) {
+    id manager = YTKACEQueueCastManager();
+    NSString *current = YTKACEQueueScreenID(
+        YTKACEQueueObject(YTKACEQueueObject(manager, @"session"), @"screen"));
+    if (current != nil && screenID != nil && ![current isEqualToString:screenID]) {
+        YTKACEDebugLog(@"cast", @"another TV is in use, left connected");
+        return;
+    }
+    SEL selector = NSSelectorFromString(@"disconnectFromScreen");
+    if ([manager respondsToSelector:selector]) {
+        ((void (*)(id, SEL))objc_msgSend)(manager, selector);
+    }
+}
+
+static void YTKACEQueueWaitForSession(NSString *screenID, NSUInteger attempt,
+                                      BOOL sawConnecting,
+                                      void (^done)(BOOL connected)) {
+    id manager = YTKACEQueueCastManager();
+    if (YTKACEQueueCastBool(manager, @"isConnectedToScreen")) {
+        YTKACEQueueHubJoining = NO;
+        YTKACEDebugLog(@"cast", @"joined after %.1fs", attempt * 0.3);
+        done(YES);
+        return;
+    }
+    // A connect seen under way that stops without connecting has failed: no
+    // need to wait it out. One never seen under way gets 10s, far more than
+    // a join takes (0.3s seen).
+    const BOOL connecting = YTKACEQueueCastBool(manager, @"isConnectingToScreen");
+    const BOOL failed = sawConnecting && !connecting;
+    if (failed || attempt * 0.3 >= 10.0) {
+        YTKACEQueueHubJoining = NO;
+        YTKACEDebugLog(@"cast", @"join %@ after %.1fs", failed ? @"failed" : @"timed out",
+                       attempt * 0.3);
+        if (!failed) YTKACEQueueDisconnectScreen(screenID);
+        done(NO);
+        return;
+    }
+    YTKACEQueueAfter(0.3, ^{
+        YTKACEQueueWaitForSession(screenID, attempt + 1, sawConnecting || connecting, done);
+    });
+}
+
+// Joins the TV's playback, as MediaHub would with its join session flag.
+static BOOL YTKACEQueueJoinScreen(id screen, void (^done)(BOOL connected)) {
+    id manager = YTKACEQueueCastManager();
+    SEL join = NSSelectorFromString(@"connectToScreen:source:joinScreenPlayback:");
+    if (YTKACEQueueHubJoining || screen == nil || ![manager respondsToSelector:join]) {
+        return NO;
+    }
+    YTKACEQueueHubJoining = YES;
+    ((void (*)(id, SEL, id, int, BOOL))objc_msgSend)(manager, join, screen, 1, YES);
+    YTKACEQueueWaitForSession(YTKACEQueueScreenID(screen), 0, NO, done);
+    return YES;
+}
+
+static void YTKACEQueueHubCollapse(UIView *panel) {
+    id identifier = YTKACEQueueObject(panel, @"panelIdentifier");
+    SEL collapse = NSSelectorFromString(@"collapseEngagementPanelForPanelIdentifier:animated:");
+    for (UIResponder *responder = panel; responder != nil; responder = responder.nextResponder) {
+        if (identifier != nil && [responder respondsToSelector:collapse]) {
+            ((BOOL (*)(id, SEL, id, BOOL))objc_msgSend)(responder, collapse, identifier, YES);
+            return;
+        }
+    }
+}
+
+static void YTKACEQueueHubOpen(UIView *panel) {
+    id manager = YTKACEQueueCastManager();
+    const BOOL connected = YTKACEQueueCastBool(manager, @"isConnectedToScreen");
+    YTKACEDebugLog(@"cast", @"hub picture tapped connected=%d joining=%d screen=%@",
+        connected, YTKACEQueueHubJoining,
+        YTKACEQueueHubScreen != nil ? NSStringFromClass([YTKACEQueueHubScreen class]) : @"nil");
+    YTKACEQueueHubCollapse(panel);
+    if (connected) {
+        YTKACEQueueHubRememberScreen();
+        if (!YTKACEQueueHubExpandWatch()) YTKACEQueueHubOpenWatch();
+        return;
+    }
+    if (YTKACEQueueHubJoining) return;
+    const BOOL joining = YTKACEQueueJoinScreen(YTKACEQueueHubTargetScreen(), ^(BOOL joined) {
+        if (joined) YTKACEQueueHubOpenWatch();
+    });
+    if (!joining) YTKACEDebugLog(@"cast", @"hub no screen to join");
+}
+
+// The video picture: the biggest drawn view about 16:9 wide in the panel.
+static void YTKACEQueueHubFindPicture(UIView *view, UIView **best, CGFloat *area) {
+    for (UIView *child in view.subviews) {
+        if (child.hidden || child.alpha < 0.01) continue;
+        const CGSize size = child.bounds.size;
+        const CGFloat ratio = size.height > 0 ? size.width / size.height : 0;
+        const BOOL drawn = child.layer.contents != nil ||
+            ([child isKindOfClass:UIImageView.class] && ((UIImageView *)child).image != nil);
+        if (drawn && size.width >= 120.0 && ratio >= 1.5 && ratio <= 2.0 &&
+            size.width * size.height > *area) {
+            *best = child;
+            *area = size.width * size.height;
+        }
+        YTKACEQueueHubFindPicture(child, best, area);
+    }
+}
+
+static UIView *YTKACEQueueHubPicture(UIView *panel) {
+    UIView *best = nil;
+    CGFloat area = 0;
+    YTKACEQueueHubFindPicture(panel, &best, &area);
+    return best;
+}
+
+static BOOL YTKACEQueueIsHubPanel(id identifier) {
+    for (NSString *name in @[@"tag", @"identifierString"]) {
+        NSString *value = YTKACEQueueObject(identifier, name);
+        if ([value isKindOfClass:NSString.class] &&
+            [value containsString:YTKACEQueueHubPanelTag]) {
+            return YES;
+        }
+    }
+    return NO;
+}
+
+@interface YTKACEQueueHubTap : NSObject <UIGestureRecognizerDelegate>
+@end
+
+@implementation YTKACEQueueHubTap
+
+- (BOOL)gestureRecognizer:(UIGestureRecognizer *)recognizer
+    shouldRecognizeSimultaneouslyWithGestureRecognizer:(UIGestureRecognizer *)other {
+    return YES;
+}
+
+- (BOOL)gestureRecognizer:(UIGestureRecognizer *)recognizer shouldReceiveTouch:(UITouch *)touch {
+    UIView *panel = recognizer.view;
+    // Panel views are reused for other panels: the tap only belongs to
+    // MediaHub's, and only while Local Queue is on.
+    if (!YTKACEFeatureEnabled(YTKACEQueueKey) ||
+        !YTKACEQueueIsHubPanel(YTKACEQueueObject(panel, @"panelIdentifier"))) {
+        return NO;
+    }
+    UIView *picture = YTKACEQueueHubPicture(panel);
+    if (picture == nil) return NO;
+    return CGRectContainsPoint([picture convertRect:picture.bounds toView:panel],
+                               [touch locationInView:panel]);
+}
+
+- (void)tapped:(UITapGestureRecognizer *)recognizer {
+    if (recognizer.state == UIGestureRecognizerStateEnded) YTKACEQueueHubOpen(recognizer.view);
+}
+
+@end
+
+static void YTKACEQueueHubSetPanelIdentifier(UIView *panel, SEL selector, id identifier) {
+    if (OriginalHubSetPanelIdentifier != NULL) {
+        ((void (*)(id, SEL, id))OriginalHubSetPanelIdentifier)(panel, selector, identifier);
+    }
+    if (!YTKACEFeatureEnabled(YTKACEQueueKey) || !YTKACEQueueIsHubPanel(identifier) ||
+        objc_getAssociatedObject(panel, &YTKACEQueueHubTapKey) != nil) {
+        return;
+    }
+    static YTKACEQueueHubTap *target;
+    if (target == nil) target = [YTKACEQueueHubTap new];
+    UITapGestureRecognizer *tap = [[UITapGestureRecognizer alloc]
+        initWithTarget:target action:@selector(tapped:)];
+    tap.cancelsTouchesInView = NO;
+    tap.delegate = target;
+    [panel addGestureRecognizer:tap];
+    objc_setAssociatedObject(panel, &YTKACEQueueHubTapKey, tap,
+                             OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+}
+
+// MediaHub's miniplayer close ends the session (MDX error 62) while the TV
+// plays on: keep the screen to join later.
+static void YTKACEQueueHubDismissMiniplayer(id receiver, SEL selector) {
+    YTKACEQueueHubRememberScreen();
+    YTKACEQueueHubDetached = YES;
+    if (OriginalHubDismissMiniplayer == NULL) return;
+    ((void (*)(id, SEL))OriginalHubDismissMiniplayer)(receiver, selector);
+}
+
+// Any other disconnect (from the device picker, an error) means the TV is
+// no longer being sent to. disconnectFromScreen comes here too, with nil.
+static void YTKACEQueueCastDisconnectWithError(id receiver, SEL selector, NSError *error) {
+    if (![error isKindOfClass:NSError.class] || error.code != 62 ||
+        ![error.domain isEqualToString:@"com.google.ios.youtube.MDXErrorDomain"]) {
+        YTKACEQueueHubDetached = NO;
+    }
+    if (OriginalCastDisconnectWithError == NULL) return;
+    ((void (*)(id, SEL, id))OriginalCastDisconnectWithError)(receiver, selector, error);
+}
+
+static void YTKACEQueueForgetScreen(NSString *reason) {
+    [NSUserDefaults.standardUserDefaults removeObjectForKey:YTKACEQueueCastScreenKey];
+    YTKACEDebugLog(@"cast", @"restore: %@, TV forgotten", reason);
+}
+
+// The TV is kept to get back to its queue after MediaHub's miniplayer
+// close: a video opened here instead means the user moved on from it.
+static void YTKACEQueueLocalVideoOpened(NSString *videoID) {
+    if (videoID.length == 0) return;
+    if (YTKACEQueueRestoring) {
+        // Still looking for the TV: the user started something else, call
+        // it off. Once the join starts, a video loading may be the TV's
+        // own, so it is left to finish.
+        if (YTKACEQueueRestoreHolding) return;
+        YTKACEQueueRestoring = NO;
+        YTKACEDebugLog(@"cast", @"restore: called off");
+    }
+    id manager = YTKACEQueueCastManager();
+    if (YTKACEQueueCastBool(manager, @"isConnectedToScreen") ||
+        YTKACEQueueCastBool(manager, @"isConnectingToScreen")) {
+        return;
+    }
+    const BOOL saved = [NSUserDefaults.standardUserDefaults
+        stringForKey:YTKACEQueueCastScreenKey].length != 0;
+    if (!YTKACEQueueHubDetached && YTKACEQueueHubScreen == nil && !saved) return;
+    YTKACEQueueHubDetached = NO;
+    YTKACEQueueHubScreen = nil;
+    YTKACEQueueForgetScreen(@"local video opened");
+}
+
+// screenID: the TV the restore joined, to disconnect it; nil to leave the
+// session alone. Not read back from the defaults, which the trip to the
+// background may have cleared meanwhile.
+static void YTKACEQueueRestoreFailed(NSString *reason, NSString *screenID) {
+    YTKACEQueueRestoring = NO;
+    YTKACEQueueRestoreHolding = NO;
+    YTKACEQueueHubDetached = NO;
+    YTKACEQueueHubScreen = nil;
+    YTKACEQueueForgetScreen(reason);
+    if (screenID.length != 0) YTKACEQueueDisconnectScreen(screenID);
+}
+
+static void YTKACEQueueSaveScreen(void) {
+    if (!YTKACEFeatureEnabled(YTKACEQueueKey)) return;
+    id manager = YTKACEQueueCastManager();
+    id screen = nil;
+    if (YTKACEQueueCastBool(manager, @"isConnectedToScreen")) {
+        screen = YTKACEQueueObject(YTKACEQueueObject(manager, @"session"), @"screen");
+    } else if (YTKACEQueueHubDetached) {
+        screen = YTKACEQueueHubScreen;
+    }
+    NSString *screenID = YTKACEQueueScreenID(screen);
+    if (screenID != nil) {
+        [NSUserDefaults.standardUserDefaults setObject:screenID forKey:YTKACEQueueCastScreenKey];
+        YTKACEDebugLog(@"cast", @"restore: TV kept");
+    } else {
+        [NSUserDefaults.standardUserDefaults removeObjectForKey:YTKACEQueueCastScreenKey];
+    }
+}
+
+// The TV's video, in the miniplayer, tied to the session the way YouTube's
+// MDX watch command ties it.
+static BOOL YTKACEQueueOpenMinimizedOnTV(id session, NSString *videoID) {
+    id endpoint = YTKACEQueueMessage(@"YTIWatchEndpoint");
+    id command = YTKACEQueueMessage(@"YTICommand");
+    SEL configure = NSSelectorFromString(@"configureWithMDXSession:videoID:");
+    if (endpoint == nil || command == nil || ![endpoint respondsToSelector:configure]) {
+        return NO;
+    }
+    @try {
+        [endpoint setValue:videoID forKey:@"videoId"];
+        ((void (*)(id, SEL, id, id))objc_msgSend)(endpoint, configure, session, videoID);
+        YTKACEQueueSetMiniplayerMode(endpoint);
+        [command setValue:endpoint forKey:@"watchEndpoint"];
+    } @catch (__unused NSException *exception) {
+        return NO;
+    }
+    UIViewController *responder = YTKACEQueueHubResponder();
+    return YTKACEQueueOpenVia(command, responder.view, responder) ||
+        YTKACEQueueSendViaEvent(command, responder.view, responder);
+}
+
+// Where a cast session's watch page opens. expansionState 0 expands it to
+// the full player; 1 opens the miniplayer when the watch page is hidden.
+static void YTKACEQueueScreenDidLoad(id receiver, SEL selector, id transition,
+                                     NSInteger expansionState, BOOL dedupe) {
+    if (YTKACEQueueRestoreHolding) {
+        YTKACEDebugLog(@"cast", @"restore: held YouTube's watch open");
+        return;
+    }
+    if (YTKACEQueueRestoreCollapseUntil.timeIntervalSinceNow > 0) {
+        YTKACEQueueRestoreCollapseUntil = nil;
+        YTKACEDebugLog(@"cast", @"restore: TV video opened in the miniplayer (state %ld)",
+                       (long)expansionState);
+        expansionState = 1;
+    }
+    if (OriginalScreenDidLoad == NULL) return;
+    ((void (*)(id, SEL, id, NSInteger, BOOL))OriginalScreenDidLoad)(
+        receiver, selector, transition, expansionState, dedupe);
+}
+
+static void YTKACEQueueWaitForTVVideo(NSString *screenID, NSUInteger attempt) {
+    id session = YTKACEQueueObject(YTKACEQueueCastManager(), @"session");
+    NSString *videoID = YTKACEQueueObject(session, @"currentVideoID");
+    if ([videoID isKindOfClass:NSString.class] && videoID.length != 0) {
+        YTKACEQueueRestoring = NO;
+        YTKACEQueueRestoreHolding = NO;
+        // Saved again on the next trip to the background if still connected.
+        [NSUserDefaults.standardUserDefaults removeObjectForKey:YTKACEQueueCastScreenKey];
+        YTKACEQueueRestoreCollapseUntil = [NSDate dateWithTimeIntervalSinceNow:5.0];
+        const BOOL opened = YTKACEQueueOpenMinimizedOnTV(session, videoID);
+        if (!opened) YTKACEQueueRestoreCollapseUntil = nil;
+        YTKACEDebugLog(@"cast", @"restore: TV plays %@, miniplayer opened=%d", videoID, opened);
+        return;
+    }
+    if (attempt >= 20) {
+        YTKACEQueueRestoreFailed(@"TV reports no video", screenID);
+        return;
+    }
+    YTKACEQueueAfter(0.5, ^{
+        YTKACEQueueWaitForTVVideo(screenID, attempt + 1);
+    });
+}
+
+static void YTKACEQueueFindSavedScreen(NSString *screenID, NSUInteger attempt) {
+    if (!YTKACEQueueRestoring) return;  // Called off by a local video.
+    if (YTKACEQueueCastBool(YTKACEQueueCastManager(), @"isConnectedToScreen")) {
+        YTKACEQueueRestoring = NO;
+        [NSUserDefaults.standardUserDefaults removeObjectForKey:YTKACEQueueCastScreenKey];
+        return;
+    }
+    // A join from MediaHub's picture is under way: see how it ends.
+    if (YTKACEQueueHubJoining && attempt < 40) {
+        YTKACEQueueAfter(0.5, ^{
+            YTKACEQueueFindSavedScreen(screenID, attempt + 1);
+        });
+        return;
+    }
+    id screen = YTKACEQueueOnlineScreen(screenID);
+    if (screen != nil) {
+        YTKACEDebugLog(@"cast", @"restore: joining %@", NSStringFromClass([screen class]));
+        YTKACEQueueHubScreen = screen;
+        YTKACEQueueRestoreHolding = YES;
+        const BOOL joining = YTKACEQueueJoinScreen(screen, ^(BOOL joined) {
+            if (joined) {
+                YTKACEQueueWaitForTVVideo(screenID, 0);
+            } else {
+                YTKACEQueueRestoreFailed(@"TV unreachable", screenID);
+            }
+        });
+        if (!joining) YTKACEQueueRestoreFailed(@"join unavailable", nil);
+        return;
+    }
+    if (attempt >= 40) {
+        YTKACEQueueRestoreFailed(@"TV not found", nil);
+        return;
+    }
+    YTKACEQueueAfter(0.5, ^{
+        YTKACEQueueFindSavedScreen(screenID, attempt + 1);
+    });
+}
+
+static void YTKACEQueueRestoreScreen(void) {
+    NSString *screenID = [NSUserDefaults.standardUserDefaults
+        stringForKey:YTKACEQueueCastScreenKey];
+    if (screenID.length == 0 || YTKACEQueueRestoring) return;
+    if (!YTKACEFeatureEnabled(YTKACEQueueKey)) {
+        YTKACEQueueForgetScreen(@"Local Queue off");
+        return;
+    }
+    id manager = YTKACEQueueCastManager();
+    if (YTKACEQueueCastBool(manager, @"isConnectedToScreen") ||
+        YTKACEQueueCastBool(manager, @"isConnectingToScreen")) {
+        return;
+    }
+    YTKACEQueueRestoring = YES;
+    YTKACEDebugLog(@"cast", @"restore: looking for the TV");
+    YTKACEQueueFindSavedScreen(screenID, 0);
+}
+
+// Becoming active without a trip to the background (Control Center, an
+// alert) is no reopening: only launch and return from background restore.
+static BOOL YTKACEQueueRestorePending = YES;
+
+static void YTKACEQueueObserveAppState(void) {
+    NSNotificationCenter *center = NSNotificationCenter.defaultCenter;
+    [center addObserverForName:UIApplicationDidEnterBackgroundNotification object:nil
+                         queue:NSOperationQueue.mainQueue
+                    usingBlock:^(__unused NSNotification *note) {
+        YTKACEQueueSaveScreen();
+        YTKACEQueueRestorePending = YES;
+    }];
+    [center addObserverForName:UIApplicationDidBecomeActiveNotification object:nil
+                         queue:NSOperationQueue.mainQueue
+                    usingBlock:^(__unused NSNotification *note) {
+        if (!YTKACEQueueRestorePending) return;
+        YTKACEQueueRestorePending = NO;
+        YTKACEQueueRestoreScreen();
+    }];
+}
+
 void YTKACEInstallQueueHooks(void) {
     YTKACEInstallInstanceHook(@"YTQueueAddMenuItemCommandHandlerImpl",
         @"executeWithCommand:entry:fromView:sender:",
@@ -2560,6 +3249,18 @@ void YTKACEInstallQueueHooks(void) {
         @"MDXRequestDeviceDiscoveryCommandHandlerImpl",
         @"executeWithCommand:entry:fromView:sender:",
         (IMP)YTKACEQueueDiscoveryExecute, &OriginalDiscoveryExecute);
+    YTKACEQueueInstallCastFlags();
+    YTKACEInstallInstanceHook(@"YTEngagementPanelView", @"setPanelIdentifier:",
+        (IMP)YTKACEQueueHubSetPanelIdentifier, &OriginalHubSetPanelIdentifier);
+    YTKACEInstallInstanceHook(@"YTWatchFloatingMiniplayerViewController",
+        @"didDismissMiniplayerForMDXMediaHub",
+        (IMP)YTKACEQueueHubDismissMiniplayer, &OriginalHubDismissMiniplayer);
+    YTKACEInstallInstanceHook(@"MDXSessionManager", @"disconnectFromScreenWithError:",
+        (IMP)YTKACEQueueCastDisconnectWithError, &OriginalCastDisconnectWithError);
+    YTKACEInstallInstanceHook(@"YTAppWatchControllerImpl",
+        @"screenDidLoadWithTransition:expansionState:shouldDedupeWithCurrentWatchTransition:",
+        (IMP)YTKACEQueueScreenDidLoad, &OriginalScreenDidLoad);
+    YTKACEQueueObserveAppState();
     YTKACEInstallInstanceHook(
         @"YTDefaultQueueWatchNextResponseParser",
         @"playlistPanelRendererFromWatchNextResponse:",
@@ -2722,7 +3423,7 @@ NSAttributedString *YTKACEQueuePremiumText(NSAttributedString *value) {
     YTKACEDebugLog(@"queue", @"premium line replaced size=%.1f '%@'", size, [text substringToIndex:MIN((NSUInteger)40, text.length)]);
     NSDictionary *attributes = [value attributesAtIndex:0 effectiveRange:NULL];
     return [[NSAttributedString alloc] initWithString:
-        YTKACELocalized(@"To queue videos without Premium, turn on Local Queue in YTKACE settings.")
+        YTKACELocalized(@"To queue videos without Premium, turn on Queue in YTKACE settings.")
                                            attributes:attributes];
 }
 
