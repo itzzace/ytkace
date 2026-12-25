@@ -46,6 +46,8 @@ static BOOL YTKACETVSet(id object, NSString *name, id value) {
 
 // How long opening a video may wait for the TV data before playing the normal stream instead.
 static const double YTKACETVWaitLimit = 0.8;
+// A fetch that YouTube's bot check sends through its retries takes longer: give it this much in all.
+static const double YTKACETVRetryWaitLimit = 3.0;
 static const double YTKACETVRescueWaitLimit = 5.0;
 
 @interface YTKACETVEntry : NSObject
@@ -113,9 +115,18 @@ static void YTKACETVSwap(id data) {
     YTKACETVPrefetch(videoID);
     YTKACETVEntry *entry = nil;
     @synchronized (YTKACETVEntries) { entry = YTKACETVEntries[videoID]; }
-    const long timedOut = entry == nil ? 1
+    long timedOut = entry == nil ? 1
         : dispatch_group_wait(entry.group, dispatch_time(DISPATCH_TIME_NOW,
             (int64_t)((refused ? YTKACETVRescueWaitLimit : YTKACETVWaitLimit) * NSEC_PER_SEC)));
+    if (timedOut != 0 && entry != nil && YTKACETVFetchRetrying(videoID) && !refused) {
+        // Still working through the bot check's retries: without the TV stream the normal one
+        // can stop part way through, so wait a little longer for it.
+        const double left = YTKACETVRetryWaitLimit - (CFAbsoluteTimeGetCurrent() - start);
+        if (left > 0.0) timedOut = dispatch_group_wait(entry.group, dispatch_time(DISPATCH_TIME_NOW, (int64_t)(left * NSEC_PER_SEC)));
+        YTKACEDownloadLog(@"tvplay", @"video=%@ waited longer for the retries: %@", videoID, timedOut ? @"still not ready" : @"ready");
+    }
+    // It may have finished right as the wait ran out.
+    if (timedOut != 0 && entry != nil) timedOut = dispatch_group_wait(entry.group, DISPATCH_TIME_NOW);
     const double ms = (CFAbsoluteTimeGetCurrent() - start) * 1000.0;
     id tv = entry.response;
     NSString *visitor = entry.visitor;

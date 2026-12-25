@@ -171,6 +171,8 @@ NSString * _Nonnull YTKACETVUserAgentForResponse(id _Nullable response);
 BOOL YTKACETVResponseSignedIn(id _Nullable response);
 NSString * _Nullable YTKACEYouTubeAuthHeader(void);
 NSDictionary<NSString *, NSString *> * _Nonnull YTKACETVHeaders(NSString * _Nullable visitor);
+// Whether a TV fetch for this video is on a retry right now.
+BOOL YTKACETVFetchRetrying(NSString * _Nonnull videoID);
 void YTKACETVFetchPlayerResponse(NSString * _Nonnull videoID,
     void (^ _Nonnull completion)(id _Nullable response, NSString * _Nullable visitor, NSError * _Nullable error));
 NSString * _Nonnull YTKACESolveURLParameterN(NSString * _Nullable playerID, NSString * _Nullable playerJS,

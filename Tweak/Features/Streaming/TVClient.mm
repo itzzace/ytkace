@@ -194,6 +194,22 @@ static BOOL YTKACETVPlayer(NSString **playerID, NSString **playerJS, NSInteger *
     return YES;
 }
 
+// Videos whose TV fetch is on a retry right now (the first try was refused).
+static NSMutableSet<NSString *> *YTKACETVRetryingVideos;
+
+BOOL YTKACETVFetchRetrying(NSString *videoID) {
+    @synchronized (YTKACETVRetryingVideos) { return [YTKACETVRetryingVideos containsObject:videoID]; }
+}
+
+static void YTKACETVSetRetrying(NSString *videoID, BOOL retrying) {
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{ YTKACETVRetryingVideos = [NSMutableSet set]; });
+    @synchronized (YTKACETVRetryingVideos) {
+        if (retrying) [YTKACETVRetryingVideos addObject:videoID];
+        else [YTKACETVRetryingVideos removeObject:videoID];
+    }
+}
+
 void YTKACETVFetchPlayerResponse(NSString *videoID, void (^completion)(id _Nullable response,
                                                                       NSString * _Nullable visitor,
                                                                       NSError * _Nullable error)) {
@@ -245,6 +261,7 @@ void YTKACETVFetchPlayerResponse(NSString *videoID, void (^completion)(id _Nulla
                 } else {
                     break;
                 }
+                YTKACETVSetRetrying(videoID, YES);
                 YTKACEDownloadLog(@"tv", @"video=%@ retry %@", videoID,
                                   authHeader ? @"signed in" : agent == YTKACETVWiiUUserAgent ? @"as Wii U" : @"fresh visitor");
             } else {
@@ -270,6 +287,10 @@ void YTKACETVFetchPlayerResponse(NSString *videoID, void (^completion)(id _Nulla
             NSString *serverURL = [streaming valueForKey:@"serverAbrStreamingURL"];
             if ([serverURL isKindOfClass:NSString.class] && serverURL.length != 0) {
                 response = parsed;
+                if (attempt > 0) {
+                    YTKACEDownloadLog(@"tv", @"video=%@ retry worked (%@)", videoID,
+                                      authHeader ? @"signed in" : agent == YTKACETVWiiUUserAgent ? @"Wii U" : @"fresh visitor");
+                }
             } else {
                 id playability = [parsed valueForKey:@"playabilityStatus"];
                 NSString *why = [playability valueForKey:@"reason"];
@@ -288,6 +309,7 @@ void YTKACETVFetchPlayerResponse(NSString *videoID, void (^completion)(id _Nulla
         if (response == nil) reason = [@"no stream reason=" stringByAppendingString:reason ?: @"none"];
         if (response == nil) {
             completion(nil, nil, failure(reason ?: @"no response"));
+            YTKACETVSetRetrying(videoID, NO);
             return;
         }
         id streaming = [response valueForKey:@"streamingData"];
@@ -295,9 +317,13 @@ void YTKACETVFetchPlayerResponse(NSString *videoID, void (^completion)(id _Nulla
         NSString *solved = YTKACESolveURLParameterN(playerID, playerJS, serverURL);
         if ([solved isEqualToString:serverURL] && [serverURL containsString:@"&n="]) {
             completion(nil, nil, failure(@"n challenge unsolved"));
+            YTKACETVSetRetrying(videoID, NO);
             return;
         }
         [streaming setValue:solved forKey:@"serverAbrStreamingURL"];
         completion(response, visitor, nil);
+        // Only now: the URL above still had to be solved after the retry worked, and the player
+        // gave up in that gap when this was cleared earlier.
+        YTKACETVSetRetrying(videoID, NO);
     });
 }
