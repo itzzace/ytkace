@@ -4148,7 +4148,11 @@ static BOOL YTKACEApplyPivotBarGlass(UIView *receiver, UIView *blur) {
             covered = MAX(covered, CGRectGetHeight(receiver.bounds) - CGRectGetMinY(strip));
         }
     }
-    CGFloat itemHeight = CGRectGetHeight(receiver.bounds) - MAX(receiver.safeAreaInsets.bottom, covered);
+    CGFloat below = MAX(receiver.safeAreaInsets.bottom, covered);
+    // Our frame for the floating bar is 49pt of tabs plus the home indicator's room. Moved off the
+    // bottom edge it loses that inset, and the glass would grow into the room.
+    if (YTKACEIsFloatingPivotBar(receiver)) below = MAX(below, CGRectGetHeight(receiver.bounds) - 49.0);
+    CGFloat itemHeight = CGRectGetHeight(receiver.bounds) - below;
     CGFloat extra = 7.0;
     CGFloat glassHeight = MAX(itemHeight, 44.0) + extra * 2.0;
     CGFloat glassTop = covered > 0.0
@@ -4692,17 +4696,21 @@ static CGRect YTKACEFloatingOwnGlassFrame(UIView *bar, CGRect frame) {
     // Where the bar rests, per host height (each orientation): the first frame where it's fully on
     // screen, which is where YouTube puts it before any animation. Not the highest point it reaches
     // (YouTube's spring overshoots that coming back from the miniplayer) and not where it stops
-    // (a pause mid-swipe would teach a spot near the bottom).
+    // (a pause mid-swipe would teach a spot near the bottom). It always floats above the home
+    // indicator: it can first sit flush with the bottom edge (opening straight into a Short), and taking
+    // that as its rest put the whole bar too high once YouTube moved it up.
     NSMutableDictionary<NSNumber *, NSNumber *> *rests = objc_getAssociatedObject(bar, YTKACEFloatingRestAssociation);
     if (![rests isKindOfClass:NSMutableDictionary.class]) {
         rests = [NSMutableDictionary dictionary];
         objc_setAssociatedObject(bar, YTKACEFloatingRestAssociation, rests, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     }
     NSNumber *hostKey = @(round(hostHeight));
-    const BOOL fullyShown = CGRectGetMaxY(frame) <= hostHeight + 0.5;
+    const CGFloat above = hostHeight - CGRectGetMaxY(frame);
+    const BOOL fullyShown = above >= -0.5 && above >= safe * 0.4;
     if (rests[hostKey] == nil && fullyShown) {
         rests[hostKey] = @(CGRectGetMinY(frame));
-        YTKACEDebugLog(@"tabbar", @"floating bar rests at y=%.0f in a %.0fpt tall host", CGRectGetMinY(frame), hostHeight);
+        YTKACEDebugLog(@"tabbar", @"floating bar rests at y=%.0f in a %.0fpt tall host, %.0fpt above the bottom (safe %.0f)",
+                       CGRectGetMinY(frame), hostHeight, above, safe);
     }
     // Not learned yet (only seen partly off screen): assume it rests just above the bottom edge.
     const CGFloat restY = rests[hostKey] != nil ? rests[hostKey].doubleValue : hostHeight - CGRectGetHeight(frame);
