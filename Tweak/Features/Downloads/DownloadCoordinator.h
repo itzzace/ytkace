@@ -22,6 +22,13 @@ FOUNDATION_EXPORT void YTKACEPresentVideoListDownloadMenu(
 - (void)showDownloadMenuForResponse:(id)response
                         sourceView:(nullable UIView *)sourceView;
 - (NSUInteger)activeJobCount;
+// The job the last enqueueDownloadForResponse: started, nil if none did.
+@property(nonatomic, copy, readonly, nullable) NSString *lastEnqueuedIdentifier;
+// How that job ended, following it if the user retried it from its card. Pending: it's still
+// downloading, or hasn't started because a subtitle choice is open.
+- (BOOL)jobWasSaved:(nullable NSString *)identifier;
+- (BOOL)jobWasCancelled:(nullable NSString *)identifier;
+- (BOOL)jobIsPending:(nullable NSString *)identifier;
 - (BOOL)enqueueDownloadForResponse:(id)response
                            quality:(NSInteger)quality
                          audioOnly:(BOOL)audioOnly

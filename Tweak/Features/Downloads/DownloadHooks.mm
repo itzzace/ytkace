@@ -477,6 +477,15 @@ void YTKACEStorePlayerResponse(NSString *videoID, id response) {
     }
 }
 
+// A retry needs a new response: the saved one's stream links may be dead.
+void YTKACEForgetPlayerResponse(NSString *videoID) {
+    if (videoID.length == 0) return;
+    @synchronized (YTKACESABRDownloader.class) {
+        [YTKACEPlayerResponses removeObjectForKey:videoID];
+        [YTKACEPlayerResponseOrder removeObject:videoID];
+    }
+}
+
 id YTKACECachedPlayerResponse(NSString *videoID) {
     if (videoID.length == 0) return nil;
     id original = YTKACEHLSOriginalResponse(videoID);

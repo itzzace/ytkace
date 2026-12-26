@@ -1451,3 +1451,4 @@ This requires a YouTube restart to take effect." = "✅ 再生の復帰機能は
 "Low" = "低";
 "Remove Membership Card" = "メンバーシップカードを削除";
 "The channel membership page in the box under videos." = "動画の下のボックスにあるチャンネルメンバーシップのページ。";
+"Some videos didn't load. Try again to get them all." = "一部の動画を読み込めませんでした。もう一度お試しください。";

@@ -8,6 +8,7 @@
 #import "DownloadCoordinator.h"
 #import "DownloadPlaylists.h"
 #import "DownloadLog.h"
+#import "DownloadProgressView.h"
 #import "SABRDownloader.h"
 
 #import <UIKit/UIKit.h>
@@ -308,58 +309,111 @@ static void YTKACEWaitForIdleDownloads(NSUInteger attempt,
         });
 }
 
-static void YTKACERunPlaylistQueue(NSArray<NSDictionary *> *queue,
-                                   NSUInteger index,
-                                   NSInteger quality,
-                                   BOOL audioOnly,
-                                   BOOL savesToPhotos,
-                                   BOOL sharesFile,
-                                   NSUInteger started,
-                                   NSUInteger failed) {
-    if (index >= queue.count) {
-        YTKACEDownloadLog(@"playlist", @"queue finished started=%lu failed=%lu",
-            (unsigned long)started, (unsigned long)failed);
-        NSString *message = failed == 0
-            ? [NSString stringWithFormat:
-                YTKACELocalized(@"Downloaded %lu videos"), (unsigned long)started]
-            : [NSString stringWithFormat:
-                YTKACELocalized(@"Downloaded %lu videos, %lu unavailable"),
-                (unsigned long)started, (unsigned long)failed];
-        if (started == 0 && failed != 0) {
-            YTKACEDiscardRestoredRequest();
-            message = YTKACELocalized(
-                @"Play any video once to refresh downloads, then try again.");
+extern void YTKACEForgetPlayerResponse(NSString *videoID);
+
+// One playlist download. Videos that fail go round again after the rest, since
+// most failures are a dropped connection or the app being suspended.
+@interface YTKACEPlaylistRun : NSObject
+@property(nonatomic, copy) NSArray<NSDictionary *> *queue;
+@property(nonatomic, strong) NSMutableArray<NSDictionary *> *failed;
+@property(nonatomic, assign) NSInteger quality;
+@property(nonatomic, assign) BOOL audioOnly;
+@property(nonatomic, assign) BOOL savesToPhotos;
+@property(nonatomic, assign) BOOL sharesFile;
+@property(nonatomic, assign) NSUInteger round;
+@property(nonatomic, assign) NSUInteger saved;
+@property(nonatomic, assign) NSUInteger unavailable;
+@end
+@implementation YTKACEPlaylistRun
+@end
+
+static const NSUInteger YTKACEPlaylistRetryRounds = 2;
+
+static void YTKACEFinishPlaylistRun(YTKACEPlaylistRun *run) {
+    const NSUInteger failed = run.unavailable + run.failed.count;
+    YTKACEDownloadLog(@"playlist", @"queue finished saved=%lu unavailable=%lu failed=%lu rounds=%lu",
+        (unsigned long)run.saved, (unsigned long)run.unavailable,
+        (unsigned long)run.failed.count, (unsigned long)run.round + 1);
+    NSString *message = failed == 0
+        ? [NSString stringWithFormat:
+            YTKACELocalized(@"Downloaded %lu videos"), (unsigned long)run.saved]
+        : [NSString stringWithFormat:
+            YTKACELocalized(@"Downloaded %lu videos, %lu unavailable"),
+            (unsigned long)run.saved, (unsigned long)failed];
+    if (run.saved == 0 && failed != 0) {
+        YTKACEDiscardRestoredRequest();
+        message = YTKACELocalized(
+            @"Play any video once to refresh downloads, then try again.");
+    }
+    dispatch_async(dispatch_get_main_queue(), ^{
+        YTKACEShowNotice(message);
+        [YTKACEDownloadCoordinator.sharedCoordinator
+            flushBatchSharingFromView:nil];
+        [YTKACEDownloadCoordinator.sharedCoordinator endBatchCaptions];
+    });
+}
+
+static void YTKACERunPlaylistItem(YTKACEPlaylistRun *run, NSUInteger index) {
+    if (index >= run.queue.count) {
+        if (run.failed.count == 0 || run.round >= YTKACEPlaylistRetryRounds) {
+            YTKACEFinishPlaylistRun(run);
+            return;
         }
-        dispatch_async(dispatch_get_main_queue(), ^{
-            YTKACEShowNotice(message);
-            [YTKACEDownloadCoordinator.sharedCoordinator
-                flushBatchSharingFromView:nil];
-        });
-        dispatch_async(dispatch_get_main_queue(), ^{
-            [YTKACEDownloadCoordinator.sharedCoordinator endBatchCaptions];
-        });
+        run.round += 1;
+        run.queue = run.failed;
+        run.failed = [NSMutableArray array];
+        YTKACEDownloadLog(@"playlist", @"retry round %lu videos=%lu",
+            (unsigned long)run.round, (unsigned long)run.queue.count);
+        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(3.0 * NSEC_PER_SEC)),
+                       dispatch_get_main_queue(), ^{ YTKACERunPlaylistItem(run, 0); });
         return;
     }
-    NSDictionary *item = queue[index];
+    NSDictionary *item = run.queue[index];
     NSString *videoID = item[@"videoId"];
-    YTKACEResolvePlayerResponse(videoID, ^(id playerResponse, NSError *error) {
-        BOOL queued = NO;
-        if (playerResponse != nil) {
-            [YTKACEStreamResolver setFallbackTitle:item[@"title"] author:item[@"author"] forResponse:playerResponse];
-            queued = [YTKACEDownloadCoordinator.sharedCoordinator
-                enqueueDownloadForResponse:playerResponse
-                                   quality:quality
-                                 audioOnly:audioOnly
-                             savesToPhotos:savesToPhotos
-                                sharesFile:sharesFile];
+    if (run.round > 0) {
+        // The user may have retried it from its card in the meantime.
+        YTKACEDownloadCoordinator *coordinator = YTKACEDownloadCoordinator.sharedCoordinator;
+        if ([coordinator jobWasSaved:item[@"failedJob"]] || [coordinator jobIsPending:item[@"failedJob"]]) {
+            run.saved += 1;
+            YTKACERunPlaylistItem(run, index + 1);
+            return;
         }
-        YTKACEDownloadLog(@"playlist", @"item %lu/%lu video=%@ queued=%d error=%@",
-            (unsigned long)(index + 1), (unsigned long)queue.count, videoID,
-            queued, error.localizedDescription ?: @"none");
-        YTKACEWaitForIdleDownloads(0, ^{
-            YTKACERunPlaylistQueue(queue, index + 1, quality, audioOnly,
-                savesToPhotos, sharesFile, started + (queued ? 1 : 0),
-                failed + (queued ? 0 : 1));
+        YTKACEForgetPlayerResponse(videoID);
+        [YTKACEDownloadProgressView.sharedView dismissFailedJob:item[@"failedJob"]];
+    }
+    YTKACEResolvePlayerResponse(videoID, ^(id playerResponse, NSError *error) {
+        dispatch_async(dispatch_get_main_queue(), ^{
+            YTKACEDownloadCoordinator *coordinator = YTKACEDownloadCoordinator.sharedCoordinator;
+            NSString *identifier = nil;
+            if (playerResponse != nil) {
+                [YTKACEStreamResolver setFallbackTitle:item[@"title"] author:item[@"author"] forResponse:playerResponse];
+                if ([coordinator enqueueDownloadForResponse:playerResponse
+                                                    quality:run.quality
+                                                  audioOnly:run.audioOnly
+                                              savesToPhotos:run.savesToPhotos
+                                                 sharesFile:run.sharesFile]) {
+                    identifier = coordinator.lastEnqueuedIdentifier;
+                }
+            }
+            YTKACEDownloadLog(@"playlist", @"item %lu/%lu video=%@ queued=%d error=%@",
+                (unsigned long)(index + 1), (unsigned long)run.queue.count, videoID,
+                identifier != nil, error.localizedDescription ?: @"none");
+            YTKACEWaitForIdleDownloads(0, ^{
+                // Pending: it's past the wait's limit, or waiting for a subtitle choice. It carries
+                // on by itself; downloading it again would save it twice.
+                if ([coordinator jobWasSaved:identifier] || [coordinator jobIsPending:identifier]) {
+                    run.saved += 1;
+                } else if (identifier == nil && playerResponse != nil) {
+                    // YouTube answered, but the video has nothing to download.
+                    run.unavailable += 1;
+                } else if (![coordinator jobWasCancelled:identifier]) {
+                    YTKACEDownloadLog(@"playlist", @"item failed video=%@ round=%lu", videoID, (unsigned long)run.round);
+                    NSMutableDictionary *again = [item mutableCopy];
+                    again[@"failedJob"] = identifier;
+                    [run.failed addObject:again];
+                }
+                YTKACERunPlaylistItem(run, index + 1);
+            });
         });
     });
 }
@@ -426,8 +480,14 @@ static void YTKACEStartPlaylistDownload(NSArray<NSDictionary *> *items,
             }
             [YTKACEDownloadCoordinator.sharedCoordinator beginBatchCaptions];
             YTKACEWaitForIdleDownloads(0, ^{
-                YTKACERunPlaylistQueue(queue, 0, quality, audioOnly,
-                                       savesToPhotos, sharesFile, 0, 0);
+                YTKACEPlaylistRun *run = [YTKACEPlaylistRun new];
+                run.queue = queue;
+                run.failed = [NSMutableArray array];
+                run.quality = quality;
+                run.audioOnly = audioOnly;
+                run.savesToPhotos = savesToPhotos;
+                run.sharesFile = sharesFile;
+                YTKACERunPlaylistItem(run, 0);
             });
         }];
 }
@@ -652,6 +712,9 @@ NSString *YTKACEYouTubeAuthHeader(void) {
     return nil;
 }
 
+// A page of the last playlist never loaded, so its list is short.
+static BOOL YTKACELastPlaylistIncomplete;
+
 static NSArray<NSDictionary *> *YTKACEFetchPlaylistPages(NSString *playlistID, NSString *authHeader, NSUInteger *pagesOut) {
     NSMutableArray<NSDictionary *> *items = [NSMutableArray array];
     NSMutableSet<NSString *> *seen = [NSMutableSet set];
@@ -690,20 +753,36 @@ static NSArray<NSDictionary *> *YTKACEFetchPlaylistPages(NSString *playlistID, N
         if (authHeader.length != 0) [request setValue:authHeader forHTTPHeaderField:@"Authorization"];
         if (authHeader.length != 0 && pageID.length != 0) [request setValue:pageID forHTTPHeaderField:@"X-Goog-PageId"];
         request.HTTPBody = [NSJSONSerialization dataWithJSONObject:body options:0 error:nil];
-        dispatch_semaphore_t done = dispatch_semaphore_create(0);
-        __block NSData *data = nil;
-        __block NSInteger status = 0;
-        [[session dataTaskWithRequest:request
-            completionHandler:^(NSData *result, NSURLResponse *response, __unused NSError *error) {
-            data = result;
-            if ([response isKindOfClass:NSHTTPURLResponse.class]) status = ((NSHTTPURLResponse *)response).statusCode;
-            dispatch_semaphore_signal(done);
-        }] resume];
-        dispatch_semaphore_wait(done, dispatch_time(DISPATCH_TIME_NOW, (int64_t)(25 * NSEC_PER_SEC)));
-        id json = data != nil ? [NSJSONSerialization JSONObjectWithData:data options:0 error:nil] : nil;
+        NSData *data = nil;
+        NSInteger status = 0;
+        id json = nil;
+        // One bad page would drop every video after it, so give it 3 tries.
+        for (NSUInteger attempt = 0; attempt < 3; attempt++) {
+            if (attempt != 0) [NSThread sleepForTimeInterval:(double)attempt];
+            dispatch_semaphore_t done = dispatch_semaphore_create(0);
+            __block NSData *received = nil;
+            __block NSInteger code = 0;
+            [[session dataTaskWithRequest:request
+                completionHandler:^(NSData *result, NSURLResponse *response, __unused NSError *error) {
+                received = result;
+                if ([response isKindOfClass:NSHTTPURLResponse.class]) code = ((NSHTTPURLResponse *)response).statusCode;
+                dispatch_semaphore_signal(done);
+            }] resume];
+            const BOOL answered = dispatch_semaphore_wait(done,
+                dispatch_time(DISPATCH_TIME_NOW, (int64_t)(25 * NSEC_PER_SEC))) == 0;
+            data = answered ? received : nil;
+            status = answered ? code : 0;
+            json = data != nil ? [NSJSONSerialization JSONObjectWithData:data options:0 error:nil] : nil;
+            if ([json isKindOfClass:NSDictionary.class] && status < 400) break;
+            // Refused, not dropped: asking again won't help.
+            if (status >= 400 && status < 500 && status != 429) break;
+            YTKACEDownloadLog(@"playlist", @"page %lu try %lu failed status=%ld", (unsigned long)page,
+                              (unsigned long)attempt + 1, (long)status);
+        }
         if (![json isKindOfClass:NSDictionary.class] || status >= 400) {
             YTKACEDownloadLog(@"playlist", @"page %lu failed status=%ld bytes=%lu auth=%d", (unsigned long)page,
                               (long)status, (unsigned long)data.length, authHeader.length != 0);
+            YTKACELastPlaylistIncomplete = items.count != 0;
             break;
         }
         id newVisitor = json[@"responseContext"][@"visitorData"];
@@ -743,6 +822,7 @@ static NSArray<NSDictionary *> *YTKACEFetchPlaylistPages(NSString *playlistID, N
 }
 
 static void YTKACEFetchFullPlaylist(NSString *playlistID, void (^completion)(NSArray<NSDictionary *> *items)) {
+    YTKACELastPlaylistIncomplete = NO;
     if (playlistID.length == 0) {
         completion(nil);
         return;
@@ -762,7 +842,12 @@ static void YTKACEFetchFullPlaylist(NSString *playlistID, void (^completion)(NSA
         }
         YTKACEDownloadLog(@"playlist", @"fetched %lu items in %lu pages for %@", (unsigned long)items.count,
                           (unsigned long)pages, playlistID);
-        dispatch_async(dispatch_get_main_queue(), ^{ completion(items.count != 0 ? items : nil); });
+        dispatch_async(dispatch_get_main_queue(), ^{
+            completion(items.count != 0 ? items : nil);
+            if (YTKACELastPlaylistIncomplete) {
+                YTKACEShowNotice(YTKACELocalized(@"Some videos didn't load. Try again to get them all."));
+            }
+        });
     });
 }
 

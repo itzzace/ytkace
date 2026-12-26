@@ -200,6 +200,12 @@ void YTKACESetShortsNewFullscreen(UIView *container, BOOL fullscreen) {
 @property(nonatomic, strong) NSMutableDictionary<NSNumber *, YTKACEDownloadJob *> *jobs;
 @property(nonatomic, strong) NSMutableDictionary<NSString *, YTKACEDownloadJob *> *activeJobs;
 @property(nonatomic, strong) NSMutableDictionary<NSString *, YTKACEDownloadJob *> *retryableJobs;
+@property(nonatomic, copy, readwrite, nullable) NSString *lastEnqueuedIdentifier;
+// Job identifiers: launched, saved, cancelled, and what a retried one became.
+@property(nonatomic, strong) NSMutableSet<NSString *> *launchedJobs;
+@property(nonatomic, strong) NSMutableSet<NSString *> *savedJobs;
+@property(nonatomic, strong) NSMutableSet<NSString *> *cancelledJobs;
+@property(nonatomic, strong) NSMutableDictionary<NSString *, NSString *> *retriedJobs;
 @property(nonatomic, weak) UIView *downloadSourceView;
 @property(nonatomic, strong, nullable) id externalResponse;
 @property(nonatomic, weak) UIView *externalSourceView;
@@ -321,6 +327,10 @@ void YTKACESaveVideoToPhotosFile(NSURL *url,
     if (self) {
         _jobs = [NSMutableDictionary dictionary];
         _activeJobs = [NSMutableDictionary dictionary];
+        _launchedJobs = [NSMutableSet set];
+        _savedJobs = [NSMutableSet set];
+        _cancelledJobs = [NSMutableSet set];
+        _retriedJobs = [NSMutableDictionary dictionary];
         NSURLSessionConfiguration *configuration =
             NSURLSessionConfiguration.defaultSessionConfiguration;
         configuration.timeoutIntervalForRequest = 30.0;
@@ -349,6 +359,7 @@ void YTKACESaveVideoToPhotosFile(NSURL *url,
         };
         YTKACEDownloadProgressView.sharedView.cancelHandler = ^(NSString *identifier) {
             YTKACEDownloadJob *job = weakSelf.activeJobs[identifier];
+            if (job != nil) [weakSelf noteJob:identifier in:weakSelf.cancelledJobs];
             if (job != nil && job.sabrTask == nil && job.task == nil && job.directTask == nil) {
                 job.cancelled = YES;
                 [YTKACEDownloadProgressView.sharedView finishJob:identifier
@@ -1599,6 +1610,7 @@ static NSInteger YTKACEAudioKbps(YTKACEStreamOption *option) {
     }
     YTKACEDownloadLog(job.identifier, @"destination photos=%d share=%d",
         job.savesToPhotos, job.sharesFile);
+    self.lastEnqueuedIdentifier = job.identifier;
     [self chooseCaptionsForJob:job then:^{
         [self launchJob:job];
     }];
@@ -1610,6 +1622,7 @@ static NSInteger YTKACEAudioKbps(YTKACEStreamOption *option) {
         if (self.retryableJobs.count >= 24) [self.retryableJobs removeAllObjects];
         self.retryableJobs[job.identifier] = job;
         self.activeJobs[job.identifier] = job;
+        [self noteJob:job.identifier in:self.launchedJobs];
         [YTKACEDownloadProgressView.sharedView beginJob:job.identifier
             title:job.title thumbnailURL:job.thumbnailURL];
         YTKACEDownloadLog(job.identifier,
@@ -1650,6 +1663,7 @@ static NSInteger YTKACEAudioKbps(YTKACEStreamOption *option) {
     job.captionURL = old.captionURL;
     job.captionLanguage = old.captionLanguage;
     YTKACEDownloadLog(job.identifier, @"retry of %@", identifier);
+    @synchronized (self.savedJobs) { self.retriedJobs[identifier] = job.identifier; }
     [self launchJob:job];
 }
 
@@ -1788,6 +1802,34 @@ static NSInteger YTKACEAudioKbps(YTKACEStreamOption *option) {
                            sourceView:sourceView actions:actions];
 }
 
+- (void)noteJob:(NSString *)identifier in:(NSMutableSet<NSString *> *)set {
+    @synchronized (self.savedJobs) { [set addObject:identifier]; }
+}
+
+- (NSString *)latestJob:(NSString *)identifier {
+    @synchronized (self.savedJobs) {
+        while (identifier != nil && self.retriedJobs[identifier] != nil) identifier = self.retriedJobs[identifier];
+    }
+    return identifier;
+}
+
+- (BOOL)jobWasSaved:(NSString *)identifier {
+    identifier = [self latestJob:identifier];
+    @synchronized (self.savedJobs) { return identifier != nil && [self.savedJobs containsObject:identifier]; }
+}
+
+- (BOOL)jobWasCancelled:(NSString *)identifier {
+    identifier = [self latestJob:identifier];
+    @synchronized (self.savedJobs) { return identifier != nil && [self.cancelledJobs containsObject:identifier]; }
+}
+
+- (BOOL)jobIsPending:(NSString *)identifier {
+    identifier = [self latestJob:identifier];
+    if (identifier == nil) return NO;
+    if (self.activeJobs[identifier] != nil) return YES;
+    @synchronized (self.savedJobs) { return ![self.launchedJobs containsObject:identifier]; }
+}
+
 - (NSUInteger)activeJobCount {
     return self.activeJobs.count;
 }
@@ -1849,12 +1891,13 @@ static NSInteger YTKACEAudioKbps(YTKACEStreamOption *option) {
     self.playerResponse = response;
     self.pendingSavesToPhotos = savesToPhotos;
     self.pendingSharesFile = sharesFile;
+    self.lastEnqueuedIdentifier = nil;
     [self beginSABRDownloadVideo:video audio:audio audioOnly:audioOnly
                         category:audioOnly ? @"Audio" : @"Video"];
     self.playerResponse = previousResponse;
     self.pendingSavesToPhotos = previousPhotos;
     self.pendingSharesFile = previousShare;
-    return YES;
+    return self.lastEnqueuedIdentifier != nil;
 }
 
 - (YTKACEStreamOption *)fallbackVideoForJob:(YTKACEDownloadJob *)job {
@@ -2219,6 +2262,7 @@ static NSInteger YTKACEAudioKbps(YTKACEStreamOption *option) {
         [self showAlertWithTitle:YTKACELocalized(@"Save failed")
             message:[self failureMessageForError:error job:job]];
     } else {
+        [self noteJob:job.identifier in:self.savedJobs];
         __weak YTKACEDownloadCoordinator *weakSelf = self;
         [self attachSubtitlesForJob:job destination:destination then:^{
             YTKACEDownloadCoordinator *strongSelf = weakSelf;

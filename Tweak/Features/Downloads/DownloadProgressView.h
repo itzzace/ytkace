@@ -17,6 +17,8 @@ FOUNDATION_EXPORT NSNotificationName const YTKACEDownloadJobsDidChangeNotificati
 - (NSArray<NSDictionary *> *)jobSnapshot;
 - (void)cancelOrDismissJob:(NSString *)identifier;
 - (void)retryJob:(NSString *)identifier;
+// Takes a failed job off the card, when it's about to be downloaded again.
+- (void)dismissFailedJob:(NSString *)identifier;
 - (void)togglePauseJob:(NSString *)identifier;
 - (void)beginJob:(NSString *)identifier
            title:(NSString *)title
