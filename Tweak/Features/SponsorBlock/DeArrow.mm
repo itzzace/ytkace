@@ -340,6 +340,25 @@ static void YTKACEWriteTitle(id textNode, NSString *title) {
     else dispatch_async(dispatch_get_main_queue(), work);
 }
 
+// The title is the row's biggest text. Where it sits among the others depends on the layout
+// (some put the channel, views and date after it, some buttons too).
+static id YTKACETitleNode(NSArray *nodes) {
+    id best = nil;
+    CGFloat bestSize = 0.0;
+    for (id node in nodes) {
+        NSAttributedString *text = YTKACESend(node, @selector(attributedText));
+        if (![text isKindOfClass:NSAttributedString.class] || text.length == 0 ||
+            YTKACELooksLikeDuration(text.string)) continue;
+        UIFont *font = [text attribute:NSFontAttributeName atIndex:0 effectiveRange:NULL];
+        const CGFloat size = [font isKindOfClass:UIFont.class] ? font.pointSize : 0.0;
+        if (size > bestSize + 0.1) {
+            best = node;
+            bestSize = size;
+        }
+    }
+    return best;
+}
+
 static void YTKACEApplyTitleToCell(id root, NSString *videoID) {
     if (root == nil || videoID.length == 0 || !YTKACEReplacingTitles()) return;
 
@@ -354,10 +373,8 @@ static void YTKACEApplyTitleToCell(id root, NSString *videoID) {
     NSMutableArray *nodes = [NSMutableArray array];
     YTKACECollectTextNodes(root, 0, nodes);
     if (nodes.count < 2) return;
-    id candidate = nodes[nodes.count - 2];
-    NSString *text = YTKACENodeText(candidate);
-    if ([text isEqualToString:title]) return;
-    if (YTKACELooksLikeDuration(text)) return;
+    id candidate = YTKACETitleNode(nodes);
+    if (candidate == nil || [YTKACENodeText(candidate) isEqualToString:title]) return;
     YTKACEWriteTitle(candidate, title);
 }
 
