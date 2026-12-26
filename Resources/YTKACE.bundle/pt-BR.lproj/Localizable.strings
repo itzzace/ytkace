@@ -1403,3 +1403,7 @@
 "Find segments without sending SponsorBlock the exact video (K-anonymity)." = "Encontra trechos sem enviar ao SponsorBlock o vídeo exato (K-anonymity).";
 "Hide Download in Fullscreen" = "Ocultar download em tela cheia";
 "Hides the download button when you pinch out or use Clear Screen." = "Oculta o botão de download ao afastar os dedos ou limpar a tela.";
+"Audio Quality" = "Qualidade do áudio";
+"Lower quality makes smaller files." = "Qualidade menor gera arquivos menores.";
+"Medium" = "Média";
+"Low" = "Baixa";

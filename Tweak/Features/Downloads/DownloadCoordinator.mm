@@ -1272,14 +1272,7 @@ void YTKACESaveVideoToPhotosFile(NSURL *url,
 }
 
 - (BOOL)isStableVolumeOption:(YTKACEStreamOption *)option {
-    if (option.xtags.length == 0) return NO;
-    NSString *padded = [option.xtags stringByReplacingOccurrencesOfString:@"-" withString:@"+"];
-    padded = [padded stringByReplacingOccurrencesOfString:@"_" withString:@"/"];
-    while (padded.length % 4 != 0) padded = [padded stringByAppendingString:@"="];
-    NSData *data = [[NSData alloc] initWithBase64EncodedString:padded options:0];
-    NSString *text = data == nil ? nil :
-        [[NSString alloc] initWithData:data encoding:NSASCIIStringEncoding];
-    return [text containsString:@"drc"];
+    return [YTKACEStreamResolver isStableVolumeOption:option];
 }
 
 - (NSString *)sizeTextForOption:(YTKACEStreamOption *)option {
@@ -1321,6 +1314,37 @@ static YTKACEStreamOption *YTKACEPreferredAudio(NSArray<YTKACEStreamOption *> *o
         if (option.isDefaultAudio) return option;
     }
     return options.count == 1 ? options.firstObject : nil;
+}
+
+// With an Audio Quality set, each language gets one row; with Ask, all of them.
+static NSArray<YTKACEStreamOption *> *YTKACEOneAudioPerLanguage(NSArray<YTKACEStreamOption *> *options) {
+    NSMutableArray<NSString *> *order = [NSMutableArray array];
+    NSMutableDictionary<NSString *, NSMutableArray<YTKACEStreamOption *> *> *byLanguage = [NSMutableDictionary dictionary];
+    for (YTKACEStreamOption *option in options) {
+        NSString *key = option.languageLabel ?: @"";
+        if (byLanguage[key] == nil) {
+            byLanguage[key] = [NSMutableArray array];
+            [order addObject:key];
+        }
+        [byLanguage[key] addObject:option];
+    }
+    NSMutableArray<YTKACEStreamOption *> *picked = [NSMutableArray array];
+    for (NSString *key in order) {
+        YTKACEStreamOption *option = [YTKACEStreamResolver audioForQualitySettingInOptions:byLanguage[key]];
+        if (option != nil) [picked addObject:option];
+        else [picked addObjectsFromArray:byLanguage[key]];
+    }
+    return picked;
+}
+
+// YouTube's m4a formats by their usual names; the listed bitrate is a peak.
+static NSInteger YTKACEAudioKbps(YTKACEStreamOption *option) {
+    switch (option.itag) {
+        case 139: return 48;
+        case 140: return 128;
+        case 141: return 256;
+        default: return option.bitrate / 1000;
+    }
 }
 
 - (void)presentDirectVideoMenuForCategory:(NSString *)category {
@@ -1393,6 +1417,7 @@ static YTKACEStreamOption *YTKACEPreferredAudio(NSArray<YTKACEStreamOption *> *o
         return left.bitrate > right.bitrate ? NSOrderedAscending : NSOrderedDescending;
     }];
     __weak YTKACEDownloadCoordinator *weakSelf = self;
+    audios = [YTKACEOneAudioPerLanguage(audios) mutableCopy];
     YTKACEStreamOption *preferredAudio = YTKACEPreferredAudio(audios);
     if (preferredAudio != nil) {
         [self beginSABRDownloadVideo:videoOption audio:preferredAudio audioOnly:audioOnly category:category];
@@ -1514,6 +1539,8 @@ static YTKACEStreamOption *YTKACEPreferredAudio(NSArray<YTKACEStreamOption *> *o
         [self beginSABRDownloadVideo:videoOption audio:preferredAudio audioOnly:audioOnly category:category];
         return;
     }
+    options = YTKACEOneAudioPerLanguage(
+        [YTKACEStreamResolver allAudioOptionsFromPlayerResponse:self.playerResponse]);
     __weak YTKACEDownloadCoordinator *weakSelf = self;
     NSMutableArray *actions = [NSMutableArray array];
     for (YTKACEStreamOption *option in options) {
@@ -1521,8 +1548,8 @@ static YTKACEStreamOption *YTKACEPreferredAudio(NSArray<YTKACEStreamOption *> *o
             ? [NSByteCountFormatter stringFromByteCount:option.contentLength
                 countStyle:NSByteCountFormatterCountStyleFile] : YTKACELocalized(@"Unknown size");
         NSString *defaultText = option.isDefaultAudio ? YTKACELocalized(@" (Default)") : @"";
-        NSString *title = [NSString stringWithFormat:@"%@%@ · %@",
-            option.languageLabel, defaultText, size];
+        NSString *title = [NSString stringWithFormat:@"%@%@ · %ld kbps · %@",
+            option.languageLabel, defaultText, (long)YTKACEAudioKbps(option), size];
         [actions addObject:[self sheetAction:title icon:@"music.note"
             secondary:nil handler:^{
                 [weakSelf beginSABRDownloadVideo:videoOption
@@ -1927,7 +1954,17 @@ static YTKACEStreamOption *YTKACEPreferredAudio(NSArray<YTKACEStreamOption *> *o
     NSArray<YTKACEStreamOption *> *audios =
         [YTKACEStreamResolver audioOptionsFromPlayerResponse:job.playerResponse];
     YTKACEStreamOption *audio = nil;
+    // The same quality that was picked, if SABR has it.
+    for (YTKACEStreamOption *option in
+         [YTKACEStreamResolver allAudioOptionsFromPlayerResponse:job.playerResponse]) {
+        if (option.itag == job.audioOption.itag &&
+            [option.languageLabel isEqualToString:job.audioOption.languageLabel]) {
+            audio = option;
+            break;
+        }
+    }
     for (YTKACEStreamOption *option in audios) {
+        if (audio != nil) break;
         if ([option.languageLabel isEqualToString:job.audioOption.languageLabel]) {
             audio = option;
             break;

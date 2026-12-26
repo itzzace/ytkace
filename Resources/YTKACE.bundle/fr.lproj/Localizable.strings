@@ -1445,3 +1445,7 @@ YouTube doit être redémarré pour que cela prenne effet.";
 "Find segments without sending SponsorBlock the exact video (K-anonymity)." = "Trouve les segments sans envoyer la vidéo exacte à SponsorBlock (K-anonymity).";
 "Hide Download in Fullscreen" = "Masquer le téléchargement en plein écran";
 "Hides the download button when you pinch out or use Clear Screen." = "Masque le bouton de téléchargement quand vous écartez les doigts ou videz l’écran.";
+"Audio Quality" = "Qualité audio";
+"Lower quality makes smaller files." = "Une qualité plus basse donne des fichiers plus petits.";
+"Medium" = "Moyenne";
+"Low" = "Basse";

@@ -219,7 +219,36 @@ static YTKACEStreamOption *YTKACEOptionFromFormat(id format, BOOL adaptive) {
     return option;
 }
 
+// Audio Quality: 0 ask (the best where nothing can ask, like playlists), -1 best,
+// 1 medium (128 kbps), 2 low (48 kbps).
+static NSInteger YTKACEAudioQuality(void) {
+    return [NSUserDefaults.standardUserDefaults integerForKey:@"YTKACE.Preference.Downloads.AudioQuality"];
+}
+
+static BOOL YTKACEAudioFitsBetter(YTKACEStreamOption *option, YTKACEStreamOption *current, NSInteger quality) {
+    if (option.isDefaultAudio != current.isDefaultAudio) return option.isDefaultAudio;
+    const BOOL stable = [YTKACEStreamResolver isStableVolumeOption:option];
+    if (stable != [YTKACEStreamResolver isStableVolumeOption:current]) return !stable;
+    if (quality <= 0) return option.bitrate > current.bitrate;
+    // The best one under the limit, or the smallest when none is under it.
+    const NSInteger limit = quality == 1 ? 192000 : 96000;
+    const BOOL fits = option.bitrate <= limit;
+    if (fits != (current.bitrate <= limit)) return fits;
+    return fits ? option.bitrate > current.bitrate : option.bitrate < current.bitrate;
+}
+
 @implementation YTKACEStreamResolver
+
++ (BOOL)isStableVolumeOption:(YTKACEStreamOption *)option {
+    if (option.xtags.length == 0) return NO;
+    NSString *padded = [option.xtags stringByReplacingOccurrencesOfString:@"-" withString:@"+"];
+    padded = [padded stringByReplacingOccurrencesOfString:@"_" withString:@"/"];
+    while (padded.length % 4 != 0) padded = [padded stringByAppendingString:@"="];
+    NSData *data = [[NSData alloc] initWithBase64EncodedString:padded options:0];
+    NSString *text = data == nil ? nil :
+        [[NSString alloc] initWithData:data encoding:NSASCIIStringEncoding];
+    return [text containsString:@"drc"];
+}
 
 + (NSArray<YTKACEStreamOption *> *)optionsFromPlayerResponse:(id)playerResponse {
     id streamingData = YTKACEStreamingData(playerResponse);
@@ -291,7 +320,39 @@ static YTKACEStreamOption *YTKACEOptionFromFormat(id format, BOOL adaptive) {
         }];
 }
 
++ (NSArray<YTKACEStreamOption *> *)allAudioOptionsFromPlayerResponse:(id)playerResponse {
+    NSMutableDictionary<NSString *, YTKACEStreamOption *> *byFormat = [NSMutableDictionary dictionary];
+    for (YTKACEStreamOption *option in [self optionsFromPlayerResponse:playerResponse]) {
+        if (![option.mimeType hasPrefix:@"audio/mp4"]) continue;
+        // Stable volume repeats every format; keep the normal one.
+        NSString *key = [NSString stringWithFormat:@"%@|%ld", option.languageLabel, (long)option.itag];
+        YTKACEStreamOption *current = byFormat[key];
+        if (current == nil || YTKACEAudioFitsBetter(option, current, 0)) byFormat[key] = option;
+    }
+    return [byFormat.allValues sortedArrayUsingComparator:
+        ^NSComparisonResult(YTKACEStreamOption *left, YTKACEStreamOption *right) {
+            if (left.isDefaultAudio != right.isDefaultAudio) {
+                return left.isDefaultAudio ? NSOrderedAscending : NSOrderedDescending;
+            }
+            NSComparisonResult language = [left.languageLabel localizedCaseInsensitiveCompare:right.languageLabel];
+            if (language != NSOrderedSame || left.bitrate == right.bitrate) return language;
+            return left.bitrate > right.bitrate ? NSOrderedAscending : NSOrderedDescending;
+        }];
+}
+
++ (YTKACEStreamOption *)audioForQualitySettingInOptions:(NSArray<YTKACEStreamOption *> *)options {
+    const NSInteger quality = YTKACEAudioQuality();
+    if (quality == 0) return nil;
+    YTKACEStreamOption *best = nil;
+    for (YTKACEStreamOption *option in options) {
+        if (![option.mimeType hasPrefix:@"audio/mp4"]) continue;
+        if (best == nil || YTKACEAudioFitsBetter(option, best, quality)) best = option;
+    }
+    return best;
+}
+
 + (NSArray<YTKACEStreamOption *> *)audioOptionsFromPlayerResponse:(id)playerResponse {
+    const NSInteger quality = YTKACEAudioQuality();
     NSArray *options = [self optionsFromPlayerResponse:playerResponse];
     NSMutableDictionary<NSString *, YTKACEStreamOption *> *byLanguage =
         [NSMutableDictionary dictionary];
@@ -302,7 +363,7 @@ static YTKACEStreamOption *YTKACEOptionFromFormat(id format, BOOL adaptive) {
         NSString *key = option.languageLabel.length != 0
             ? option.languageLabel : YTKACELocalized(@"Original audio");
         YTKACEStreamOption *current = byLanguage[key];
-        if (current == nil || option.isDefaultAudio || option.bitrate > current.bitrate) {
+        if (current == nil || YTKACEAudioFitsBetter(option, current, quality)) {
             byLanguage[key] = option;
         }
     }

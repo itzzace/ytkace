@@ -1445,3 +1445,7 @@ Richiede il riavvio di YouTube.";
 "Find segments without sending SponsorBlock the exact video (K-anonymity)." = "Trova i segmenti senza inviare a SponsorBlock il video esatto (K-anonymity).";
 "Hide Download in Fullscreen" = "Nascondi download a schermo intero";
 "Hides the download button when you pinch out or use Clear Screen." = "Nasconde il pulsante di download quando allarghi con due dita o liberi lo schermo.";
+"Audio Quality" = "Qualità audio";
+"Lower quality makes smaller files." = "Una qualità più bassa crea file più piccoli.";
+"Medium" = "Media";
+"Low" = "Bassa";

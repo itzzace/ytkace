@@ -1456,3 +1456,7 @@ This requires a YouTube restart to take effect.";
 "Find segments without sending SponsorBlock the exact video (K-anonymity)." = "Find segments without sending SponsorBlock the exact video (K-anonymity).";
 "Hide Download in Fullscreen" = "Hide Download in Fullscreen";
 "Hides the download button when you pinch out or use Clear Screen." = "Hides the download button when you pinch out or use Clear Screen.";
+"Audio Quality" = "Audio Quality";
+"Lower quality makes smaller files." = "Lower quality makes smaller files.";
+"Medium" = "Medium";
+"Low" = "Low";

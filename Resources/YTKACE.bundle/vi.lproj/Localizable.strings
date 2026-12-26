@@ -1445,3 +1445,7 @@ Cần khởi động lại YouTube để có hiệu lực.";
 "Find segments without sending SponsorBlock the exact video (K-anonymity)." = "Tìm phân đoạn mà không gửi video chính xác cho SponsorBlock (K-anonymity).";
 "Hide Download in Fullscreen" = "Ẩn nút tải khi toàn màn hình";
 "Hides the download button when you pinch out or use Clear Screen." = "Ẩn nút tải xuống khi bạn mở rộng hai ngón tay hoặc xóa màn hình.";
+"Audio Quality" = "Chất lượng âm thanh";
+"Lower quality makes smaller files." = "Chất lượng thấp hơn cho tệp nhỏ hơn.";
+"Medium" = "Trung bình";
+"Low" = "Thấp";

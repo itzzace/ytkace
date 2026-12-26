@@ -1445,3 +1445,7 @@ Geçerli olması için YouTube'un yeniden başlatılması gerekir.";
 "Find segments without sending SponsorBlock the exact video (K-anonymity)." = "SponsorBlock’a tam videoyu göndermeden bölümleri bulur (K-anonymity).";
 "Hide Download in Fullscreen" = "Tam Ekranda İndirmeyi Gizle";
 "Hides the download button when you pinch out or use Clear Screen." = "Parmaklarını açtığında veya ekranı temizlediğinde indirme düğmesini gizler.";
+"Audio Quality" = "Ses Kalitesi";
+"Lower quality makes smaller files." = "Düşük kalite daha küçük dosyalar oluşturur.";
+"Medium" = "Orta";
+"Low" = "Düşük";

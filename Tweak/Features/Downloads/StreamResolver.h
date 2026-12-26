@@ -24,7 +24,13 @@ NS_ASSUME_NONNULL_BEGIN
 @interface YTKACEStreamResolver : NSObject
 + (NSArray<YTKACEStreamOption *> *)optionsFromPlayerResponse:(id)playerResponse;
 + (NSArray<YTKACEStreamOption *> *)videoOptionsFromPlayerResponse:(id)playerResponse;
+// One per language, following the Audio Quality setting.
 + (NSArray<YTKACEStreamOption *> *)audioOptionsFromPlayerResponse:(id)playerResponse;
+// Every bitrate of every language, best first within a language.
++ (NSArray<YTKACEStreamOption *> *)allAudioOptionsFromPlayerResponse:(id)playerResponse;
+// The one the Audio Quality setting asks for; nil when it's set to Ask.
++ (nullable YTKACEStreamOption *)audioForQualitySettingInOptions:(NSArray<YTKACEStreamOption *> *)options;
++ (BOOL)isStableVolumeOption:(YTKACEStreamOption *)option;
 + (nullable YTKACEStreamOption *)bestVideoFromPlayerResponse:(id)playerResponse;
 + (nullable YTKACEStreamOption *)bestPiPVideoFromPlayerResponse:(id)playerResponse;
 + (nullable YTKACEStreamOption *)bestAudioFromPlayerResponse:(id)playerResponse;

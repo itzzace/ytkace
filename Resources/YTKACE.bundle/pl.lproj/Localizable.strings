@@ -1428,3 +1428,7 @@ This requires a YouTube restart to take effect." = "✅ Przywracanie odtwarzania
 "Find segments without sending SponsorBlock the exact video (K-anonymity)." = "Znajduje segmenty bez wysyłania do SponsorBlock dokładnego filmu (K-anonymity).";
 "Hide Download in Fullscreen" = "Ukryj pobieranie na pełnym ekranie";
 "Hides the download button when you pinch out or use Clear Screen." = "Ukrywa przycisk pobierania po rozsunięciu palców lub wyczyszczeniu ekranu.";
+"Audio Quality" = "Jakość dźwięku";
+"Lower quality makes smaller files." = "Niższa jakość daje mniejsze pliki.";
+"Medium" = "Średnia";
+"Low" = "Niska";

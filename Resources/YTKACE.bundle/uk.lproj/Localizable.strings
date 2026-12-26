@@ -1396,3 +1396,7 @@
 "Find segments without sending SponsorBlock the exact video (K-anonymity)." = "Знаходить сегменти, не надсилаючи SponsorBlock точне відео (K-anonymity).";
 "Hide Download in Fullscreen" = "Сховати завантаження на весь екран";
 "Hides the download button when you pinch out or use Clear Screen." = "Ховає кнопку завантаження, коли розводите пальці або очищаєте екран.";
+"Audio Quality" = "Якість звуку";
+"Lower quality makes smaller files." = "Що нижча якість, то менші файли.";
+"Medium" = "Середня";
+"Low" = "Низька";

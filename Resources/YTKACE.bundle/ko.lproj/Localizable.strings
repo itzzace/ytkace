@@ -1445,3 +1445,7 @@ This requires a YouTube restart to take effect." = "✅ 재생 복구 기능이 
 "Find segments without sending SponsorBlock the exact video (K-anonymity)." = "정확한 동영상을 SponsorBlock에 보내지 않고 구간을 찾습니다 (K-anonymity).";
 "Hide Download in Fullscreen" = "전체 화면에서 다운로드 숨기기";
 "Hides the download button when you pinch out or use Clear Screen." = "두 손가락으로 확대하거나 화면을 비우면 다운로드 버튼을 숨깁니다.";
+"Audio Quality" = "오디오 음질";
+"Lower quality makes smaller files." = "음질이 낮을수록 파일이 작아집니다.";
+"Medium" = "보통";
+"Low" = "낮음";

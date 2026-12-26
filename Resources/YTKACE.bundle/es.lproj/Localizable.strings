@@ -1428,3 +1428,7 @@ This requires a YouTube restart to take effect." = "✅ Los hooks de recuperaci�
 "Find segments without sending SponsorBlock the exact video (K-anonymity)." = "Encuentra segmentos sin enviar a SponsorBlock el video exacto (K-anonymity).";
 "Hide Download in Fullscreen" = "Ocultar descarga en pantalla completa";
 "Hides the download button when you pinch out or use Clear Screen." = "Oculta el botón de descarga al ampliar con dos dedos o limpiar la pantalla.";
+"Audio Quality" = "Calidad de audio";
+"Lower quality makes smaller files." = "Una calidad menor crea archivos más pequeños.";
+"Medium" = "Media";
+"Low" = "Baja";

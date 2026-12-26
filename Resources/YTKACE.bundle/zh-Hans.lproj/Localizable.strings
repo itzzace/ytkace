@@ -1445,3 +1445,7 @@ This requires a YouTube restart to take effect." = "✅ 播放恢复钩子将在
 "Find segments without sending SponsorBlock the exact video (K-anonymity)." = "查找片段时不向 SponsorBlock 发送具体视频（K-anonymity）。";
 "Hide Download in Fullscreen" = "全屏时隐藏下载按钮";
 "Hides the download button when you pinch out or use Clear Screen." = "双指放大或清屏时隐藏下载按钮。";
+"Audio Quality" = "音频质量";
+"Lower quality makes smaller files." = "质量越低，文件越小。";
+"Medium" = "中";
+"Low" = "低";
