@@ -270,6 +270,27 @@ static void YTKACEActionSheetDidAppear(id receiver, SEL selector, BOOL animated)
     YTKACEStyleLegacyQualitySurface(receiver);
 }
 
+// Some rows (Watch Later's, with their drag handles) are painted with YouTube's page background
+// themselves instead of taking it from the palette above.
+// The color goes straight to the row's layer, not through its view.
+static IMP OriginalDisplayLayerSetBackground;
+
+static BOOL YTKACEIsPageGray(CGColorRef color) {
+    if (color == NULL || CGColorGetAlpha(color) < 0.99) return NO;
+    const size_t count = CGColorGetNumberOfComponents(color);
+    const CGFloat *parts = CGColorGetComponents(color);
+    if (parts == NULL || (count != 2 && count != 4)) return NO;
+    for (size_t index = 0; index + 1 < count; index++) {
+        if (fabs(parts[index] - 15.0 / 255.0) > 0.002) return NO;
+    }
+    return YES;
+}
+
+static void YTKACEDisplayLayerSetBackground(CALayer *receiver, SEL selector, CGColorRef color) {
+    if (YTKACEIsPageGray(color) && YTKACEOLEDActive(nil)) color = UIColor.blackColor.CGColor;
+    ((void (*)(id, SEL, CGColorRef))OriginalDisplayLayerSetBackground)(receiver, selector, color);
+}
+
 void YTKACEInstallOLEDHooks(void) {
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
@@ -302,6 +323,8 @@ void YTKACEInstallOLEDHooks(void) {
         YTKACEInstallColorHook(@"YTCommonColorPalette", selector, YES);
     }
 
+    YTKACEInstallInstanceHook(@"_ASDisplayLayer", @"setBackgroundColor:",
+                              (IMP)YTKACEDisplayLayerSetBackground, &OriginalDisplayLayerSetBackground);
     YTKACEInstallInstanceHook(@"YTActionSheetDialogViewController",
                               @"viewWillAppear:",
                               (IMP)YTKACEActionSheetWillAppear,
