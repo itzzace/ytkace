@@ -6,6 +6,11 @@
 
 static NSString *const YTKACEHomePageLimitKey = @"YTKACE.Preference.Feed.HomePageLimit";
 static NSString *const YTKACEHomeBrowseID = @"FEwhat_to_watch";
+static NSString *const YTKACEHomeMiniBrowseID = @"FEmini_feed_what_to_watch";
+
+static BOOL YTKACEIsHomeBrowseID(NSString *browseID) {
+    return [browseID isEqualToString:YTKACEHomeBrowseID] || [browseID isEqualToString:YTKACEHomeMiniBrowseID];
+}
 
 // Pages Home has asked for since its last fresh load, and whether the response
 // to the newest request is the last one allowed.
@@ -162,6 +167,71 @@ static BOOL YTKACEIsNextOnlyContinuation(id element) {
         !YTKACEHasField(element, @"reloadContinuationData");
 }
 
+#pragma mark - Continuation owner
+
+static BOOL YTKACEReadVarint(const uint8_t *bytes, NSUInteger length, NSUInteger *offset, uint64_t *value) {
+    uint64_t result = 0;
+    for (NSUInteger shift = 0; shift < 64 && *offset < length; shift += 7) {
+        const uint8_t byte = bytes[(*offset)++];
+        result |= (uint64_t)(byte & 0x7f) << shift;
+        if ((byte & 0x80) == 0) {
+            *value = result;
+            return YES;
+        }
+    }
+    return NO;
+}
+
+// The page a browse continuation belongs to, such as FEwhat_to_watch. The token
+// is base64 of field 80226972, a message with the browse ID in field 2.
+static NSString *YTKACETokenBrowseID(NSString *token) {
+    if (![token isKindOfClass:NSString.class] || token.length < 8) return nil;
+    NSString *base64 = [token stringByRemovingPercentEncoding] ?: token;
+    base64 = [[base64 stringByReplacingOccurrencesOfString:@"-" withString:@"+"]
+        stringByReplacingOccurrencesOfString:@"_" withString:@"/"];
+    while (base64.length % 4 != 0) base64 = [base64 stringByAppendingString:@"="];
+    NSData *data = [[NSData alloc] initWithBase64EncodedString:base64
+                                                       options:NSDataBase64DecodingIgnoreUnknownCharacters];
+    const uint8_t *bytes = (const uint8_t *)data.bytes;
+    const NSUInteger length = data.length;
+    NSUInteger offset = 0;
+    uint64_t tag = 0, size = 0;
+    if (!YTKACEReadVarint(bytes, length, &offset, &tag) || tag != ((80226972ULL << 3) | 2)) return nil;
+    if (!YTKACEReadVarint(bytes, length, &offset, &size)) return nil;
+    if (!YTKACEReadVarint(bytes, length, &offset, &tag) || tag != ((2 << 3) | 2)) return nil;
+    if (!YTKACEReadVarint(bytes, length, &offset, &size) || size == 0 || size > length - offset) return nil;
+    return [[NSString alloc] initWithBytes:bytes + offset length:(NSUInteger)size encoding:NSUTF8StringEncoding];
+}
+
+// The first continuation token in a continuation entry.
+static NSString *YTKACEContinuationToken(id message, NSUInteger depth) {
+    if (!YTKACEIsMessage(message) || depth > 8) return nil;
+    for (NSString *name in @[@"continuation", @"token"]) {
+        if (!YTKACEHasField(message, name)) continue;
+        id value = YTKACEKVC(message, name);
+        if ([value isKindOfClass:NSString.class] && [value length] != 0) return value;
+    }
+    for (YTKACEHomeField *field in YTKACEMessageFields([message class])) {
+        if (field.repeated || !((BOOL (*)(id, SEL))objc_msgSend)(message, field.hasGetter)) continue;
+        NSString *token = YTKACEContinuationToken(
+            ((id (*)(id, SEL))objc_msgSend)(message, field.getter), depth + 1);
+        if (token != nil) return token;
+    }
+    for (id extension in YTKACESetExtensions(message)) {
+        if (YTKACEKVC(extension, @"msgClass") == nil) continue;
+        NSString *token = YTKACEContinuationToken(YTKACEExtensionValue(message, extension), depth + 1);
+        if (token != nil) return token;
+    }
+    return nil;
+}
+
+// Home can hold a Subscriptions tab under the same controller. Its next page
+// names FEsubscriptions, so it stays.
+static BOOL YTKACELoadsAnotherFeed(id continuation) {
+    NSString *browseID = YTKACETokenBrowseID(YTKACEContinuationToken(continuation, 0));
+    return browseID != nil && !YTKACEIsHomeBrowseID(browseID);
+}
+
 typedef struct {
     BOOL strip;
     NSUInteger removed;
@@ -175,7 +245,8 @@ static void YTKACEWalkArray(NSArray *array, YTKACEHomeWalk *walk, NSUInteger dep
     if (walk->strip && [array isKindOfClass:NSMutableArray.class]) {
         NSIndexSet *drop = [array indexesOfObjectsPassingTest:
             ^BOOL(id element, __unused NSUInteger index, __unused BOOL *stop) {
-            return YTKACEIsContinuationItem(element) || YTKACEIsNextOnlyContinuation(element);
+            return (YTKACEIsContinuationItem(element) || YTKACEIsNextOnlyContinuation(element)) &&
+                !YTKACELoadsAnotherFeed(element);
         }];
         if (drop.count != 0) {
             [(NSMutableArray *)array removeObjectsAtIndexes:drop];
@@ -209,6 +280,7 @@ static void YTKACEWalkMessage(id message, YTKACEHomeWalk *walk, NSUInteger depth
         }
         if (!((BOOL (*)(id, SEL))objc_msgSend)(message, field.hasGetter)) continue;
         if ([field.name hasPrefix:@"nextContinuation"]) {
+            if (walk->strip && YTKACELoadsAnotherFeed(((id (*)(id, SEL))objc_msgSend)(message, field.getter))) continue;
             if (walk->strip && field.hasSetter != NULL) {
                 ((void (*)(id, SEL, BOOL))objc_msgSend)(message, field.hasSetter, NO);
                 walk->removed++;
@@ -324,13 +396,12 @@ static NSString *YTKACEControllerBrowseID(id controller) {
     return nil;
 }
 
-// 1 when the controller sits under Home, -1 under another page, 0 when unknown.
-static NSInteger YTKACEHomeAncestorKind(id controller) {
+NSInteger YTKACEHomeAncestorKind(id controller) {
     SEL parentSel = NSSelectorFromString(@"parentViewController");
     id walk = controller;
     for (NSUInteger depth = 0; walk != nil && depth < 12; depth++) {
         NSString *browseID = YTKACEControllerBrowseID(walk);
-        if (browseID != nil) return [browseID isEqualToString:YTKACEHomeBrowseID] ? 1 : -1;
+        if (browseID != nil) return YTKACEIsHomeBrowseID(browseID) ? 1 : -1;
         id parent = [walk respondsToSelector:parentSel]
             ? ((id (*)(id, SEL))objc_msgSend)(walk, parentSel) : nil;
         if (parent == walk) break;

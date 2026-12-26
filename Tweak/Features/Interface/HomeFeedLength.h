@@ -16,6 +16,9 @@ FOUNDATION_EXPORT void YTKACEHomeFeedTrimResponse(id _Nullable controller, id _N
 // A page from a controller that is not known yet counts as Home only right after
 // a Home request, so other feeds are never cut short.
 
+// Finds that by walking up from a controller to the first one with a browse ID.
+FOUNDATION_EXPORT NSInteger YTKACEHomeAncestorKind(id _Nullable controller);
+
 // Called with a section list model as it is set up, extended or refreshed.
 FOUNDATION_EXPORT void YTKACEHomeFeedTrimPage(id _Nullable model, NSInteger surfaceKind);
 

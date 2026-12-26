@@ -3828,7 +3828,8 @@ static BOOL YTKACEShouldHideSubheader(id receiver, SEL selector) {
 static NSInteger YTKACEHomeSurfaceKind(id receiver) {
     YTKACEFeedSurface surface = YTKACEShortsSurface(receiver);
     if (surface == YTKACEFeedSurfaceHome) return 1;
-    return surface == YTKACEFeedSurfaceUnknown ? 0 : -1;
+    // History, Library and other pages have no surface of their own here.
+    return surface == YTKACEFeedSurfaceUnknown ? YTKACEHomeAncestorKind(receiver) : -1;
 }
 
 static void YTKACEAddSections(id receiver, SEL selector, NSArray *sections) {
