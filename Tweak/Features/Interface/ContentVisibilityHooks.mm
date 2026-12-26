@@ -3836,7 +3836,7 @@ static void YTKACEAddSections(id receiver, SEL selector, NSArray *sections) {
     if (OriginalAddSections != NULL) {
         YTKACEEnsureStructuralActionHook();
         NSArray *filtered = YTKACEFilteredFeedSections(receiver, sections);
-        filtered = YTKACEHomeFeedTrimSections(filtered, YTKACEHomeSurfaceKind(receiver));
+        filtered = YTKACEHomeFeedTrimSections(receiver, filtered, YTKACEHomeSurfaceKind(receiver));
         ((void (*)(id, SEL, id))OriginalAddSections)(
             receiver, selector, filtered);
     }
@@ -3894,11 +3894,18 @@ static void YTKACEStripGuidelinesSections(id model) {
 static void YTKACESetupSectionList(id receiver, SEL selector, id model, BOOL loadingMore,
                                    BOOL refreshing, BOOL preserveHeader) {
     YTKACEStripGuidelinesSections(model);
-    YTKACEHomeFeedTrimPage(model, YTKACEHomeSurfaceKind(receiver));
+    YTKACEHomeFeedTrimPage(receiver, model, YTKACEHomeSurfaceKind(receiver), loadingMore && !refreshing);
     if (OriginalSetupSectionList != NULL) {
         ((void (*)(id, SEL, id, BOOL, BOOL, BOOL))OriginalSetupSectionList)(
             receiver, selector, model, loadingMore, refreshing, preserveHeader);
     }
+}
+
+static IMP OriginalFeedLoadModel;
+
+static void YTKACEFeedLoadModel(id receiver, SEL selector, id model) {
+    YTKACEHomeFeedTrimFirstModel(model, YTKACEHomeSurfaceKind(receiver));
+    ((void (*)(id, SEL, id))OriginalFeedLoadModel)(receiver, selector, model);
 }
 
 // Suggested videos and comments under the player are sections of the watch
@@ -4045,6 +4052,8 @@ void YTKACEInstallContentVisibilityHooks(void) {
         @"setupSectionListWithModel:isLoadingMore:isRefreshingFromContinuation:"
          "shouldPreserveHeaderOnRefresh:",
         (IMP)YTKACESetupSectionList, &OriginalSetupSectionList);
+    YTKACEInstallInstanceHook(@"YTInnerTubeCollectionViewController", @"loadWithModel:",
+                              (IMP)YTKACEFeedLoadModel, &OriginalFeedLoadModel);
     __unused NSArray<NSNumber *> *actionHooks = @[
         @(YTKACEInstallInstanceHook(@"YTISlimVideoScrollableActionBarRenderer",
                                     @"actionButtonsArray",

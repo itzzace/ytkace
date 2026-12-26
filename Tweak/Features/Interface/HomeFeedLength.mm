@@ -225,28 +225,42 @@ static NSString *YTKACEContinuationToken(id message, NSUInteger depth) {
     return nil;
 }
 
-// Home can hold a Subscriptions tab under the same controller. Its next page
-// names FEsubscriptions, so it stays.
-static BOOL YTKACELoadsAnotherFeed(id continuation) {
+// 1 when a continuation loads more of Home, -1 for another feed, 0 when the
+// token can't be read.
+static NSInteger YTKACEContinuationOwner(id continuation) {
     NSString *browseID = YTKACETokenBrowseID(YTKACEContinuationToken(continuation, 0));
-    return browseID != nil && !YTKACEIsHomeBrowseID(browseID);
+    if (browseID == nil) return 0;
+    return YTKACEIsHomeBrowseID(browseID) ? 1 : -1;
 }
 
 typedef struct {
     BOOL strip;
+    // Set when only the token can tell that this is Home.
+    BOOL homeTokensOnly;
+    // Owner of the page, from its continuations.
+    NSInteger owner;
     NSUInteger removed;
     NSUInteger visited;
 } YTKACEHomeWalk;
 
 static void YTKACEWalkMessage(id message, YTKACEHomeWalk *walk, NSUInteger depth);
 
+// Notes who a next-page continuation belongs to and says whether to remove it.
+// Home can hold a Subscriptions tab under the same controller. Its next page
+// names FEsubscriptions, so it stays.
+static BOOL YTKACEWalkDrops(id continuation, YTKACEHomeWalk *walk) {
+    const NSInteger owner = YTKACEContinuationOwner(continuation);
+    if (owner != 0 && walk->owner != 1) walk->owner = owner;
+    return walk->strip && (owner > 0 || (owner == 0 && !walk->homeTokensOnly));
+}
+
 static void YTKACEWalkArray(NSArray *array, YTKACEHomeWalk *walk, NSUInteger depth) {
     if (![array isKindOfClass:NSArray.class] || array.count == 0) return;
-    if (walk->strip && [array isKindOfClass:NSMutableArray.class]) {
+    if ([array isKindOfClass:NSMutableArray.class]) {
         NSIndexSet *drop = [array indexesOfObjectsPassingTest:
             ^BOOL(id element, __unused NSUInteger index, __unused BOOL *stop) {
             return (YTKACEIsContinuationItem(element) || YTKACEIsNextOnlyContinuation(element)) &&
-                !YTKACELoadsAnotherFeed(element);
+                YTKACEWalkDrops(element, walk);
         }];
         if (drop.count != 0) {
             [(NSMutableArray *)array removeObjectsAtIndexes:drop];
@@ -280,11 +294,11 @@ static void YTKACEWalkMessage(id message, YTKACEHomeWalk *walk, NSUInteger depth
         }
         if (!((BOOL (*)(id, SEL))objc_msgSend)(message, field.hasGetter)) continue;
         if ([field.name hasPrefix:@"nextContinuation"]) {
-            if (walk->strip && YTKACELoadsAnotherFeed(((id (*)(id, SEL))objc_msgSend)(message, field.getter))) continue;
-            if (walk->strip && field.hasSetter != NULL) {
+            if (!YTKACEWalkDrops(((id (*)(id, SEL))objc_msgSend)(message, field.getter), walk)) continue;
+            if (field.hasSetter != NULL) {
                 ((void (*)(id, SEL, BOOL))objc_msgSend)(message, field.hasSetter, NO);
                 walk->removed++;
-            } else if (walk->strip && field.valueSetter != NULL) {
+            } else if (field.valueSetter != NULL) {
                 ((void (*)(id, SEL, id))objc_msgSend)(message, field.valueSetter, nil);
                 walk->removed++;
             }
@@ -308,18 +322,18 @@ static void YTKACEWalkMessage(id message, YTKACEHomeWalk *walk, NSUInteger depth
     }
 }
 
-static NSUInteger YTKACEWalk(id root, BOOL strip, NSString *where) {
-    if (root == nil) return 0;
-    YTKACEHomeWalk walk = {strip, 0, 0};
+static YTKACEHomeWalk YTKACEWalk(id root, BOOL strip, BOOL homeTokensOnly, NSString *where) {
+    YTKACEHomeWalk walk = {strip, homeTokensOnly, 0, 0, 0};
+    if (root == nil) return walk;
     if ([root isKindOfClass:NSArray.class]) {
         YTKACEWalkArray(root, &walk, 0);
     } else {
         YTKACEWalkMessage(root, &walk, 0);
     }
-    YTKACEDebugLog(@"homelimit", @"%@: %@ %lu continuation(s), visited %lu (%@)",
+    YTKACEDebugLog(@"homelimit", @"%@: %@ %lu continuation(s), owner %ld, visited %lu (%@)",
                    where, strip ? @"removed" : @"checked", (unsigned long)walk.removed,
-                   (unsigned long)walk.visited, NSStringFromClass([root class]));
-    return walk.removed;
+                   (long)walk.owner, (unsigned long)walk.visited, NSStringFromClass([root class]));
+    return walk;
 }
 
 #pragma mark - Counting
@@ -350,12 +364,32 @@ void YTKACEHomeFeedNoteRequest(NSString *continuation) {
     }
 }
 
-static BOOL YTKACEHomeShouldEnd(void) {
+// Requests overlap: a refresh can start while the next page is still on its way.
+// So once YouTube is seen marking appended pages, the pages each list was given
+// decide, and the request count is no longer used.
+static BOOL YTKACEHomeAppendsSeen;
+
+// Whether a Home list that holds this many pages stops here.
+static BOOL YTKACEHomeEndsAfter(NSInteger pages) {
     NSInteger limit = YTKACEHomePageLimit();
     if (limit <= 0) return NO;
+    if (pages >= limit) return YES;
     @synchronized (YTKACEHomeFeedLock()) {
-        return YTKACEHomePages >= limit || (YTKACEHomePages == 0 && limit == 1);
+        return !YTKACEHomeAppendsSeen && YTKACEHomePages >= limit;
     }
+}
+
+// Home pages a section list controller was given since its last fresh load, or
+// -1 once its pages turned out to belong to another feed.
+static const void *YTKACEHomeListPagesKey = &YTKACEHomeListPagesKey;
+
+static NSInteger YTKACEHomeListPages(id controller) {
+    return controller == nil ? 0 : [objc_getAssociatedObject(controller, YTKACEHomeListPagesKey) integerValue];
+}
+
+static void YTKACESetHomeListPages(id controller, NSInteger pages) {
+    if (controller == nil) return;
+    objc_setAssociatedObject(controller, YTKACEHomeListPagesKey, @(pages), OBJC_ASSOCIATION_RETAIN_NONATOMIC);
 }
 
 #pragma mark - Trimming
@@ -372,7 +406,7 @@ void YTKACEHomeFeedTrimResponse(id controller, id response) {
         // A full Home response is always a first page, even without a request we saw.
         if (YTKACEHomePages == 0) YTKACEHomePages = 1;
     }
-    YTKACEWalk(response, YTKACEHomeShouldEnd(), @"Home response");
+    YTKACEWalk(response, YTKACEHomeEndsAfter(1), NO, @"Home response");
 }
 
 // True for a short while after Home asked for a page, while its answer arrives.
@@ -410,23 +444,56 @@ NSInteger YTKACEHomeAncestorKind(id controller) {
     return 0;
 }
 
-void YTKACEHomeFeedTrimPage(id model, NSInteger surfaceKind) {
-    if (model == nil || YTKACEHomePageLimit() <= 0 || !YTKACEIsHomeSurface(surfaceKind)) return;
-    YTKACEWalk(model, YTKACEHomeShouldEnd(), @"Home page");
+void YTKACEHomeFeedTrimPage(id controller, id model, NSInteger surfaceKind, BOOL append) {
+    const NSInteger limit = YTKACEHomePageLimit();
+    if (model == nil || limit <= 0 || surfaceKind < 0) return;
+    const NSInteger before = YTKACEHomeListPages(controller);
+    const BOOL surface = YTKACEIsHomeSurface(surfaceKind) && !(append && before < 0);
+    const NSInteger pages = append ? MAX(before, 1) + 1 : 1;
+    const YTKACEHomeWalk walk = YTKACEWalk(model, YTKACEHomeEndsAfter(pages), !surface, @"Home page");
+    // A list that was Home stays Home for a page without a readable token.
+    const BOOL home = walk.owner > 0 || (walk.owner == 0 && (surface || (append && before > 0)));
+    if (!home) {
+        YTKACESetHomeListPages(controller, walk.owner < 0 || (append && before < 0) ? -1 : 0);
+        return;
+    }
+    if (append) {
+        @synchronized (YTKACEHomeFeedLock()) {
+            YTKACEHomeAppendsSeen = YES;
+        }
+    }
+    // The list already ended, but this page was on its way or was asked for by a
+    // continuation that can't be seen. Show nothing of it.
+    if (append && before >= limit) {
+        id contents = YTKACEKVC(model, @"contentsArray");
+        if ([contents isKindOfClass:NSMutableArray.class]) {
+            YTKACEDebugLog(@"homelimit", @"Dropped a page past the limit (%lu sections)",
+                           (unsigned long)[contents count]);
+            [(NSMutableArray *)contents removeAllObjects];
+        }
+        return;
+    }
+    YTKACESetHomeListPages(controller, pages);
+    YTKACEDebugLog(@"homelimit", @"Home list has page %ld of %ld", (long)pages, (long)limit);
 }
 
-NSArray *YTKACEHomeFeedTrimSections(NSArray *sections, NSInteger surfaceKind) {
+NSArray *YTKACEHomeFeedTrimSections(id controller, NSArray *sections, NSInteger surfaceKind) {
     if (![sections isKindOfClass:NSArray.class] || sections.count == 0) return sections;
-    if (YTKACEHomePageLimit() <= 0 || !YTKACEIsHomeSurface(surfaceKind) || !YTKACEHomeShouldEnd()) {
-        return sections;
-    }
+    const NSInteger pages = YTKACEHomeListPages(controller);
+    if (surfaceKind < 0 || pages < 0 || !YTKACEHomeEndsAfter(MAX(pages, 1))) return sections;
     NSMutableArray *copy = [sections mutableCopy];
-    if (YTKACEWalk(copy, YES, @"Home sections") == 0) return sections;
-    return copy;
+    const YTKACEHomeWalk walk = YTKACEWalk(copy, YES, !YTKACEIsHomeSurface(surfaceKind), @"Home sections");
+    return walk.removed == 0 ? sections : copy;
+}
+
+void YTKACEHomeFeedTrimFirstModel(id model, NSInteger surfaceKind) {
+    if (model == nil || surfaceKind < 0 || YTKACEHomePageLimit() != 1) return;
+    YTKACEWalk(model, YES, !YTKACEIsHomeSurface(surfaceKind), @"Home model");
 }
 
 void YTKACEHomeFeedTrimTabs(id controller, id model) {
     if (model == nil || YTKACEHomePageLimit() <= 0) return;
-    if (!YTKACEIsHomeSurface(YTKACEHomeAncestorKind(controller))) return;
-    YTKACEWalk(model, YTKACEHomeShouldEnd(), @"Home tabs");
+    const NSInteger kind = YTKACEHomeAncestorKind(controller);
+    if (kind < 0) return;
+    YTKACEWalk(model, YTKACEHomeEndsAfter(1), !YTKACEIsHomeSurface(kind), @"Home tabs");
 }
