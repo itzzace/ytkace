@@ -886,6 +886,45 @@ static void YTKACEPinnedSetCenter(UIView *view, SEL selector, CGPoint center) {
     if (original != NULL) ((void (*)(id, SEL, CGPoint))original)(view, selector, center);
 }
 
+// The row stays as wide as YouTube made it, so a button moved past its edge is
+// drawn there but iOS gives it no taps. The overlay the row is in hands them over.
+static NSMutableDictionary<NSString *, NSValue *> *YTKACETopRowHitOriginals;
+
+static UIView *YTKACETopRowOverlayHitTest(UIView *overlay, SEL selector, CGPoint point, UIEvent *event) {
+    if (!overlay.hidden && overlay.alpha > 0.05 && overlay.userInteractionEnabled) {
+        for (UIView *item in YTKACEPinnedTopItems.allObjects) {
+            UIView *row = item.superview;
+            if (row.superview != overlay || row.hidden || row.alpha < 0.05 || !row.userInteractionEnabled ||
+                item.hidden || item.alpha < 0.05) continue;
+            const CGPoint inRow = [overlay convertPoint:point toView:row];
+            if (CGRectContainsPoint(row.bounds, inRow) || !CGRectContainsPoint(item.frame, inRow)) continue;
+            UIView *hit = [item hitTest:[overlay convertPoint:point toView:item] withEvent:event];
+            if (hit != nil) return hit;
+        }
+    }
+    for (Class cls = object_getClass(overlay); cls != Nil; cls = class_getSuperclass(cls)) {
+        IMP original = (IMP)YTKACETopRowHitOriginals[NSStringFromClass(cls)].pointerValue;
+        if (original != NULL) return ((UIView *(*)(id, SEL, CGPoint, UIEvent *))original)(overlay, selector, point, event);
+    }
+    return nil;
+}
+
+static void YTKACEHandOverTopRowTaps(UIView *overlay) {
+    Class cls = object_getClass(overlay);
+    if (overlay == nil || cls == UIView.class) return;
+    NSString *name = NSStringFromClass(cls);
+    if (YTKACETopRowHitOriginals == nil) YTKACETopRowHitOriginals = [NSMutableDictionary dictionary];
+    if (YTKACETopRowHitOriginals[name] != nil) return;
+    Method method = class_getInstanceMethod(cls, @selector(hitTest:withEvent:));
+    if (method == NULL) return;
+    // Stored before hooking: a touch must always find it.
+    YTKACETopRowHitOriginals[name] = [NSValue valueWithPointer:(const void *)method_getImplementation(method)];
+    IMP original = NULL;
+    if (YTKACEInstallInstanceHook(name, @"hitTest:withEvent:", (IMP)YTKACETopRowOverlayHitTest, &original) && original != NULL) {
+        YTKACETopRowHitOriginals[name] = [NSValue valueWithPointer:(const void *)original];
+    }
+}
+
 static void YTKACEPinTopItem(UIView *item, CGFloat x) {
     Class cls = object_getClass(item);
     BOOL hooked = NO;
@@ -901,6 +940,7 @@ static void YTKACEPinTopItem(UIView *item, CGFloat x) {
     }
     if (YTKACEPinnedTopItems == nil) YTKACEPinnedTopItems = [NSHashTable weakObjectsHashTable];
     [YTKACEPinnedTopItems addObject:item];
+    YTKACEHandOverTopRowTaps(item.superview.superview);
     const CGFloat width = CGRectGetWidth(item.frame);
     objc_setAssociatedObject(item, YTKACETopPinAssociation,
                              [NSValue valueWithCGPoint:CGPointMake(CGRectGetWidth(item.superview.bounds) - x - width, width)],
