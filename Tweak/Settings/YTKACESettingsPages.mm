@@ -2266,6 +2266,8 @@ static NSDictionary *YTKACEWatchPageDefinition(void) {
             YTKACEToggle(@"Remove Comment GIFs", @"YTKACE.Preference.Overlay.CommentGIFsHidden", @"", @""),
             YTKACEToggleDetail(@"Remove Join Button", @"The channel membership button under videos and on Shorts.",
                                @"YTKACE.Preference.Overlay.JoinHidden"),
+            YTKACEToggleDetail(@"Remove Membership Card", @"The channel membership page in the box under videos.",
+                               @"YTKACE.Preference.Overlay.MembershipCardHidden"),
             YTKACEToggleDetail(@"Remove Comments Info Button", @"The ⓘ button at the top of comments.",
                                @"YTKACE.Preference.Comments.InfoHidden"),
             YTKACEToggleDetail(@"Remove Comments Sort Button", @"The sort and filter button at the top of comments.",

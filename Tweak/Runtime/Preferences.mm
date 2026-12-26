@@ -123,6 +123,7 @@ void YTKACERegisterDefaults(void) {
         @"YTKACE.Preference.Shorts.PostsHidden": @NO,
         @"YTKACE.Preference.Shorts.DownloadPosition": @0,
         @"YTKACE.Preference.Overlay.ProductsHidden": @NO,
+        @"YTKACE.Preference.Overlay.MembershipCardHidden": @NO,
         @"YTKACE.Preference.Player.HoldSpeedSwipe": @NO,
         @"YTKACE.Preference.Shorts.AutoScrollWaitForComments": @NO,
         @"YTKACE.Preference.Shorts.DownloadHiddenFullscreen": @NO,
