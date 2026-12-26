@@ -276,7 +276,7 @@ static CAGradientLayer *YTKACEGlowLayer(UIColor *color) {
         [self rowWithImage:[UIImage systemImageNamed:@"play.rectangle"] title:YTKACELocalized(@"Playback")
                      detail:YTKACELocalized(@"Background play, PiP, speed and gestures.")],
         [self rowWithImage:YTKACEYouTubeIconImage(333) ?: YTKACEYouTubeImage(@[@"yt_outline_list_queue_24pt"], @"list.bullet") title:YTKACELocalized(@"Queue")
-                     detail:YTKACELocalized(@"Play next and play last without Premium.")],
+                     detail:YTKACELocalized(@"Play next and play last without Premium, locally or when casting.")],
         [self rowWithImage:[UIImage systemImageNamed:@"drop"] title:YTKACELocalized(@"Interface")
                      detail:YTKACELocalized(@"OLED mode, tabs and Liquid Glass.")],
     ];

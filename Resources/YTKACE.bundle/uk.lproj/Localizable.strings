@@ -684,6 +684,7 @@
 "OK" = "OK";
 "%lu videos" = "%lu відео";
 "Added to queue" = "Додано до черги";
+"Could not add to queue" = "Не вдалося додати до черги";
 "Audio only" = "Лише аудіо";
 "Best available" = "Найкраща доступна";
 "Clear queue" = "Очистити чергу";
@@ -731,7 +732,6 @@
 "Pinch to Fullscreen" = "Зведення до повного екрана";
 "Pinch out in Shorts to hide the overlay and tab bar." = "Розведіть пальці у Shorts, щоб приховати накладання та рядок вкладок.";
 "Playlist Download Button" = "Кнопка завантаження плейлиста";
-"Local Queue" = "Локальна черга";
 "Download button" = "Кнопка завантаження";
 "Save video downloads to" = "Зберігати відео до";
 "Save audio downloads to" = "Зберігати аудіо до";
@@ -803,7 +803,7 @@
 "Follow YouTube" = "Слідувати YouTube";
 "Match last used" = "Як останнє використання";
 "Keep playing when you leave the app or lock the screen." = "Продовжує відтворення при виході з додатку або блокуванні екрана.";
-"Play next and play last without Premium." = "Відтворити наступне та останнє без Premium.";
+"Play next and play last without Premium, locally or when casting." = "Відтворити наступне та останнє без Premium — на пристрої або під час трансляції.";
 "Try this if videos won't load or keep buffering. Restart YouTube after changing." = "Спробуйте, якщо відео не завантажується або постійно буферизується. Перезапустіть YouTube після зміни.";
 "Stop the video from darkening when the controls show." = "Запобігає затемненню відео при відображенні елементів керування.";
 "Status Bar in Fullscreen" = "Рядок стану в повноекранному режимі";
@@ -1169,7 +1169,7 @@
 "Report" = "Скарга";
 "Subscribe" = "Підписатися";
 "Hold any button and drag it where you want it. Drag it off the bar to hide it." = "Утримуйте будь-яку кнопку та перетягніть її туди, де вона потрібна. Перетягніть за межі панелі, щоб приховати.";
-"To queue videos without Premium, turn on Local Queue in YTKACE settings." = "Щоб ставити відео в чергу без Premium, увімкніть Локальну чергу в налаштуваннях YTKACE.";
+"To queue videos without Premium, turn on Queue in YTKACE settings." = "Щоб ставити відео в чергу без Premium, увімкніть «Черга» в налаштуваннях YTKACE.";
 "Check your connection and try again." = "Перевірте з'єднання та спробуйте знову.";
 "Try %@ > %@ in YTKACE settings." = "Спробуйте %@ > %@ у налаштуваннях YTKACE.";
 "Disable PiP for Miniplayer" = "Вимкнути PiP для мінігравця";

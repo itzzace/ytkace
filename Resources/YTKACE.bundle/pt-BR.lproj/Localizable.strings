@@ -671,6 +671,7 @@
 "OK" = "OK";
 "%lu videos" = "%lu vídeos";
 "Added to queue" = "Adicionado à fila";
+"Could not add to queue" = "Não foi possível adicionar à fila";
 "Audio only" = "Somente áudio";
 "Best available" = "Melhor disponível";
 "Clear queue" = "Limpar fila";
@@ -721,7 +722,6 @@
 "Pinch to Fullscreen" = "Pinça para tela cheia";
 "Pinch out in Shorts to hide the overlay and tab bar." = "Afaste os dedos nos Shorts para ocultar a sobreposição e a barra de abas.";
 "Playlist Download Button" = "Botão de baixar playlist";
-"Local Queue" = "Fila local";
 "Download button" = "Botão de download";
 "Save video downloads to" = "Salvar vídeos baixados em";
 "Save audio downloads to" = "Salvar áudios baixados em";
@@ -794,7 +794,7 @@
 "Follow YouTube" = "Seguir o YouTube";
 "Match last used" = "Igual à última usada";
 "Keep playing when you leave the app or lock the screen." = "Continua tocando quando você sai do app ou bloqueia a tela.";
-"Play next and play last without Premium." = "Tocar a seguir e tocar por último sem o Premium.";
+"Play next and play last without Premium, locally or when casting." = "Tocar a seguir e tocar por último sem o Premium, no aparelho ou ao transmitir.";
 "Try this if videos won't load or keep buffering. Restart YouTube after changing." = "Use se os vídeos não carregam ou ficam travando. Reinicie o YouTube após alterar.";
 "Stop the video from darkening when the controls show." = "Impede que o vídeo escureça quando os controles aparecem.";
 "Status Bar in Fullscreen" = "Barra de status em tela cheia";
@@ -1170,7 +1170,7 @@
 "Report" = "Denunciar";
 "Subscribe" = "Inscrever-se";
 "Hold any button and drag it where you want it. Drag it off the bar to hide it." = "Segure um botão e arraste para onde quiser. Arraste para fora da barra para ocultar.";
-"To queue videos without Premium, turn on Local Queue in YTKACE settings." = "Para colocar vídeos na fila sem Premium, ative “Fila local” nas configurações do YTKACE.";
+"To queue videos without Premium, turn on Queue in YTKACE settings." = "Para colocar vídeos na fila sem Premium, ative “Fila” nas configurações do YTKACE.";
 "Check your connection and try again." = "Verifique sua conexão e tente novamente.";
 "Try %@ > %@ in YTKACE settings." = "Tente %@ > %@ nas configurações do YTKACE.";
 "Disable PiP for Miniplayer" = "Desativar PiP no miniplayer";
