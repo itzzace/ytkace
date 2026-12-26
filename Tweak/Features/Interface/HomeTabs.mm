@@ -1,7 +1,6 @@
 #import "../Downloads/DownloadLog.h"
 #import "../../YTKACE.h"
 #import "../../Runtime/Hooking.h"
-#import "HomeFeedLength.h"
 #import "../../Runtime/Preferences.h"
 
 #import <objc/message.h>
@@ -254,31 +253,26 @@ static IMP OriginalTabsUpdateModel;
 
 static void YTKACETabsLoadModel(id receiver, SEL selector, id model) {
     YTKACETrimHomeTabsInRenderer(model);
-    YTKACEHomeFeedTrimTabs(receiver, model);
     ((void (*)(id, SEL, id))OriginalTabsLoadModel)(receiver, selector, model);
 }
 
 static void YTKACETabsLoadModelReload(id receiver, SEL selector, id model, BOOL reload) {
     YTKACETrimHomeTabsInRenderer(model);
-    YTKACEHomeFeedTrimTabs(receiver, model);
     ((void (*)(id, SEL, id, BOOL))OriginalTabsLoadModelReload)(receiver, selector, model, reload);
 }
 
 static void YTKACETabsUpdateModel(id receiver, SEL selector, id model, BOOL isDefault, BOOL reload) {
     YTKACETrimHomeTabsInRenderer(model);
-    YTKACEHomeFeedTrimTabs(receiver, model);
     ((void (*)(id, SEL, id, BOOL, BOOL))OriginalTabsUpdateModel)(receiver, selector, model, isDefault, reload);
 }
 
 static void YTKACEBrowseLoadResponse(id receiver, SEL selector, id response) {
     YTKACETrimHomeTabs(response);
-    YTKACEHomeFeedTrimResponse(receiver, response);
     ((void (*)(id, SEL, id))OriginalBrowseLoadResponse)(receiver, selector, response);
 }
 
 static void YTKACEBrowseLoadInitialResponse(id receiver, SEL selector, id response) {
     YTKACETrimHomeTabs(response);
-    YTKACEHomeFeedTrimResponse(receiver, response);
     ((void (*)(id, SEL, id))OriginalBrowseLoadInitialResponse)(receiver, selector, response);
 }
 
@@ -387,10 +381,8 @@ static void YTKACESpoofHomeRequest(id request) {
     id browseID = YTKACEHomeObject(request, @"browseId");
     YTKACETrackHomeFilter(request, browseID);
     BOOL home = [browseID isKindOfClass:NSString.class] && [browseID isEqualToString:@"FEwhat_to_watch"];
-    NSString *continuation = YTKACEHomeObject(request, @"continuation");
-    if (!home && YTKACEIsHomeContinuation(continuation)) home = YES;
+    if (!home && YTKACEIsHomeContinuation(YTKACEHomeObject(request, @"continuation"))) home = YES;
     if (!home) return;
-    YTKACEHomeFeedNoteRequest([continuation isKindOfClass:NSString.class] ? continuation : nil);
     if (!YTKACEFeatureEnabled(@"YTKACE.Preference.Feed.HomeTabsHidden")) return;
     id context = YTKACEHomeObject(request, @"context");
     NSString *version = YTKACEHomeObject(YTKACEHomeObject(context, @"client"), @"clientVersion");
