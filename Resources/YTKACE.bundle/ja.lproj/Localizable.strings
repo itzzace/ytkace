@@ -1452,3 +1452,5 @@ This requires a YouTube restart to take effect." = "✅ 再生の復帰機能は
 "Remove Membership Card" = "メンバーシップカードを削除";
 "The channel membership page in the box under videos." = "動画の下のボックスにあるチャンネルメンバーシップのページ。";
 "Some videos didn't load. Try again to get them all." = "一部の動画を読み込めませんでした。もう一度お試しください。";
+"Swipe Speed Step" = "スワイプの速度ステップ";
+"How much each step of the swipe changes the speed." = "スワイプの1ステップごとに変わる速度。";

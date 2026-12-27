@@ -1435,3 +1435,5 @@ This requires a YouTube restart to take effect." = "✅ Los hooks de recuperaci�
 "Remove Membership Card" = "Quitar tarjeta de membresía";
 "The channel membership page in the box under videos." = "La página de membresía del canal en el cuadro bajo los videos.";
 "Some videos didn't load. Try again to get them all." = "Algunos vídeos no se cargaron. Inténtalo de nuevo para obtenerlos todos.";
+"Swipe Speed Step" = "Paso de velocidad al deslizar";
+"How much each step of the swipe changes the speed." = "Cuánto cambia la velocidad con cada paso al deslizar.";

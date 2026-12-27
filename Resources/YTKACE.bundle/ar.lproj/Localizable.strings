@@ -1452,3 +1452,5 @@ This requires a YouTube restart to take effect." = "✅ سيتم تثبيت آل
 "Remove Membership Card" = "إزالة بطاقة العضوية";
 "The channel membership page in the box under videos." = "صفحة عضوية القناة في المربع أسفل الفيديوهات.";
 "Some videos didn't load. Try again to get them all." = "لم يتم تحميل بعض الفيديوهات. حاول مرة أخرى للحصول عليها كلها.";
+"Swipe Speed Step" = "خطوة السرعة عند السحب";
+"How much each step of the swipe changes the speed." = "مقدار تغيّر السرعة مع كل خطوة من السحب.";

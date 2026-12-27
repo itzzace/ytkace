@@ -1452,3 +1452,5 @@ Wird erst nach einem Neustart von YouTube wirksam.";
 "Remove Membership Card" = "Mitgliedschaftskarte entfernen";
 "The channel membership page in the box under videos." = "Die Seite zur Kanalmitgliedschaft im Feld unter Videos.";
 "Some videos didn't load. Try again to get them all." = "Einige Videos wurden nicht geladen. Versuche es erneut, um alle zu erhalten.";
+"Swipe Speed Step" = "Temposchritt beim Wischen";
+"How much each step of the swipe changes the speed." = "Wie stark jeder Schritt beim Wischen das Tempo ändert.";

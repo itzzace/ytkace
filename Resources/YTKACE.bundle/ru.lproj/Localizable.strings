@@ -1452,3 +1452,5 @@ This requires a YouTube restart to take effect." = "✅ Восстановлен
 "Remove Membership Card" = "Убрать карточку спонсорства";
 "The channel membership page in the box under videos." = "Страница спонсорства канала в блоке под видео.";
 "Some videos didn't load. Try again to get them all." = "Некоторые видео не загрузились. Повторите попытку, чтобы получить все.";
+"Swipe Speed Step" = "Шаг скорости свайпа";
+"How much each step of the swipe changes the speed." = "Насколько каждый шаг свайпа меняет скорость.";
