@@ -12,17 +12,28 @@
 // the next page and pull to refresh alike, and keeps the continuation of the next
 // page. YouTube asks nextContinuationData before it loads more, so once Home has
 // its pages that says there is no next page. The rest of the feed is untouched.
+//
+// Disable Pull to Refresh on Home: YouTube turns the gesture on for each list
+// with setPullRefreshEnabled:, so Home gets NO there. Tapping the Home tab
+// refreshes without the gesture and keeps working.
 
 static NSString *const YTKACEHomePageLimitKey = @"YTKACE.Preference.Feed.HomePageLimit";
+
+static NSString *const YTKACEHomePullDisabledKey = @"YTKACE.Preference.Feed.HomePullToRefreshDisabled";
 
 static IMP OriginalParseFeedNode;
 static IMP OriginalNextContinuationData;
 static IMP OriginalContinuationRequest;
+static IMP OriginalSetPullRefresh;
+static IMP OriginalListDidAppear;
 
 // Pages the data source holds since its last fresh load.
 static const void *YTKACEFeedPagesKey = &YTKACEFeedPagesKey;
 // Set while the newest request is for the next page and not for a refresh.
 static const void *YTKACEFeedAppendsKey = &YTKACEFeedAppendsKey;
+
+// Whether YouTube itself wants pull to refresh on a list.
+static const void *YTKACEPullWantedKey = &YTKACEPullWantedKey;
 
 static NSInteger YTKACEHomePageLimit(void) {
     if (!YTKACEMasterEnabled()) return 0;
@@ -98,6 +109,13 @@ static NSString *YTKACEControllerBrowseID(id controller) {
     return nil;
 }
 
+// The page a continuation loads, if its token says so.
+static NSString *YTKACEContinuationBrowseID(id continuation) {
+    // YouTube can send a request key that says nothing about the page.
+    return YTKACETokenBrowseID(YTKACEFeedObject(continuation, @"continuation")) ?:
+        YTKACETokenBrowseID(YTKACEContinuationToken(continuation));
+}
+
 // The token comes first: Home can hold a Subscriptions tab under the same
 // controller, and that tab's next page names FEsubscriptions.
 static BOOL YTKACELoadsMoreOfHome(id source, id continuation) {
@@ -106,10 +124,7 @@ static BOOL YTKACELoadsMoreOfHome(id source, id continuation) {
     id delegate = YTKACEFeedObject(source, @"delegate");
     Class shelf = NSClassFromString(@"YTSectionListContinuationControllerBlock");
     if (shelf != Nil && [delegate isKindOfClass:shelf]) return NO;
-    // YouTube can send a request key that says nothing about the page.
-    NSString *browseID = YTKACETokenBrowseID(YTKACEFeedObject(continuation, @"continuation")) ?:
-        YTKACETokenBrowseID(YTKACEContinuationToken(continuation));
-    return YTKACEIsHomeBrowseID(browseID ?: YTKACEControllerBrowseID(delegate));
+    return YTKACEIsHomeBrowseID(YTKACEContinuationBrowseID(continuation) ?: YTKACEControllerBrowseID(delegate));
 }
 
 #pragma mark - Counting
@@ -154,6 +169,40 @@ static id YTKACENextContinuationData(id receiver, SEL selector) {
     const NSInteger limit = YTKACEHomePageLimit();
     if (limit <= 0 || YTKACEFeedPages(receiver) < limit) return next;
     return YTKACELoadsMoreOfHome(receiver, next) ? nil : next;
+}
+
+#pragma mark - Pull to refresh
+
+static BOOL YTKACEBlocksPull(id controller) {
+    if (!YTKACEFeatureEnabled(YTKACEHomePullDisabledKey)) return NO;
+    id source = YTKACEFeedObject(controller, @"sectionsDataSource");
+    NSString *browseID = nil;
+    // A feed that fits on one page has no next page, only the one to reload.
+    for (NSString *name in @[@"nextContinuationData", @"reloadContinuationData"]) {
+        browseID = browseID ?: YTKACEContinuationBrowseID(YTKACEFeedObject(source, name));
+    }
+    return YTKACEIsHomeBrowseID(browseID ?: YTKACEControllerBrowseID(controller));
+}
+
+static void YTKACESetPullRefresh(id receiver, SEL selector, BOOL enabled) {
+    objc_setAssociatedObject(receiver, YTKACEPullWantedKey, @(enabled), OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    ((void (*)(id, SEL, BOOL))OriginalSetPullRefresh)(receiver, selector, enabled && !YTKACEBlocksPull(receiver));
+}
+
+// Applies a changed setting when the list comes back, without a restart.
+static void YTKACEListDidAppear(id receiver, SEL selector, BOOL animated) {
+    if ([objc_getAssociatedObject(receiver, YTKACEPullWantedKey) boolValue]) {
+        ((void (*)(id, SEL, BOOL))OriginalSetPullRefresh)(
+            receiver, NSSelectorFromString(@"setPullRefreshEnabled:"), !YTKACEBlocksPull(receiver));
+    }
+    ((void (*)(id, SEL, BOOL))OriginalListDidAppear)(receiver, selector, animated);
+}
+
+__attribute__((constructor)) static void YTKACEInstallHomePullToRefresh(void) {
+    NSString *list = @"YTCollectionViewController";
+    if (!YTKACEInstallInstanceHook(list, @"setPullRefreshEnabled:",
+                                   (IMP)YTKACESetPullRefresh, &OriginalSetPullRefresh)) return;
+    YTKACEInstallInstanceHook(list, @"viewDidAppear:", (IMP)YTKACEListDidAppear, &OriginalListDidAppear);
 }
 
 __attribute__((constructor)) static void YTKACEInstallHomeFeedLength(void) {

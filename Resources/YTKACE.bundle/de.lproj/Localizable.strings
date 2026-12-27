@@ -1459,3 +1459,5 @@ Wird erst nach einem Neustart von YouTube wirksam.";
 "2 pages" = "2 Seiten";
 "3 pages" = "3 Seiten";
 "5 pages" = "5 Seiten";
+"Disable Pull to Refresh on Home" = "Zum Aktualisieren ziehen auf der Startseite deaktivieren";
+"Pulling down on Home no longer refreshes it. Tapping the Home tab still does." = "Herunterziehen aktualisiert die Startseite nicht mehr. Tippen auf den Tab „Startseite“ aktualisiert sie weiterhin.";

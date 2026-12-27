@@ -141,6 +141,7 @@ void YTKACERegisterDefaults(void) {
         @"YTKACE.Preference.Feed.MixesHidden": @NO,
         @"YTKACE.Preference.Feed.MembersOnlyHidden": @NO,
         @"YTKACE.Preference.Feed.HomeLiveHidden": @NO,
+        @"YTKACE.Preference.Feed.HomePullToRefreshDisabled": @NO,
         @"YTKACE.Preference.Feed.UpcomingHidden": @NO,
         @"YTKACE.Preference.Feed.PlayablesHidden": @NO,
         @"YTKACE.Preference.Navigation.MessagesHidden": @NO,

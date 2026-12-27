@@ -1470,3 +1470,5 @@ This requires a YouTube restart to take effect.";
 "2 pages" = "2 pages";
 "3 pages" = "3 pages";
 "5 pages" = "5 pages";
+"Disable Pull to Refresh on Home" = "Disable Pull to Refresh on Home";
+"Pulling down on Home no longer refreshes it. Tapping the Home tab still does." = "Pulling down on Home no longer refreshes it. Tapping the Home tab still does.";
