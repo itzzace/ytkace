@@ -213,9 +213,31 @@ bool YTKACEEntryRenderer(const std::string &entry, std::string &renderer,
     return false;
 }
 
+// The bar's bare icon look, as on Ask and ⋯: style 3, kind 4, field 40 set. No title: even
+// hidden it takes room and pushes the icon out of its slot.
+void YTKACEMakeBareIcon(std::vector<PBField> &button) {
+    bool hasFlag = false;
+    for (PBField &field : button) {
+        if (field.type != 0) continue;
+        if (field.number == 11) field.value = 3;
+        if (field.number == 13) field.value = 4;
+        if (field.number == 40) { field.value = 1; hasFlag = true; }
+    }
+    button.erase(std::remove_if(button.begin(), button.end(), [](const PBField &field) {
+        return field.number == 3 && field.type == 2;
+    }), button.end());
+    if (!hasFlag) {
+        PBField flag;
+        flag.number = 40;
+        flag.type = 0;
+        flag.value = 1;
+        button.push_back(flag);
+    }
+}
+
 // Drops the text from the buttons inside a ⋯ item, like Save's toggle, which
-// wraps its buttons instead of being one.
-bool YTKACEStripButtonTitles(std::string &message, int depth) {
+// wraps its buttons instead of being one. bareIcons also gives them the bar's look.
+bool YTKACEStripButtonTitles(std::string &message, int depth, bool bareIcons = false) {
     if (depth > 8) return false;
     std::vector<PBField> fields;
     if (!PBParse(message, fields)) return false;
@@ -225,7 +247,12 @@ bool YTKACEStripButtonTitles(std::string &message, int depth) {
         if (field.type == 2) {
             if (field.number == YTKACEButtonRenderer) {
                 std::vector<PBField> button;
-                if (PBParse(field.bytes, button)) {
+                if (!PBParse(field.bytes, button)) button.clear();
+                if (bareIcons && !button.empty()) {
+                    YTKACEMakeBareIcon(button);
+                    field.bytes = PBSerialize(button);
+                    changed = true;
+                } else if (!button.empty()) {
                     const size_t before = button.size();
                     button.erase(std::remove_if(button.begin(), button.end(), [](const PBField &part) {
                         return part.number == 3 && part.type == 2;
@@ -235,7 +262,7 @@ bool YTKACEStripButtonTitles(std::string &message, int depth) {
                         changed = true;
                     }
                 }
-            } else if (YTKACEStripButtonTitles(field.bytes, depth + 1)) {
+            } else if (YTKACEStripButtonTitles(field.bytes, depth + 1, bareIcons)) {
                 changed = true;
             }
         }
@@ -254,7 +281,17 @@ std::string YTKACEBarVersion(const std::string &renderer) {
         // Save's menu version has a "Save" label that, even hidden, pushes the
         // icon out of its slot on some devices.
         std::string copy = renderer;
-        YTKACEStripButtonTitles(copy, 0);
+        const bool save = fields.front().number == YTKACESaveRenderer;
+        YTKACEStripButtonTitles(copy, 0, save);
+        // Its toggle keeps the menu row's style (7), which draws the icon right of the middle; 0 is the bar's.
+        std::vector<PBField> top, toggle;
+        if (save && PBParse(copy, top) && top.size() == 1 && PBParse(top.front().bytes, toggle)) {
+            for (PBField &field : toggle) {
+                if (field.number == 4 && field.type == 0) field.value = 0;
+            }
+            top.front().bytes = PBSerialize(toggle);
+            copy = PBSerialize(top);
+        }
         // Download's menu version is laid out as a pill (style 9), which leaves
         // its icon 16pt from the left of a bar slot. Style 7 is the plain icon.
         if (fields.front().number == YTKACEDownloadRenderer) {
@@ -271,24 +308,7 @@ std::string YTKACEBarVersion(const std::string &renderer) {
         return copy;
     }
     if (!PBParse(fields.front().bytes, button)) return renderer;
-    // Ask and ⋯ are bare icons: style 3, kind 4, field 40 set.
-    bool hasFlag = false;
-    for (PBField &field : button) {
-        if (field.number == 11 && field.type == 0) field.value = 3;
-        if (field.number == 13 && field.type == 0) field.value = 4;
-        if (field.number == 40 && field.type == 0) { field.value = 1; hasFlag = true; }
-    }
-    // No title: even hidden it takes room and pushes the icon left.
-    button.erase(std::remove_if(button.begin(), button.end(), [](const PBField &field) {
-        return field.number == 3 && field.type == 2;
-    }), button.end());
-    if (!hasFlag) {
-        PBField flag;
-        flag.number = 40;
-        flag.type = 0;
-        flag.value = 1;
-        button.push_back(flag);
-    }
+    YTKACEMakeBareIcon(button);
     return PBSerialize({PBMessage(YTKACEButtonRenderer, PBSerialize(button))});
 }
 
