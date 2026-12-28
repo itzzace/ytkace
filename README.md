@@ -59,6 +59,14 @@ Rootless and roothide packages are both published. The repository page also has 
 
 **Sideloaded.** Download the IPA for your iOS version from the [latest release](https://github.com/itzzace/ytkace/releases/latest) and install it with TrollStore, AltStore, SideStore or LiveContainer.
 
+To get updates in AltStore, SideStore, Feather or FlareStore, add this source there and install YTKACE from it:
+
+```
+https://itzzace.github.io/ytkace/apps.json
+```
+
+Your sideloading app shows the YTKACE version at the end of YouTube's: `21.51.10303` is YTKACE 1.3.3 on YouTube 21.51. Feather always picks the newest YouTube, so on iOS 16 download the IPA instead.
+
 **Open in YTKACE.** Sideloaded IPAs include a Safari extension that opens YouTube links in the app. Go to Settings → Apps → Safari → Extensions → Open in YTKACE (Settings → Safari on older iOS versions). Turn it on, set YouTube website access to **Allow**, then reload any open YouTube tabs.
 
 ## Build

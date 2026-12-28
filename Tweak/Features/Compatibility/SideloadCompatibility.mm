@@ -1,5 +1,6 @@
 #import "../../YTKACE.h"
 #import "../../Runtime/Hooking.h"
+#import "../Downloads/DownloadLog.h"
 
 #import <Foundation/Foundation.h>
 #import <Security/Security.h>
@@ -302,10 +303,31 @@ static BOOL YTKACESupportsAlternateIcons(UIApplication *receiver, SEL selector) 
     return supported;
 }
 
+// The IPA's CFBundleShortVersionString also carries the YTKACE version, so that
+// sideloading apps see each release as an update (Tools/sanitize_plist.py). Put
+// YouTube's own version back before YouTube's sign-in and ad code reads it.
+// Changing the dictionary itself also covers code that reads it through CFBundle,
+// which the NSBundle hooks below don't see.
+static void YTKACERestoreYouTubeVersion(void) {
+    NSString *key = @"CFBundleShortVersionString";
+    id info = (__bridge id)CFBundleGetInfoDictionary(CFBundleGetMainBundle());
+    NSString *version = info[@"CFBundleVersion"];
+    if (version.length == 0 || [version isEqualToString:info[key]]) return;
+    if ([info respondsToSelector:@selector(setObject:forKey:)]) {
+        @try {
+            [info setObject:version forKey:key];
+        } @catch (__unused NSException *exception) {
+        }
+    }
+    YTKACEDownloadLog(@"sideload", @"YouTube version %@ restored=%d", version,
+                      [[NSBundle.mainBundle objectForInfoDictionaryKey:key] isEqual:version]);
+}
+
 void YTKACEInstallSideloadCompatibilityHooks(void) {
     if (!YTKACEIsSideloaded()) {
         return;
     }
+    YTKACERestoreYouTubeVersion();
     YTKACECurrentAccessGroup();
 
     YTKACEInstallInstanceHook(@"UIApplication", @"setDelegate:",

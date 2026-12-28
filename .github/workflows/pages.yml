@@ -85,6 +85,26 @@ jobs:
           icon=$(find Resources -iname 'CydiaIcon.png' -o -iname 'icon*.png' | head -1)
           if [[ -n "$icon" ]]; then cp "$icon" site/CydiaIcon.png; fi
 
+      - name: Sideloading source
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p ipas
+          # A failure here must not stop the Cydia repo: keep the published copy.
+          if tag="$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=30" --jq \
+               '[.[] | select((.draft or .prerelease | not) and any(.assets[]; .name | endswith(".ipa")))][0].tag_name // empty')" &&
+             [[ -n "$tag" ]] &&
+             gh api "repos/$GITHUB_REPOSITORY/releases/tags/$tag" > release.json &&
+             gh release download "$tag" --pattern '*.ipa' --dir ipas &&
+             python3 Tools/sideload_source.py release.json ipas "$GITHUB_REPOSITORY" > apps.json; then
+            cp apps.json site/apps.json
+          else
+            echo "::warning::apps.json was not updated"
+            git fetch --depth=1 origin gh-pages &&
+              git show FETCH_HEAD:apps.json > site/apps.json || rm -f site/apps.json
+          fi
+          cp SafariExtension/Resources/images/icon-512.png site/icon.png
+
       - uses: peaceiris/actions-gh-pages@v4
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
