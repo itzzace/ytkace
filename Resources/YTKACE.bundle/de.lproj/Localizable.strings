@@ -1332,7 +1332,7 @@ Wird erst nach einem Neustart von YouTube wirksam.";
 "Keep Previews Muted" = "Vorschauen stumm lassen";
 "Volume buttons don't turn on sound for feed previews." = "Lautstärketasten schalten den Ton von Feed-Vorschauen nicht ein.";
 "Remove Watched from Queue" = "Angesehene aus Warteschlange entfernen";
-"Videos leave the queue once they finish." = "Videos verlassen die Warteschlange, sobald sie fertig sind.";
+"Videos leave the queue when they finish or you tap Next." = "Videos werden aus der Warteschlange entfernt, wenn sie zu Ende sind oder du auf „Weiter“ tippst.";
 "Only Add Queued Videos" = "Nur eingereihte Videos hinzufügen";
 "Videos you open while a queue is going don't join it." = "Videos, die du während einer Warteschlange öffnest, kommen nicht hinzu.";
 "Experiments" = "Experimente";

@@ -1332,7 +1332,7 @@ Richiede il riavvio di YouTube.";
 "Keep Previews Muted" = "Mantieni anteprime silenziate";
 "Volume buttons don't turn on sound for feed previews." = "I tasti del volume non attivano l'audio delle anteprime nel feed.";
 "Remove Watched from Queue" = "Rimuovi visti dalla coda";
-"Videos leave the queue once they finish." = "I video escono dalla coda quando finiscono.";
+"Videos leave the queue when they finish or you tap Next." = "I video escono dalla coda quando finiscono o quando tocchi Avanti.";
 "Only Add Queued Videos" = "Aggiungi solo video in coda";
 "Videos you open while a queue is going don't join it." = "I video che apri mentre una coda è attiva non vi entrano.";
 "Experiments" = "Esperimenti";

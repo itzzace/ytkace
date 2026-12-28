@@ -1349,7 +1349,7 @@ This requires a YouTube restart to take effect.";
 "Keep Previews Muted" = "Keep Previews Muted";
 "Volume buttons don't turn on sound for feed previews." = "Volume buttons don't turn on sound for feed previews.";
 "Remove Watched from Queue" = "Remove Watched from Queue";
-"Videos leave the queue once they finish." = "Videos leave the queue once they finish.";
+"Videos leave the queue when they finish or you tap Next." = "Videos leave the queue when they finish or you tap Next.";
 "Only Add Queued Videos" = "Only Add Queued Videos";
 "Videos you open while a queue is going don't join it." = "Videos you open while a queue is going don't join it.";
 "Experiments" = "Experiments";
