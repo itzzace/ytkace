@@ -2180,6 +2180,11 @@ static void YTKACELayoutItemsInGlass(UIView *bar, CGRect glassFrame) {
         CGRect target = CGRectMake(start + overlap * 0.5 + slot * index,
                                    CGRectGetMidY(glassFrame) - CGRectGetHeight(current) * 0.5,
                                    slot, CGRectGetHeight(current));
+        // Above YouTube's bottom strip (incognito, offline) the glass reaches past the bar's top, and
+        // the view the tabs are in would cut their icons off there.
+        for (UIView *holder = item.superview; holder != nil && holder != bar; holder = holder.superview) {
+            if (holder.clipsToBounds) holder.clipsToBounds = NO;
+        }
         CGRect local = [bar convertRect:target toView:item.superview];
         if (!CGRectEqualToRect(CGRectIntegral(item.frame), CGRectIntegral(local))) {
             item.frame = local;
@@ -3119,7 +3124,13 @@ static void YTKACEShowPivotItemSelected(UIView *item, BOOL selected) {
 }
 
 - (UIView *)stencilForItems:(UIView *)items {
-    CGSize size = items.bounds.size;
+    // Above YouTube's bottom strip the tabs reach past the top of their view, so start at the highest one.
+    CGFloat top = 0.0;
+    for (UIView *item in YTKACESortedPivotItems(items.superview)) {
+        top = MIN(top, floor(CGRectGetMinY([item convertRect:item.bounds toView:items])));
+    }
+    CGRect whole = CGRectMake(0.0, top, CGRectGetWidth(items.bounds), CGRectGetHeight(items.bounds) - top);
+    CGSize size = whole.size;
     CGFloat scale = items.window.screen.scale ?: 3.0;
     size_t width = (size_t)ceil(size.width * scale);
     size_t height = (size_t)ceil(size.height * scale);
@@ -3131,6 +3142,7 @@ static void YTKACEShowPivotItemSelected(UIView *item, BOOL selected) {
     if (context == NULL) return nil;
     CGContextTranslateCTM(context, 0.0, (CGFloat)height);
     CGContextScaleCTM(context, scale, -scale);
+    CGContextTranslateCTM(context, 0.0, -top);
     NSMutableArray<UIView *> *flipped = [NSMutableArray array];
     SEL setSelected = NSSelectorFromString(@"setSelected:");
     YTKACEStencilRendering = YES;
@@ -3210,14 +3222,13 @@ static void YTKACEShowPivotItemSelected(UIView *item, BOOL selected) {
     CGImageRef image = CGBitmapContextCreateImage(context);
     CGContextRelease(context);
     if (image == NULL) return nil;
-    UIView *view = [[UIView alloc] initWithFrame:CGRectMake(0.0, 0.0, size.width, size.height)];
+    UIView *view = [[UIView alloc] initWithFrame:CGRectMake(0.0, 0.0, size.width, CGRectGetHeight(items.bounds))];
     UIColor *tint = brightIcons ? UIColor.whiteColor : UIColor.blackColor;
     NSMapTable<UIView *, UIView *> *slices = [NSMapTable weakToStrongObjectsMapTable];
-    CGRect whole = CGRectMake(0.0, 0.0, size.width, size.height);
     for (UIView *item in YTKACESortedPivotItems(bar)) {
         CGRect frame = CGRectIntersection([item convertRect:item.bounds toView:items], whole);
         if (CGRectIsNull(frame) || CGRectIsEmpty(frame)) continue;
-        CGRect pixels = CGRectMake(floor(frame.origin.x * scale), floor(frame.origin.y * scale),
+        CGRect pixels = CGRectMake(floor(frame.origin.x * scale), floor((frame.origin.y - top) * scale),
                                    ceil(frame.size.width * scale), ceil(frame.size.height * scale));
         CGImageRef piece = CGImageCreateWithImageInRect(image, pixels);
         if (piece == NULL) continue;
@@ -3226,7 +3237,7 @@ static void YTKACEShowPivotItemSelected(UIView *item, BOOL selected) {
                 imageWithRenderingMode:keepColor ? UIImageRenderingModeAlwaysOriginal
                                                  : UIImageRenderingModeAlwaysTemplate]];
         CGImageRelease(piece);
-        slice.frame = CGRectMake(pixels.origin.x / scale, pixels.origin.y / scale,
+        slice.frame = CGRectMake(pixels.origin.x / scale, pixels.origin.y / scale + top,
                                  pixels.size.width / scale, pixels.size.height / scale);
         slice.tintColor = tint;
         [view addSubview:slice];
@@ -3713,6 +3724,13 @@ static IMP OriginalPivotBarPointInsideFloating;
 static IMP OriginalPivotBarHitTest;
 static IMP OriginalPivotBarHitTestFloating;
 
+// Above YouTube's bottom strip (incognito, offline) the glass reaches past the bar's top, where
+// the bar and the view its tabs are in take no taps.
+static BOOL YTKACEInGlassAboveBar(UIView *bar, CGPoint point) {
+    UIView *glass = objc_getAssociatedObject(bar, YTKACEPivotBarGlassAssociation);
+    return glass != nil && point.y < 0.0 && CGRectContainsPoint(glass.frame, point);
+}
+
 static BOOL YTKACEPivotBarPointInside(UIView *receiver, SEL selector, CGPoint point, UIEvent *event) {
     IMP insideOriginal = YTKACEPivotOriginal(receiver, OriginalPivotBarPointInside);
     BOOL inside = insideOriginal != NULL &&
@@ -3721,7 +3739,7 @@ static BOOL YTKACEPivotBarPointInside(UIView *receiver, SEL selector, CGPoint po
         UIView *glass = objc_getAssociatedObject(receiver, YTKACEPivotBarGlassAssociation);
         return glass != nil && CGRectContainsPoint(CGRectInset(glass.frame, -6.0, -6.0), point);
     }
-    if (inside) return YES;
+    if (inside || YTKACEInGlassAboveBar(receiver, point)) return YES;
     UIView *playerBar = YTKACEInlinePlayerBar(receiver);
     return playerBar != nil && CGRectContainsPoint(playerBar.frame, point);
 }
@@ -3764,6 +3782,7 @@ static UIView *YTKACEPivotBarHitTest(UIView *receiver, SEL selector, CGPoint poi
     }
     UIView *scrub = YTKACEScrubTarget(receiver, point, event);
     if (scrub != nil && scrub != YTKACEInlinePlayerBar(receiver)) return scrub;
+    if (YTKACEInGlassAboveBar(receiver, point)) point.y = 1.0;
     if (!CGRectContainsPoint(receiver.bounds, point)) return nil;
     IMP hitOriginal = YTKACEPivotOriginal(receiver, OriginalPivotBarHitTest);
     UIView *hit = hitOriginal == NULL ? nil
@@ -4698,13 +4717,14 @@ static CGRect YTKACEFloatingOwnGlassFrame(UIView *bar, CGRect frame) {
     // (YouTube's spring overshoots that coming back from the miniplayer) and not where it stops
     // (a pause mid-swipe would teach a spot near the bottom). It always floats above the home
     // indicator: it can first sit flush with the bottom edge (opening straight into a Short), and taking
-    // that as its rest put the whole bar too high once YouTube moved it up.
-    NSMutableDictionary<NSNumber *, NSNumber *> *rests = objc_getAssociatedObject(bar, YTKACEFloatingRestAssociation);
+    // that as its rest put the whole bar too high once YouTube moved it up. Before the window knows its
+    // home indicator (0 for a moment at launch) that can't be told, so each inset learns its own.
+    NSMutableDictionary<NSString *, NSNumber *> *rests = objc_getAssociatedObject(bar, YTKACEFloatingRestAssociation);
     if (![rests isKindOfClass:NSMutableDictionary.class]) {
         rests = [NSMutableDictionary dictionary];
         objc_setAssociatedObject(bar, YTKACEFloatingRestAssociation, rests, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     }
-    NSNumber *hostKey = @(round(hostHeight));
+    NSString *hostKey = [NSString stringWithFormat:@"%.0f|%.0f", hostHeight, safe];
     const CGFloat above = hostHeight - CGRectGetMaxY(frame);
     const BOOL fullyShown = above >= -0.5 && above >= safe * 0.4;
     if (rests[hostKey] == nil && fullyShown) {
