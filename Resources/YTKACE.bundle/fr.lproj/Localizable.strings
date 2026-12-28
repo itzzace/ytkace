@@ -1452,3 +1452,5 @@ YouTube doit être redémarré pour que cela prenne effet.";
 "Remove Membership Card" = "Retirer la carte d'adhésion";
 "The channel membership page in the box under videos." = "La page d'adhésion à la chaîne dans l'encadré sous les vidéos.";
 "Some videos didn't load. Try again to get them all." = "Certaines vidéos n'ont pas été chargées. Réessayez pour toutes les obtenir.";
+"Swipe Speed Step" = "Pas de vitesse du balayage";
+"How much each step of the swipe changes the speed." = "De combien chaque pas du balayage change la vitesse.";

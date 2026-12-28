@@ -1410,3 +1410,5 @@
 "Remove Membership Card" = "Remover cartão de assinatura";
 "The channel membership page in the box under videos." = "A página de assinatura do canal na caixa abaixo dos vídeos.";
 "Some videos didn't load. Try again to get them all." = "Alguns vídeos não carregaram. Tente de novo para obter todos.";
+"Swipe Speed Step" = "Passo da velocidade ao deslizar";
+"How much each step of the swipe changes the speed." = "Quanto cada passo do deslize muda a velocidade.";

@@ -687,7 +687,7 @@ static BOOL YTKACEHoldPillActive;
 BOOL YTKACEHoldSpeedActive(void) {
     return YTKACEHoldPillActive;
 }
-// Swiping up or down while holding changes the hold speed by 0.25x steps.
+// Swiping up or down while holding changes the hold speed in steps (Swipe Speed Step).
 static double YTKACEHoldCurrentRate;
 static CGFloat YTKACEHoldStartY;
 static __weak id YTKACEHoldPillNode;
@@ -695,6 +695,10 @@ static NSDictionary *YTKACEHoldPillAttributes;
 static NSString *YTKACEHoldPillOriginalText;
 static IMP OriginalTextNodeSetAttributedText;
 static const CGFloat YTKACEHoldStepDistance = 30.0;
+
+static double YTKACEHoldStep(void) {
+    return [YTKACEPreferenceObject(@"YTKACE.Preference.Player.HoldSpeedSwipeStep") integerValue] == 1 ? 0.5 : 0.25;
+}
 
 static void YTKACERestoreHoldRate(void);
 static NSString *YTKACEWithPillMarks(NSString *original, NSString *speed);
@@ -723,7 +727,7 @@ static void YTKACEHoldSwipeChanged(UILongPressGestureRecognizer *recognizer) {
     const double stored = [YTKACEPreferenceObject(YTKACEHoldSpeedRateKey) doubleValue];
     const CGFloat rise = YTKACEHoldStartY - [recognizer locationInView:recognizer.view].y;
     const double steps = rise >= 0 ? floor(rise / YTKACEHoldStepDistance) : ceil(rise / YTKACEHoldStepDistance);
-    const double rate = MIN(5.0, MAX(0.25, stored + steps * 0.25));
+    const double rate = MIN(5.0, MAX(0.25, stored + steps * YTKACEHoldStep()));
     if (fabs(rate - YTKACEHoldCurrentRate) < 0.001) return;
     YTKACEHoldCurrentRate = rate;
     [[UISelectionFeedbackGenerator new] selectionChanged];

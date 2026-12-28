@@ -2015,7 +2015,10 @@ static NSDictionary *YTKACEPlayerDefinition(void) {
                                 0.25, 5.0, 0.25, 2.0, @"speed"),
             YTKACEToggleDetail(@"Swipe to Change Speed",
                                @"While holding, swipe up or down to change the speed.",
-                               @"YTKACE.Preference.Player.HoldSpeedSwipe")
+                               @"YTKACE.Preference.Player.HoldSpeedSwipe"),
+            YTKACEPickerDetail(@"Swipe Speed Step", @"How much each step of the swipe changes the speed.",
+                               @"YTKACE.Preference.Player.HoldSpeedSwipeStep",
+                               @[@"0.25x", @"0.5x"], @[@0, @1], 0)
         ],
         @[
             YTKACEToggleDetail(@"Background Audio",

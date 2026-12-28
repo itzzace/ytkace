@@ -1463,6 +1463,8 @@ This requires a YouTube restart to take effect.";
 "Remove Membership Card" = "Remove Membership Card";
 "The channel membership page in the box under videos." = "The channel membership page in the box under videos.";
 "Some videos didn't load. Try again to get them all." = "Some videos didn't load. Try again to get them all.";
+"Swipe Speed Step" = "Swipe Speed Step";
+"How much each step of the swipe changes the speed." = "How much each step of the swipe changes the speed.";
 "Home Feed Length" = "Home Feed Length";
 "Stop loading more videos on Home after this many pages. Pull to refresh starts over." = "Stop loading more videos on Home after this many pages. Pull to refresh starts over.";
 "Endless" = "Endless";
