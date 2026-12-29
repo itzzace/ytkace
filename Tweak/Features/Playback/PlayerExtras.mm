@@ -8,6 +8,7 @@
 #import "../../Runtime/Localization.h"
 #import "AudioTrackChoice.h"
 
+#import <AVFoundation/AVFoundation.h>
 #import <objc/message.h>
 #import <objc/runtime.h>
 
@@ -132,9 +133,7 @@ static NSString *YTKACEAudioVideoID(id video) {
 
 #pragma mark Before the video loads
 
-static NSArray *YTKACEAudioTracksOfMedia(id media) {
-    id data = YTKACEGet(YTKACEGet(media, @"streamingData"), @"streamingData");
-    NSArray *formats = YTKACEGet(data, @"adaptiveFormatsArray");
+static NSArray *YTKACEAudioTracksOfFormats(NSArray *formats) {
     NSMutableArray *tracks = [NSMutableArray array];
     if (![formats isKindOfClass:NSArray.class]) return tracks;
     for (id format in formats) {
@@ -143,6 +142,23 @@ static NSArray *YTKACEAudioTracksOfMedia(id media) {
         if (identifier.length != 0 && YTKACEAudioIndex(tracks, identifier) < 0) [tracks addObject:track];
     }
     return tracks;
+}
+
+static NSArray *YTKACEAudioTracksOfMedia(id media) {
+    id data = YTKACEGet(YTKACEGet(media, @"streamingData"), @"streamingData");
+    NSArray *tracks = YTKACEAudioTracksOfFormats(YTKACEGet(data, @"adaptiveFormatsArray"));
+    if (tracks.count != 0) return tracks;
+    // HLS Streams takes the formats out of the response, and keeps YouTube's own.
+    data = YTKACEGet(YTKACEHLSOriginalResponse(YTKACEAudioMediaID(media)), @"streamingData");
+    return YTKACEAudioTracksOfFormats(YTKACEGet(data, @"adaptiveFormatsArray"));
+}
+
+// The one YouTube would start, or -1.
+static NSInteger YTKACEAudioDefaultIndex(NSArray *tracks) {
+    for (NSUInteger i = 0; i < tracks.count; i++) {
+        if (YTKACEAudioFlag(tracks[i], @"audioIsDefault")) return (NSInteger)i;
+    }
+    return -1;
 }
 
 static id YTKACEAudioStartTrack(id playerItem, id video) {
@@ -154,11 +170,7 @@ static id YTKACEAudioStartTrack(id playerItem, id video) {
     if (video != nil && video == YTKACEAudioPickedVideo) {
         target = YTKACEAudioIndex(tracks, YTKACEAudioPickedTrack);
     } else {
-        NSInteger expected = -1;
-        for (NSUInteger i = 0; i < tracks.count && expected < 0; i++) {
-            if (YTKACEAudioFlag(tracks[i], @"audioIsDefault")) expected = (NSInteger)i;
-        }
-        target = YTKACEAudioTarget(tracks, expected, YES);
+        target = YTKACEAudioTarget(tracks, YTKACEAudioDefaultIndex(tracks), YES);
     }
     return target >= 0 ? tracks[(NSUInteger)target] : nil;
 }
@@ -214,6 +226,170 @@ static void YTKACEAudioQueueConstraints(id receiver, SEL selector, id playerItem
     YTKACEAudioStart(playerItem, nil, settings, ^{
         ((void (*)(id, SEL, id, id))OriginalAudioQueueConstraints)(receiver, selector, playerItem, settings);
     });
+}
+
+// HLS: the playlist from HLS Streams marks no track as default, and YouTube then takes the last
+// one. Give the player its track before it reads the playlist. It has to be the playlist's own
+// object: YouTube compares them whole.
+static IMP OriginalAudioPlaylistLoaded;
+
+static void YTKACEAudioPlaylistLoaded(id receiver, SEL selector, id playlist) {
+    NSArray *tracks = YTKACEAudioTracksOfFormats(YTKACEGet(playlist, @"audioStreams"));
+    if (tracks.count >= 2) {
+        id player = YTKACEGet(receiver, @"delegate");
+        id media = YTKACEGet(player, @"video");
+        id asked = YTKACEGet(receiver, @"defaultAudioTrack") ?:
+            YTKACEGet(YTKACEGet(player, @"audioFormatConstraint"), @"audioTrack");
+        NSInteger index = YTKACEAudioIndex(tracks, YTKACEAudioIdentifier(asked));
+        if (index < 0) {
+            NSInteger expected = YTKACEAudioDefaultIndex(tracks);
+            if (expected < 0) {
+                NSArray *known = YTKACEAudioTracksOfMedia(media);
+                const NSInteger usual = YTKACEAudioDefaultIndex(known);
+                if (usual >= 0) expected = YTKACEAudioIndex(tracks, YTKACEAudioIdentifier(known[(NSUInteger)usual]));
+            }
+            index = YTKACEAudioActive() ? YTKACEAudioTarget(tracks, expected, YES) : -1;
+            if (index < 0) index = expected;
+        }
+        // The plain setter: the HLS one also reports a track change, and nothing plays yet.
+        Class base = NSClassFromString(@"MLStreamSelector");
+        SEL setter = NSSelectorFromString(@"setDefaultAudioTrack:");
+        if (index >= 0 && [receiver isKindOfClass:base] && [base instancesRespondToSelector:setter]) {
+            ((void (*)(id, SEL, id))class_getMethodImplementation(base, setter))(
+                receiver, setter, tracks[(NSUInteger)index]);
+        }
+        YTKACEDebugLog(@"audio", @"hls %@ asked %@, starts with %@ of %lu", YTKACEAudioMediaID(media),
+                       YTKACEAudioIdentifier(asked),
+                       index >= 0 ? YTKACEAudioIdentifier(tracks[(NSUInteger)index]) : @"none",
+                       (unsigned long)tracks.count);
+    }
+    ((void (*)(id, SEL, id))OriginalAudioPlaylistLoaded)(receiver, selector, playlist);
+}
+
+// YouTube makes the playlist iOS plays from that one. It takes the last track for the default there
+// too, and makes the playlist again, which loads the video again, when that is not the track it
+// wants. So remember the right one, and let iOS switch tracks in the playlist it already has.
+static const void *YTKACEAudioPlaylistTrackKey = &YTKACEAudioPlaylistTrackKey;
+static IMP OriginalAudioBuildPlaylist;
+static IMP OriginalAudioPlaylistTrack;
+static IMP OriginalAudioSetPlaylistTrack;
+static IMP OriginalAudioNewAssetPlayer;
+static IMP OriginalAudioSelectTitle;
+
+static id YTKACEAudioBuildPlaylist(id receiver, SEL selector, id playlists, id tags, id initial, id track,
+                                   BOOL independent, id start) {
+    id playlist = ((id (*)(id, SEL, id, id, id, id, BOOL, id))OriginalAudioBuildPlaylist)(
+        receiver, selector, playlists, tags, initial, track, independent, start);
+    if (YTKACEPlaybackFixMode() == 2 && playlist != nil) {
+        objc_setAssociatedObject(playlist, YTKACEAudioPlaylistTrackKey, track, OBJC_ASSOCIATION_RETAIN);
+    }
+    return playlist;
+}
+
+static id YTKACEAudioPlaylistTrack(id receiver, SEL selector) {
+    return objc_getAssociatedObject(receiver, YTKACEAudioPlaylistTrackKey) ?:
+        ((id (*)(id, SEL))OriginalAudioPlaylistTrack)(receiver, selector);
+}
+
+static void YTKACEAudioSetPlaylistTrack(id receiver, SEL selector, id track) {
+    id playlist = YTKACEGet(receiver, @"servingMasterPlaylist");
+    const BOOL ours = playlist != nil && objc_getAssociatedObject(playlist, YTKACEAudioPlaylistTrackKey) != nil;
+    NSArray *tracks = ours ? YTKACEAudioTracksOfFormats(YTKACEGet(playlist, @"audioStreams")) : nil;
+    const NSInteger index = YTKACEAudioIndex(tracks, YTKACEAudioIdentifier(track));
+    if (index >= 0) {
+        track = tracks[(NSUInteger)index];
+        objc_setAssociatedObject(playlist, YTKACEAudioPlaylistTrackKey, track, OBJC_ASSOCIATION_RETAIN);
+    }
+    ((void (*)(id, SEL, id))OriginalAudioSetPlaylistTrack)(receiver, selector, track);
+}
+
+// YouTube also makes the playlist again if its formats are only in another order, as they often
+// are. With another track nothing else changed, so keep the playlist.
+static IMP OriginalAudioHLSConstraint;
+static IMP OriginalAudioUpdatePlaylist;
+static thread_local BOOL YTKACEAudioOnlyTrackChanged;
+
+static void YTKACEAudioHLSConstraint(id receiver, SEL selector, id constraint) {
+    YTKACEAudioOnlyTrackChanged = YES;
+    ((void (*)(id, SEL, id))OriginalAudioHLSConstraint)(receiver, selector, constraint);
+    YTKACEAudioOnlyTrackChanged = NO;
+}
+
+static BOOL YTKACEAudioUpdatePlaylist(id receiver, SEL selector) {
+    id playlist = YTKACEAudioOnlyTrackChanged ? YTKACEGet(receiver, @"servingMasterPlaylist") : nil;
+    id track = playlist != nil ? objc_getAssociatedObject(playlist, YTKACEAudioPlaylistTrackKey) : nil;
+    if (track != nil && [track isEqual:YTKACEGet(receiver, @"defaultAudioTrack")]) return NO;
+    return ((BOOL (*)(id, SEL))OriginalAudioUpdatePlaylist)(receiver, selector);
+}
+
+static NSString *YTKACEAudioOptionTitle(AVMediaSelectionOption *option) {
+    return [AVMetadataItem metadataItemsFromArray:option.commonMetadata withKey:AVMetadataCommonKeyTitle
+                                         keySpace:AVMetadataKeySpaceCommon].firstObject.stringValue;
+}
+
+// `assetPlayer` is an MLAVAssetPlayer. The option has the track's name, or at least its language.
+static void YTKACEAudioSelectOption(id assetPlayer, id track) {
+    static const void *wantedKey = &wantedKey;
+    AVPlayerItem *item = YTKACEGet(assetPlayer, @"playerItem");
+    NSString *identifier = YTKACEAudioIdentifier(track);
+    NSString *name = YTKACEGet(track, @"displayName");
+    if (![item isKindOfClass:AVPlayerItem.class] || identifier.length == 0) return;
+    objc_setAssociatedObject(item, wantedKey, identifier, OBJC_ASSOCIATION_COPY);
+    [item.asset loadMediaSelectionGroupForMediaCharacteristic:AVMediaCharacteristicAudible
+        completionHandler:^(AVMediaSelectionGroup *group, __unused NSError *error) {
+        dispatch_async(dispatch_get_main_queue(), ^{
+            // Another track was picked meanwhile.
+            if (![objc_getAssociatedObject(item, wantedKey) isEqual:identifier] || group.options.count < 2) return;
+            const std::string tag = YTKACEAudioChoice::languageTag(identifier.UTF8String ?: "");
+            AVMediaSelectionOption *pick = nil;
+            BOOL named = NO;
+            for (AVMediaSelectionOption *option in group.options) {
+                named = name.length != 0 && [YTKACEAudioOptionTitle(option) isEqualToString:name];
+                if (named || (pick == nil &&
+                    YTKACEAudioChoice::languageTag(option.extendedLanguageTag.UTF8String ?: "") == tag)) pick = option;
+                if (named) break;
+            }
+            AVMediaSelectionOption *current = [item.currentMediaSelection selectedMediaOptionInMediaSelectionGroup:group];
+            YTKACEDebugLog(@"audio", @"hls iOS plays %@, wanted %@, found %@ by %@ of %lu",
+                           current.extendedLanguageTag, identifier, pick.extendedLanguageTag,
+                           named ? @"name" : @"language", (unsigned long)group.options.count);
+            if (pick != nil && ![pick isEqual:current]) [item selectMediaOption:pick inMediaSelectionGroup:group];
+        });
+    }];
+}
+
+// `player` is an MLAVPlayer.
+static id YTKACEAudioPlayerTrack(id player) {
+    return YTKACEPlaybackFixMode() == 2 ? YTKACEGet(YTKACEGet(player, @"streamSelector"), @"defaultAudioTrack") : nil;
+}
+
+// iOS goes by the languages of the phone even if a track is marked as default. Tell it the
+// language before it loads the playlist, so it starts with the right one.
+static void YTKACEAudioNewAssetPlayer(id receiver, SEL selector, id assetPlayer) {
+    id track = YTKACEAudioPlayerTrack(receiver);
+    if (YTKACEPlaybackFixMode() == 2) {
+        YTKACEDebugLog(@"audio", @"hls loads %@ with %@", YTKACEAudioMediaID(YTKACEGet(receiver, @"video")),
+                       YTKACEAudioIdentifier(track));
+    }
+    AVPlayer *player = YTKACEGet(assetPlayer, @"player");
+    NSString *language = [YTKACEAudioIdentifier(track) componentsSeparatedByString:@"."].firstObject;
+    if (language.length != 0 && [player isKindOfClass:AVPlayer.class]) {
+        [player setMediaSelectionCriteria:[[AVPlayerMediaSelectionCriteria alloc]
+            initWithPreferredLanguages:@[language] preferredMediaCharacteristics:nil]
+                forMediaCharacteristic:AVMediaCharacteristicAudible];
+    }
+    ((void (*)(id, SEL, id))OriginalAudioNewAssetPlayer)(receiver, selector, assetPlayer);
+    if (track != nil) YTKACEAudioSelectOption(assetPlayer, track);
+}
+
+// YouTube's own way to switch without loading again. It selects nothing if no title matches.
+static void YTKACEAudioSelectTitle(id receiver, SEL selector, NSString *title) {
+    id track = YTKACEAudioPlayerTrack(YTKACEGet(receiver, @"delegate"));
+    if (track != nil) {
+        YTKACEAudioSelectOption(receiver, track);
+        return;
+    }
+    ((void (*)(id, SEL, id))OriginalAudioSelectTitle)(receiver, selector, title);
 }
 
 #pragma mark While the video plays
@@ -383,6 +559,24 @@ static void YTKACEInstallAudioTrack(void) {
                               (IMP)YTKACEAudioInitialConstraints, &OriginalAudioInitialConstraints);
     YTKACEInstallClassHook(@"YTQueuePlayerUtil", @"setInitialFormatConstraintsOnPlayerItem:withMediaStickySettings:",
                            (IMP)YTKACEAudioQueueConstraints, &OriginalAudioQueueConstraints);
+    YTKACEInstallInstanceHook(@"MLHLSStreamSelector", @"didLoadHLSMasterPlaylist:",
+                              (IMP)YTKACEAudioPlaylistLoaded, &OriginalAudioPlaylistLoaded);
+    YTKACEInstallClassHook(@"MLHLSMasterPlaylist",
+                           @"buildMasterPlaylistWithPlaylists:mediaTags:initialPlaylist:defaultAudioTrack:"
+                            "hasIndependentSegments:startTag:",
+                           (IMP)YTKACEAudioBuildPlaylist, &OriginalAudioBuildPlaylist);
+    YTKACEInstallInstanceHook(@"MLHLSMasterPlaylist", @"defaultAudioTrack",
+                              (IMP)YTKACEAudioPlaylistTrack, &OriginalAudioPlaylistTrack);
+    YTKACEInstallInstanceHook(@"MLHLSStreamSelector", @"setDefaultAudioTrack:",
+                              (IMP)YTKACEAudioSetPlaylistTrack, &OriginalAudioSetPlaylistTrack);
+    YTKACEInstallInstanceHook(@"MLHLSStreamSelector", @"updateServingMasterPlaylist",
+                              (IMP)YTKACEAudioUpdatePlaylist, &OriginalAudioUpdatePlaylist);
+    YTKACEInstallInstanceHook(@"MLAVPlayer", @"setAudioFormatConstraint:",
+                              (IMP)YTKACEAudioHLSConstraint, &OriginalAudioHLSConstraint);
+    YTKACEInstallInstanceHook(@"MLAVPlayer", @"setNewAssetPlayer:",
+                              (IMP)YTKACEAudioNewAssetPlayer, &OriginalAudioNewAssetPlayer);
+    YTKACEInstallInstanceHook(@"MLAVAssetPlayer", @"selectAudibleMediaWithTitle:",
+                              (IMP)YTKACEAudioSelectTitle, &OriginalAudioSelectTitle);
     YTKACEInstallInstanceHook(@"YTPlayerViewController", @"setAudioTrack:source:",
                               (IMP)YTKACEAudioPlayerSetTrack, &OriginalAudioPlayerSetTrack);
     YTKACEInstallAudioController<0>(@"YTAudioTrackSwitchControllerImpl");
