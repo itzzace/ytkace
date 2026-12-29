@@ -12,7 +12,6 @@
 "Add video, audio, Shorts, artwork, or subtitles." = "Thêm video, âm thanh, Shorts, ảnh bìa hoặc phụ đề.";
 "Adds a save button when you open an image from a community post." = "Thêm nút lưu khi bạn mở ảnh trong bài đăng cộng đồng.";
 "Appearance, privacy, and compatibility" = "Giao diện, quyền riêng tư và khả năng tương thích";
-"Apply Settings" = "Áp dụng cài đặt";
 "Ask" = "Hỏi";
 "Audio" = "Âm thanh";
 "Audio Notification" = "Âm báo";
@@ -1454,3 +1453,8 @@ Cần khởi động lại YouTube để có hiệu lực.";
 "Some videos didn't load. Try again to get them all." = "Một số video chưa tải được. Hãy thử lại để lấy đủ.";
 "Swipe Speed Step" = "Bước tốc độ khi vuốt";
 "How much each step of the swipe changes the speed." = "Mỗi bước vuốt thay đổi tốc độ bao nhiêu.";
+"Restart Needed" = "Cần khởi động lại";
+"Some changes won't apply until YouTube restarts." = "Một số thay đổi chỉ có hiệu lực khi YouTube khởi động lại.";
+"Close YouTube" = "Đóng YouTube";
+"Later" = "Để sau";
+"Downloads in progress will stop." = "Các lượt tải xuống đang diễn ra sẽ dừng lại.";

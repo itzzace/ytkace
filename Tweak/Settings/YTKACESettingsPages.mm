@@ -2,6 +2,7 @@
 #import "../UI/OverlayButtonHost.h"
 #import "../Features/Downloads/DownloadLog.h"
 #import "YTKACESettingsSearch.h"
+#import "RestartPrompt.h"
 #import "../Features/Downloads/SABRDownloader.h"
 #import "YTKACERootOptionsController.h"
 #import "YTKACETabEditorController.h"
@@ -389,6 +390,10 @@ BOOL YTKACEPreferenceNeedsRestart(NSString *key) {
         @"YTKACE.Preference.Glass.Notices",
         @"YTKACE.Preference.Glass.Player",
         @"YTKACE.Preference.Tabs.Startup",
+        @"YTKACE.Preference.Tabs.LabelsHidden",
+        @"YTKACE.Preference.Tabs.DuoNativeBar",
+        @"YTKACE.Preference.Tabs.Frosted",
+        @"YTKACE.Preference.Shorts.PreventAutoOpen",
         @"YTKACE.Preference.Playback.CaptionsAlwaysOn",
         @"YTKACE.Preference.Playback.CaptionsMode",
         @"YTKACE.Preference.Feed.HomeTabsHidden",
@@ -400,6 +405,7 @@ BOOL YTKACEPreferenceNeedsRestart(NSString *key) {
 }
 
 void YTKACEShowRestartNotice(UIViewController *controller) {
+    YTKACEAskToRestartAfterLeaving(controller);
     UIView *host = controller.navigationController.view ?: controller.view;
     UIView *old = [host viewWithTag:0x594B524E];
     [old removeFromSuperview];
@@ -1359,6 +1365,7 @@ didPickDocumentsAtURLs:(NSArray<NSURL *> *)urls {
                 for (NSURL *URL in scoped) [URL stopAccessingSecurityScopedResource];
                 self->_restoreRunning = NO;
                 [self setBackupProgressVisible:NO message:nil];
+                if (error == nil) YTKACEAskToRestartAfterLeaving(self);
                 [self showResult:error == nil ? YTKACELocalized(@"Backup Restored") : YTKACELocalized(@"Restore Failed")
                           message:error.localizedDescription];
             }];

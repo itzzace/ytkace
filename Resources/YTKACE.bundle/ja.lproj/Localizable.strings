@@ -12,7 +12,6 @@
 "Add video, audio, Shorts, artwork, or subtitles." = "動画、音声、ショート、アートワーク、字幕を追加します。";
 "Adds a save button when you open an image from a community post." = "コミュニティ投稿の画像を開いたときに保存ボタンを表示します。";
 "Appearance, privacy, and compatibility" = "外観、プライバシー、互換性";
-"Apply Settings" = "設定を適用";
 "Ask" = "確認する";
 "Audio" = "音声";
 "Audio Notification" = "通知音";
@@ -1454,3 +1453,8 @@ This requires a YouTube restart to take effect." = "✅ 再生の復帰機能は
 "Some videos didn't load. Try again to get them all." = "一部の動画を読み込めませんでした。もう一度お試しください。";
 "Swipe Speed Step" = "スワイプの速度ステップ";
 "How much each step of the swipe changes the speed." = "スワイプの1ステップごとに変わる速度。";
+"Restart Needed" = "再起動が必要です";
+"Some changes won't apply until YouTube restarts." = "一部の変更は YouTube を再起動するまで反映されません。";
+"Close YouTube" = "YouTube を閉じる";
+"Later" = "あとで";
+"Downloads in progress will stop." = "進行中のダウンロードは停止します。";

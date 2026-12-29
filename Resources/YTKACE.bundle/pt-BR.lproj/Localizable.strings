@@ -12,7 +12,6 @@
 "Add video, audio, Shorts, artwork, or subtitles." = "Adicione vídeos, áudios, Shorts, capas ou legendas.";
 "Adds a save button when you open an image from a community post." = "Adiciona um botão de salvar ao abrir a imagem de uma postagem.";
 "Appearance, privacy, and compatibility" = "Aparência, privacidade e compatibilidade";
-"Apply Settings" = "Aplicar ajustes";
 "Ask" = "Perguntar";
 "Audio" = "Áudio";
 "Audio Notification" = "Aviso sonoro";
@@ -1412,3 +1411,8 @@
 "Some videos didn't load. Try again to get them all." = "Alguns vídeos não carregaram. Tente de novo para obter todos.";
 "Swipe Speed Step" = "Passo da velocidade ao deslizar";
 "How much each step of the swipe changes the speed." = "Quanto cada passo do deslize muda a velocidade.";
+"Restart Needed" = "É necessário reiniciar";
+"Some changes won't apply until YouTube restarts." = "Algumas alterações só entram em vigor quando o YouTube reiniciar.";
+"Close YouTube" = "Fechar o YouTube";
+"Later" = "Mais tarde";
+"Downloads in progress will stop." = "Os downloads em andamento serão interrompidos.";

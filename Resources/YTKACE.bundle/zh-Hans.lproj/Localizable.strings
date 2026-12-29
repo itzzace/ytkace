@@ -12,7 +12,6 @@
 "Add video, audio, Shorts, artwork, or subtitles." = "添加视频、音频、Shorts、封面或字幕。";
 "Adds a save button when you open an image from a community post." = "打开社区帖子中的图片时添加保存按钮。";
 "Appearance, privacy, and compatibility" = "外观、隐私与兼容性";
-"Apply Settings" = "应用设置";
 "Ask" = "询问";
 "Audio" = "音频";
 "Audio Notification" = "音频提示";
@@ -1454,3 +1453,8 @@ This requires a YouTube restart to take effect." = "✅ 播放恢复钩子将在
 "Some videos didn't load. Try again to get them all." = "部分视频未能加载。请重试以获取全部。";
 "Swipe Speed Step" = "滑动速度步长";
 "How much each step of the swipe changes the speed." = "滑动每一步改变的速度。";
+"Restart Needed" = "需要重启";
+"Some changes won't apply until YouTube restarts." = "部分更改在重启 YouTube 后才会生效。";
+"Close YouTube" = "关闭 YouTube";
+"Later" = "稍后";
+"Downloads in progress will stop." = "正在进行的下载将会停止。";

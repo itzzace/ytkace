@@ -7,6 +7,7 @@ void YTKACEInstallPlayerExtrasHooks(void);
 #import "Features/SponsorBlock/DeArrow.h"
 #import "Features/Playback/YouTubeVolume.h"
 #import "Runtime/Preferences.h"
+#import "Settings/RestartPrompt.h"
 
 #import <UIKit/UIKit.h>
 
@@ -98,5 +99,6 @@ static void YTKACEEntryPoint(void) {
         YTKACERegisterDefaults();
         YTKACEScheduleFirstLaunch();
         YTKACEInstallModules();
+        YTKACERecordLaunchSettings();
     }
 }

@@ -12,7 +12,6 @@
 "Add video, audio, Shorts, artwork, or subtitles." = "Video, ses, Shorts, kapak görseli veya altyazı ekleyin.";
 "Adds a save button when you open an image from a community post." = "Bir topluluk gönderisindeki görseli açtığınızda kaydet düğmesi ekler.";
 "Appearance, privacy, and compatibility" = "Görünüm, gizlilik ve uyumluluk";
-"Apply Settings" = "Ayarları Uygula";
 "Ask" = "Sor";
 "Audio" = "Ses";
 "Audio Notification" = "Sesli Bildirim";
@@ -1454,3 +1453,8 @@ Geçerli olması için YouTube'un yeniden başlatılması gerekir.";
 "Some videos didn't load. Try again to get them all." = "Bazı videolar yüklenmedi. Hepsini almak için tekrar deneyin.";
 "Swipe Speed Step" = "Kaydırma Hız Adımı";
 "How much each step of the swipe changes the speed." = "Kaydırmanın her adımında hızın ne kadar değişeceği.";
+"Restart Needed" = "Yeniden Başlatma Gerekli";
+"Some changes won't apply until YouTube restarts." = "Bazı değişiklikler YouTube yeniden başlatılana kadar geçerli olmaz.";
+"Close YouTube" = "YouTube'u Kapat";
+"Later" = "Daha Sonra";
+"Downloads in progress will stop." = "Devam eden indirmeler durdurulacak.";
