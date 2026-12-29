@@ -2339,7 +2339,7 @@ static NSDictionary *YTKACEFeedDefinition(void) {
                                @"Removes scheduled streams and premieres from Home and Subscriptions.",
                                @"YTKACE.Preference.Feed.UpcomingHidden"),
             YTKACEPickerDetail(@"Home Feed Length",
-                @"Stop loading more videos on Home after this many pages. Pull to refresh starts over.",
+                @"Stop loading more videos on Home after this many pages. Refreshing starts over.",
                 @"YTKACE.Preference.Feed.HomePageLimit",
                 @[@"Endless", @"1 page", @"2 pages", @"3 pages", @"5 pages"],
                 @[@0, @1, @2, @3, @5], 0),

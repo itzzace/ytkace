@@ -1466,7 +1466,7 @@ This requires a YouTube restart to take effect.";
 "Swipe Speed Step" = "Swipe Speed Step";
 "How much each step of the swipe changes the speed." = "How much each step of the swipe changes the speed.";
 "Home Feed Length" = "Home Feed Length";
-"Stop loading more videos on Home after this many pages. Pull to refresh starts over." = "Stop loading more videos on Home after this many pages. Pull to refresh starts over.";
+"Stop loading more videos on Home after this many pages. Refreshing starts over." = "Stop loading more videos on Home after this many pages. Refreshing starts over.";
 "Endless" = "Endless";
 "1 page" = "1 page";
 "2 pages" = "2 pages";

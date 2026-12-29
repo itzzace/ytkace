@@ -1,25 +1,14 @@
 #import "../../Runtime/Hooking.h"
 #import "../../Runtime/Preferences.h"
-#import "../Downloads/DownloadLog.h"
 
 #import <objc/message.h>
 #import <objc/runtime.h>
 
-// Home Feed Length: Home stops loading more after the chosen number of pages.
+// Home Feed Length and Disable Pull to Refresh on Home.
 //
-// Every feed list has a YTInnerTubeFeedControllerDataSource. It takes each
-// response in parseFeedNode:withContinuationUpdateStrategy:, for the first load,
-// the next page and pull to refresh alike, and keeps the continuation of the next
-// page. YouTube asks nextContinuationData before it loads more, so once Home has
-// its pages that says there is no next page. The rest of the feed is untouched.
-//
-// Disable Pull to Refresh on Home: YouTube turns the gesture on for each list
-// with setPullRefreshEnabled:, so Home gets NO there. Tapping the Home tab
-// refreshes without the gesture and keeps working.
-
-static NSString *const YTKACEHomePageLimitKey = @"YTKACE.Preference.Feed.HomePageLimit";
-
-static NSString *const YTKACEHomePullDisabledKey = @"YTKACE.Preference.Feed.HomePullToRefreshDisabled";
+// YTInnerTubeFeedControllerDataSource takes every response of a feed: the first
+// load, the next page and a refresh. YouTube asks it for nextContinuationData
+// before it loads more, so once Home has its pages that answers nil.
 
 static IMP OriginalParseFeedNode;
 static IMP OriginalNextContinuationData;
@@ -31,117 +20,69 @@ static IMP OriginalListDidAppear;
 static const void *YTKACEFeedPagesKey = &YTKACEFeedPagesKey;
 // Set while the newest request is for the next page and not for a refresh.
 static const void *YTKACEFeedAppendsKey = &YTKACEFeedAppendsKey;
-
 // Whether YouTube itself wants pull to refresh on a list.
 static const void *YTKACEPullWantedKey = &YTKACEPullWantedKey;
-
-static NSInteger YTKACEHomePageLimit(void) {
-    if (!YTKACEMasterEnabled()) return 0;
-    id value = YTKACEPreferenceObject(YTKACEHomePageLimitKey);
-    NSInteger limit = [value respondsToSelector:@selector(integerValue)] ? [value integerValue] : 0;
-    return limit > 0 ? limit : 0;
-}
 
 static id YTKACEFeedObject(id object, NSString *name) {
     SEL selector = NSSelectorFromString(name);
     return [object respondsToSelector:selector] ? ((id (*)(id, SEL))objc_msgSend)(object, selector) : nil;
 }
 
-// The token YouTube sends for a continuation. It isn't always the plain field.
-static NSString *YTKACEContinuationToken(id continuation) {
-    NSString *token = YTKACEFeedObject(continuation, @"yt_continuationToken");
-    if (![token isKindOfClass:NSString.class] || token.length == 0) {
-        token = YTKACEFeedObject(continuation, @"continuation");
-    }
-    return [token isKindOfClass:NSString.class] ? token : nil;
+static void YTKACEFeedSet(id object, const void *key, NSInteger value) {
+    objc_setAssociatedObject(object, key, @(value), OBJC_ASSOCIATION_RETAIN_NONATOMIC);
 }
 
-#pragma mark - Which feed
-
-static BOOL YTKACEIsHomeBrowseID(NSString *browseID) {
-    return [browseID isEqualToString:@"FEwhat_to_watch"] ||
-        [browseID isEqualToString:@"FEmini_feed_what_to_watch"];
+static NSInteger YTKACEFeedGet(id object, const void *key) {
+    return [objc_getAssociatedObject(object, key) integerValue];
 }
 
-static BOOL YTKACEReadVarint(const uint8_t *bytes, NSUInteger length, NSUInteger *offset, uint64_t *value) {
-    uint64_t result = 0;
-    for (NSUInteger shift = 0; shift < 64 && *offset < length; shift += 7) {
-        const uint8_t byte = bytes[(*offset)++];
-        result |= (uint64_t)(byte & 0x7f) << shift;
-        if ((byte & 0x80) == 0) {
-            *value = result;
-            return YES;
-        }
-    }
-    return NO;
-}
-
-// The page a browse continuation belongs to, such as FEwhat_to_watch. The token
-// is base64 of field 80226972, a message with the browse ID in field 2.
-static NSString *YTKACETokenBrowseID(NSString *token) {
-    if (![token isKindOfClass:NSString.class] || token.length < 8) return nil;
-    NSString *base64 = [token stringByRemovingPercentEncoding] ?: token;
-    base64 = [[base64 stringByReplacingOccurrencesOfString:@"-" withString:@"+"]
+// The page a continuation loads, such as FEwhat_to_watch: its token is base64
+// with the browse ID in plain text.
+static NSString *YTKACEContinuationBrowseID(id continuation) {
+    NSString *token = YTKACEFeedObject(continuation, @"continuation");
+    if (![token isKindOfClass:NSString.class]) return nil;
+    token = [token stringByRemovingPercentEncoding] ?: token;
+    token = [[token stringByReplacingOccurrencesOfString:@"-" withString:@"+"]
         stringByReplacingOccurrencesOfString:@"_" withString:@"/"];
-    while (base64.length % 4 != 0) base64 = [base64 stringByAppendingString:@"="];
-    NSData *data = [[NSData alloc] initWithBase64EncodedString:base64
-                                                       options:NSDataBase64DecodingIgnoreUnknownCharacters];
-    const uint8_t *bytes = (const uint8_t *)data.bytes;
-    const NSUInteger length = data.length;
-    NSUInteger offset = 0;
-    uint64_t tag = 0, size = 0;
-    if (!YTKACEReadVarint(bytes, length, &offset, &tag) || tag != ((80226972ULL << 3) | 2)) return nil;
-    if (!YTKACEReadVarint(bytes, length, &offset, &size)) return nil;
-    if (!YTKACEReadVarint(bytes, length, &offset, &tag) || tag != ((2 << 3) | 2)) return nil;
-    if (!YTKACEReadVarint(bytes, length, &offset, &size) || size == 0 || size > length - offset) return nil;
-    return [[NSString alloc] initWithBytes:bytes + offset length:(NSUInteger)size encoding:NSUTF8StringEncoding];
+    token = [token stringByPaddingToLength:(token.length + 3) / 4 * 4 withString:@"=" startingAtIndex:0];
+    NSData *data = [[NSData alloc] initWithBase64EncodedString:token options:NSDataBase64DecodingIgnoreUnknownCharacters];
+    if (data == nil) return nil;
+    NSString *text = [[NSString alloc] initWithData:data encoding:NSISOLatin1StringEncoding];
+    NSRange range = [text rangeOfString:@"FE[a-z_]{6,}" options:NSRegularExpressionSearch];
+    return range.length == 0 ? nil : [text substringWithRange:range];
 }
 
-// The browse ID of the page a feed controller sits in.
-static NSString *YTKACEControllerBrowseID(id controller) {
-    for (NSUInteger depth = 0; controller != nil && depth < 12; depth++) {
-        for (NSString *name in @[@"browseID", @"browseIdentifier"]) {
-            id value = YTKACEFeedObject(controller, name);
-            if ([value isKindOfClass:NSString.class] && [value length] != 0) return value;
-        }
+// The continuation comes first: Home can hold a Subscriptions tab under the same
+// controller. Without a readable one the page the controller sits in decides.
+static BOOL YTKACEIsHomeFeed(id continuation, id controller) {
+    NSString *browseID = YTKACEContinuationBrowseID(continuation);
+    while (browseID.length == 0 && controller != nil) {
+        id value = YTKACEFeedObject(controller, @"browseID") ?: YTKACEFeedObject(controller, @"browseIdentifier");
+        if ([value isKindOfClass:NSString.class]) browseID = value;
         controller = YTKACEFeedObject(controller, @"parentViewController");
     }
-    return nil;
+    return [browseID isEqual:@"FEwhat_to_watch"] || [browseID isEqual:@"FEmini_feed_what_to_watch"];
 }
 
-// The page a continuation loads, if its token says so.
-static NSString *YTKACEContinuationBrowseID(id continuation) {
-    // YouTube can send a request key that says nothing about the page.
-    return YTKACETokenBrowseID(YTKACEFeedObject(continuation, @"continuation")) ?:
-        YTKACETokenBrowseID(YTKACEContinuationToken(continuation));
-}
+#pragma mark - Home Feed Length
 
-// The token comes first: Home can hold a Subscriptions tab under the same
-// controller, and that tab's next page names FEsubscriptions.
-static BOOL YTKACELoadsMoreOfHome(id source, id continuation) {
-    // Shelves inside a feed page through their own data source.
-    if (![source isMemberOfClass:NSClassFromString(@"YTInnerTubeFeedControllerDataSource")]) return NO;
-    id delegate = YTKACEFeedObject(source, @"delegate");
-    Class shelf = NSClassFromString(@"YTSectionListContinuationControllerBlock");
-    if (shelf != Nil && [delegate isKindOfClass:shelf]) return NO;
-    return YTKACEIsHomeBrowseID(YTKACEContinuationBrowseID(continuation) ?: YTKACEControllerBrowseID(delegate));
-}
-
-#pragma mark - Counting
-
-static NSInteger YTKACEFeedPages(id source) {
-    return [objc_getAssociatedObject(source, YTKACEFeedPagesKey) integerValue];
-}
-
-static id YTKACEOriginalNext(id source) {
-    return ((id (*)(id, SEL))OriginalNextContinuationData)(source, NSSelectorFromString(@"nextContinuationData"));
+static id YTKACENextContinuationData(id receiver, SEL selector) {
+    id next = ((id (*)(id, SEL))OriginalNextContinuationData)(receiver, selector);
+    const NSInteger limit = YTKACEMasterEnabled()
+        ? [YTKACEPreferenceObject(@"YTKACE.Preference.Feed.HomePageLimit") integerValue] : 0;
+    if (next == nil || limit <= 0 || YTKACEFeedGet(receiver, YTKACEFeedPagesKey) < limit) return next;
+    // Shelves inside a feed page through a data source of their own.
+    id delegate = YTKACEFeedObject(receiver, @"delegate");
+    if (![receiver isMemberOfClass:NSClassFromString(@"YTInnerTubeFeedControllerDataSource")] ||
+        [delegate isKindOfClass:NSClassFromString(@"YTSectionListContinuationControllerBlock")]) return next;
+    return YTKACEIsHomeFeed(next, delegate) ? nil : next;
 }
 
 // Called with the token of each request, so the response can be told apart.
 static id YTKACEContinuationRequest(id receiver, SEL selector, NSString *token, id tracking) {
-    NSString *next = YTKACEContinuationToken(YTKACEOriginalNext(receiver));
-    const BOOL appends = token != nil && [next isEqual:token];
-    objc_setAssociatedObject(receiver, YTKACEFeedAppendsKey, @(appends), OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    id next = ((id (*)(id, SEL))OriginalNextContinuationData)(receiver, NSSelectorFromString(@"nextContinuationData"));
+    YTKACEFeedSet(receiver, YTKACEFeedAppendsKey,
+                  token != nil && [YTKACEFeedObject(next, @"yt_continuationToken") isEqual:token]);
     return ((id (*)(id, SEL, id, id))OriginalContinuationRequest)(receiver, selector, token, tracking);
 }
 
@@ -149,69 +90,45 @@ static void YTKACEParseFeedNode(id receiver, SEL selector, id node, NSUInteger s
     ((void (*)(id, SEL, id, NSUInteger))OriginalParseFeedNode)(receiver, selector, node, strategy);
     // Other strategies are timed and triggered updates that keep the next page.
     if (strategy != 0) return;
-    const BOOL appends = [objc_getAssociatedObject(receiver, YTKACEFeedAppendsKey) boolValue];
-    objc_setAssociatedObject(receiver, YTKACEFeedAppendsKey, @NO, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-    NSInteger pages = appends ? YTKACEFeedPages(receiver) : 0;
-    // A tab that isn't loaded yet starts empty and gets its first page as the
-    // next one.
-    id contents = node != nil ? YTKACEFeedObject(receiver, @"contents") : nil;
-    if ([contents isKindOfClass:NSArray.class] && [contents count] != 0) pages++;
-    objc_setAssociatedObject(receiver, YTKACEFeedPagesKey, @(pages), OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-    YTKACEDebugLog(@"homelimit", @"feed has %ld page(s), limit %ld, %@, token %@, controller %@",
-                   (long)pages, (long)YTKACEHomePageLimit(), appends ? @"next page" : @"fresh",
-                   YTKACETokenBrowseID(YTKACEContinuationToken(YTKACEOriginalNext(receiver))),
-                   YTKACEControllerBrowseID(YTKACEFeedObject(receiver, @"delegate")));
+    NSInteger pages = YTKACEFeedGet(receiver, YTKACEFeedAppendsKey) ? YTKACEFeedGet(receiver, YTKACEFeedPagesKey) : 0;
+    // A tab that isn't loaded yet starts empty and gets its first page as the next one.
+    if (node != nil && [YTKACEFeedObject(receiver, @"contents") count] != 0) pages++;
+    YTKACEFeedSet(receiver, YTKACEFeedPagesKey, pages);
+    YTKACEFeedSet(receiver, YTKACEFeedAppendsKey, NO);
 }
 
-static id YTKACENextContinuationData(id receiver, SEL selector) {
-    id next = ((id (*)(id, SEL))OriginalNextContinuationData)(receiver, selector);
-    if (next == nil) return nil;
-    const NSInteger limit = YTKACEHomePageLimit();
-    if (limit <= 0 || YTKACEFeedPages(receiver) < limit) return next;
-    return YTKACELoadsMoreOfHome(receiver, next) ? nil : next;
-}
+#pragma mark - Disable Pull to Refresh on Home
 
-#pragma mark - Pull to refresh
-
-static BOOL YTKACEBlocksPull(id controller) {
-    if (!YTKACEFeatureEnabled(YTKACEHomePullDisabledKey)) return NO;
-    id source = YTKACEFeedObject(controller, @"sectionsDataSource");
-    NSString *browseID = nil;
-    // A feed that fits on one page has no next page, only the one to reload.
-    for (NSString *name in @[@"nextContinuationData", @"reloadContinuationData"]) {
-        browseID = browseID ?: YTKACEContinuationBrowseID(YTKACEFeedObject(source, name));
-    }
-    return YTKACEIsHomeBrowseID(browseID ?: YTKACEControllerBrowseID(controller));
-}
-
+// YouTube turns the gesture on for each list. Tapping the Home tab doesn't need it.
 static void YTKACESetPullRefresh(id receiver, SEL selector, BOOL enabled) {
-    objc_setAssociatedObject(receiver, YTKACEPullWantedKey, @(enabled), OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-    ((void (*)(id, SEL, BOOL))OriginalSetPullRefresh)(receiver, selector, enabled && !YTKACEBlocksPull(receiver));
+    YTKACEFeedSet(receiver, YTKACEPullWantedKey, enabled);
+    // A feed without a next page still has the one to reload.
+    id source = YTKACEFeedObject(receiver, @"sectionsDataSource");
+    id continuation = YTKACEFeedObject(source, @"nextContinuationData") ?:
+        YTKACEFeedObject(source, @"reloadContinuationData");
+    const BOOL blocked = YTKACEFeatureEnabled(@"YTKACE.Preference.Feed.HomePullToRefreshDisabled") &&
+        YTKACEIsHomeFeed(continuation, receiver);
+    ((void (*)(id, SEL, BOOL))OriginalSetPullRefresh)(receiver, selector, enabled && !blocked);
 }
 
 // Applies a changed setting when the list comes back, without a restart.
 static void YTKACEListDidAppear(id receiver, SEL selector, BOOL animated) {
-    if ([objc_getAssociatedObject(receiver, YTKACEPullWantedKey) boolValue]) {
-        ((void (*)(id, SEL, BOOL))OriginalSetPullRefresh)(
-            receiver, NSSelectorFromString(@"setPullRefreshEnabled:"), !YTKACEBlocksPull(receiver));
+    if (YTKACEFeedGet(receiver, YTKACEPullWantedKey)) {
+        YTKACESetPullRefresh(receiver, NSSelectorFromString(@"setPullRefreshEnabled:"), YES);
     }
     ((void (*)(id, SEL, BOOL))OriginalListDidAppear)(receiver, selector, animated);
 }
 
-__attribute__((constructor)) static void YTKACEInstallHomePullToRefresh(void) {
-    NSString *list = @"YTCollectionViewController";
-    if (!YTKACEInstallInstanceHook(list, @"setPullRefreshEnabled:",
-                                   (IMP)YTKACESetPullRefresh, &OriginalSetPullRefresh)) return;
-    YTKACEInstallInstanceHook(list, @"viewDidAppear:", (IMP)YTKACEListDidAppear, &OriginalListDidAppear);
-}
-
-__attribute__((constructor)) static void YTKACEInstallHomeFeedLength(void) {
-    NSString *source = @"YTInnerTubeFeedControllerDataSource";
-    // Without the getter there is nothing to count for, and the others use it.
+__attribute__((constructor)) static void YTKACEInstallHomeFeed(void) {
+    NSString *source = @"YTInnerTubeFeedControllerDataSource", *list = @"YTCollectionViewController";
+    // Without the getter there is nothing to count for.
     if (!YTKACEInstallInstanceHook(source, @"nextContinuationData",
                                    (IMP)YTKACENextContinuationData, &OriginalNextContinuationData)) return;
     YTKACEInstallInstanceHook(source, @"continuationRequestWithToken:clickTrackingParams:",
                               (IMP)YTKACEContinuationRequest, &OriginalContinuationRequest);
     YTKACEInstallInstanceHook(source, @"parseFeedNode:withContinuationUpdateStrategy:",
                               (IMP)YTKACEParseFeedNode, &OriginalParseFeedNode);
+    if (!YTKACEInstallInstanceHook(list, @"setPullRefreshEnabled:",
+                                   (IMP)YTKACESetPullRefresh, &OriginalSetPullRefresh)) return;
+    YTKACEInstallInstanceHook(list, @"viewDidAppear:", (IMP)YTKACEListDidAppear, &OriginalListDidAppear);
 }

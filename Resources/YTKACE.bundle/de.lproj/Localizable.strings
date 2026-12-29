@@ -1455,7 +1455,7 @@ Wird erst nach einem Neustart von YouTube wirksam.";
 "Swipe Speed Step" = "Temposchritt beim Wischen";
 "How much each step of the swipe changes the speed." = "Wie stark jeder Schritt beim Wischen das Tempo ändert.";
 "Home Feed Length" = "Länge der Startseite";
-"Stop loading more videos on Home after this many pages. Pull to refresh starts over." = "Lädt auf der Startseite nach so vielen Seiten keine weiteren Videos. Zum Aktualisieren ziehen fängt neu an.";
+"Stop loading more videos on Home after this many pages. Refreshing starts over." = "Lädt auf der Startseite nach so vielen Seiten keine weiteren Videos. Aktualisieren fängt neu an.";
 "Endless" = "Endlos";
 "1 page" = "1 Seite";
 "2 pages" = "2 Seiten";
