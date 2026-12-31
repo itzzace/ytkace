@@ -4,6 +4,7 @@
 #import <UIKit/UIKit.h>
 #import <MediaPlayer/MediaPlayer.h>
 #import <dlfcn.h>
+#import <objc/message.h>
 #import "../Downloads/DownloadLog.h"
 
 static IMP OriginalPlayableInBackground;
@@ -42,17 +43,40 @@ static IMP OriginalSetNowPlayingInfo;
 static NSDictionary *YTKACEHeldNowPlaying;
 static BOOL YTKACEAppActive;
 
+// The app iOS has installed for this process. Not always the ID on disk: LiveContainer runs YouTube
+// inside its own app, and iOS can only open that one. An app extension counts as the app it's in.
+static NSString *YTKACEInstalledIdentifier(void) {
+    NSString *identifier = nil;
+    @try {
+        Class proxyClass = NSClassFromString(@"LSBundleProxy");
+        SEL current = NSSelectorFromString(@"bundleProxyForCurrentProcess");
+        id proxy = [proxyClass respondsToSelector:current]
+            ? ((id (*)(id, SEL))objc_msgSend)(proxyClass, current) : nil;
+        SEL containing = NSSelectorFromString(@"containingBundle");
+        id host = [proxy respondsToSelector:containing]
+            ? ((id (*)(id, SEL))objc_msgSend)(proxy, containing) : nil;
+        if (host != nil) proxy = host;
+        SEL getter = NSSelectorFromString(@"bundleIdentifier");
+        id value = [proxy respondsToSelector:getter] ? ((id (*)(id, SEL))objc_msgSend)(proxy, getter) : nil;
+        if ([value isKindOfClass:NSString.class] && [value length] != 0) identifier = value;
+    } @catch (__unused NSException *exception) {
+    }
+    NSString *plist = [NSBundle.mainBundle.bundlePath stringByAppendingPathComponent:@"Info.plist"];
+    NSString *onDisk = [NSDictionary dictionaryWithContentsOfFile:plist][@"CFBundleIdentifier"];
+    YTKACEDebugLog(@"nowplaying", @"installed app=%@ on disk=%@", identifier, onDisk);
+    return [identifier ?: onDisk copy];
+}
+
 // Tapping the lock screen player or the Dynamic Island opens the app MediaRemote has as the
 // Now Playing session's parent. On sideloaded installs that isn't the installed app (and our
-// sideload fix reports YouTube's own ID), so nothing opens. Point it at the bundle ID on disk.
+// sideload fix reports YouTube's own ID), so nothing opens. Point it at the installed app.
 static void YTKACEFixNowPlayingParent(void) {
     static NSString *installed;
     static void *(*getOrigin)(void);
     static void (*setParent)(void *, CFStringRef);
     static dispatch_once_t once;
     dispatch_once(&once, ^{
-        NSString *plist = [NSBundle.mainBundle.bundlePath stringByAppendingPathComponent:@"Info.plist"];
-        installed = [[NSDictionary dictionaryWithContentsOfFile:plist][@"CFBundleIdentifier"] copy];
+        installed = YTKACEInstalledIdentifier();
         void *handle = dlopen("/System/Library/PrivateFrameworks/MediaRemote.framework/MediaRemote", RTLD_LAZY);
         if (handle != NULL) {
             getOrigin = (void *(*)(void))dlsym(handle, "MRMediaRemoteGetLocalOrigin");
