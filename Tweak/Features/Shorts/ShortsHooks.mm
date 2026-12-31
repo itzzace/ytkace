@@ -740,7 +740,71 @@ static id YTKACEFindShortsController(id receiver) {
     return nil;
 }
 
+static id YTKACEShortsVideoID(id player) {
+    SEL getter = NSSelectorFromString(@"currentVideoID");
+    return [player respondsToSelector:getter] ? ((id (*)(id, SEL))objc_msgSend)(player, getter) : nil;
+}
+
+// Each time a Short starts in the background YouTube's page suspends it again, PiP or not. Not
+// while auto-scroll moves on in PiP.
+static BOOL YTKACEStartingInPiP;
+static IMP OriginalReelContainerSuspend;
+static IMP OriginalReelPlayerSuspend;
+
+static void YTKACEReelContainerSuspend(id receiver, SEL selector) {
+    if (YTKACEStartingInPiP) return;
+    ((void (*)(id, SEL))OriginalReelContainerSuspend)(receiver, selector);
+}
+
+static void YTKACEReelPlayerSuspend(id receiver, SEL selector) {
+    if (YTKACEStartingInPiP) return;
+    ((void (*)(id, SEL))OriginalReelPlayerSuspend)(receiver, selector);
+}
+
+// Between two Shorts nothing plays, and iOS suspends an app in the background then: the next one
+// loaded but never started. Ask for time until it plays (10 seconds at most).
+static void YTKACEPlayNextInPiP(id player, id before) {
+    YTKACEStartingInPiP = YES;
+    UIApplication *app = UIApplication.sharedApplication;
+    __block UIBackgroundTaskIdentifier task = UIBackgroundTaskInvalid;
+    void (^finish)(void) = ^{
+        YTKACEStartingInPiP = NO;
+        if (task == UIBackgroundTaskInvalid) return;
+        [app endBackgroundTask:task];
+        task = UIBackgroundTaskInvalid;
+    };
+    task = [app beginBackgroundTaskWithName:@"YTKACE next Short" expirationHandler:finish];
+    __weak id weakPlayer = player;
+    __block NSUInteger tries = 0;
+    [NSTimer scheduledTimerWithTimeInterval:0.25 repeats:YES block:^(NSTimer *timer) {
+        id current = weakPlayer;
+        SEL state = NSSelectorFromString(@"playerState");
+        SEL play = NSSelectorFromString(@"play");
+        id now = YTKACEShortsVideoID(current);
+        const BOOL changed = now != nil && ![now isEqual:before];
+        // playerState 3 is playing.
+        const BOOL playing = changed && [current respondsToSelector:state] &&
+            ((long long (*)(id, SEL))objc_msgSend)(current, state) == 3;
+        if (current == nil || playing || ++tries > 40) {
+            [timer invalidate];
+            finish();
+            return;
+        }
+        if (changed && [current respondsToSelector:play]) ((void (*)(id, SEL))objc_msgSend)(current, play);
+    }];
+}
+
 static BOOL YTKACEAdvanceShort(id controller, id sender) {
+    // In PiP, YouTube's own skip: scrolling to the next Short there leaves it paused.
+    SEL inPiP = NSSelectorFromString(@"isPictureInPicturePlayback");
+    SEL skip = NSSelectorFromString(@"playerViewControllerDidRequestPIPForwardNavigation:");
+    if ([controller respondsToSelector:inPiP] && [controller respondsToSelector:skip] &&
+        ((BOOL (*)(id, SEL))objc_msgSend)(controller, inPiP)) {
+        id before = YTKACEShortsVideoID(sender);
+        YTKACEPlayNextInPiP(sender, before);
+        ((void (*)(id, SEL, id))objc_msgSend)(controller, skip, sender);
+        return YES;
+    }
     for (NSString *name in @[
         @"reelContentViewRequestsAdvanceToNextVideo:",
         @"advanceToNextVideo:",
@@ -1531,7 +1595,9 @@ static void YTKACEShortsTimeChanged(NSNotification *notification) {
     run.lastTime = time;
     // Wait for the real end: either the last frames, or the jump back to the
     // start when the Short loops.
-    const BOOL ended = time >= duration - 0.08 ||
+    // In the background (PiP) it stops at the end instead, maybe between two updates.
+    const BOOL background = UIApplication.sharedApplication.applicationState == UIApplicationStateBackground;
+    const BOOL ended = time >= duration - (background ? 0.4 : 0.08) ||
         (previous >= duration - 1.0 && time < 1.0);
     if (!ended) {
         // Playing again after a loop: its next end counts again.
@@ -1545,7 +1611,8 @@ static void YTKACEShortsTimeChanged(NSNotification *notification) {
     id delayValue = YTKACEPreferenceObject(@"YTKACE.Preference.Shorts.AutoScrollDelay");
     const double delay = [delayValue respondsToSelector:@selector(doubleValue)]
         ? MAX(0.0, MIN([delayValue doubleValue], 5.0)) : 0.0;
-    if (delay <= 0.0) {
+    // No waiting in the background: with nothing playing iOS suspends the app before it's over.
+    if (delay <= 0.0 || background) {
         if (!YTKACEAdvanceShort(shorts, player)) run.left = NO;
         return;
     }
@@ -1575,6 +1642,10 @@ static void YTKACEShortsTimeChanged(NSNotification *notification) {
 }
 
 void YTKACEInstallShortsHooks(void) {
+    YTKACEInstallInstanceHook(@"YTReelContainerViewController", @"suspendPlayback",
+                              (IMP)YTKACEReelContainerSuspend, &OriginalReelContainerSuspend);
+    YTKACEInstallInstanceHook(@"YTReelPlayerViewController", @"suspendPlayback",
+                              (IMP)YTKACEReelPlayerSuspend, &OriginalReelPlayerSuspend);
     NSString *clearScreen = @"googlemac_iPhone_YouTube_Modules_Reel_Features_ClearModeState_"
         "YTReelClearModeStateController_Impl_ImplLib.ReelClearModeStateControllerImpl";
     YTKACEInstallInstanceHook(clearScreen, @"setIsClearModeStateActive:",
