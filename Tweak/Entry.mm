@@ -5,6 +5,7 @@ void YTKACEInstallPlayerExtrasHooks(void);
 #import "Features/Downloads/SABRDownloader.h"
 #import "Features/Downloads/DownloadLog.h"
 #import "Features/SponsorBlock/DeArrow.h"
+#import "Features/Skip/ChannelSkip.h"
 #import "Features/Playback/YouTubeVolume.h"
 #import "Runtime/Preferences.h"
 
@@ -23,6 +24,7 @@ static void YTKACEInstallModules(void) {
     YTKACEInstallPromoHooks();
     YTKACEInstallSponsorBlockHooks();
     YTKACEInstallDeArrow();
+    YTKACEInstallChannelSkipHooks();
     YTKACEInstallOLEDHooks();
     YTKACEInstallLowContrastHooks();
     YTKACEInstallStartupHooks();

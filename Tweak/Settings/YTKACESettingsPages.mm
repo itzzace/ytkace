@@ -19,6 +19,7 @@
 #import "../Features/Downloads/YTKACEMediaImporter.h"
 #import "../Features/SponsorBlock/SponsorPreferences.h"
 #import "../Features/SponsorBlock/DeArrow.h"
+#import "../Features/Skip/ChannelSkip.h"
 
 #import <objc/runtime.h>
 #import <objc/message.h>
@@ -286,7 +287,7 @@ static NSString *YTKACESliderValueText(NSDictionary *item, double value) {
         return [YTKACETrimmedNumber(value) stringByAppendingString:@"x"];
     }
     return [NSString stringWithFormat:YTKACELocalized(@"%@ seconds"),
-            [NSString stringWithFormat:@"%.0f", value]];
+            YTKACETrimmedNumber(value)];
 }
 
 static NSDictionary *YTKACEColor(NSString *title,
@@ -1947,6 +1948,29 @@ static NSDictionary *YTKACESponsorBlockDefinition(void) {
     return YTKACEPageDefinition(@"sponsorblock", @"SponsorBlock", sections, titles);
 }
 
+static NSDictionary *YTKACESkipDefinition(void) {
+    NSMutableArray<NSArray<NSDictionary *> *> *sections = [NSMutableArray array];
+    NSMutableArray<NSString *> *titles = [NSMutableArray array];
+    [sections addObject:@[
+        YTKACEToggleDetail(@"BálnaSkip",
+                           @"Skip the ad read at the start of Súlytalan Bálna videos when the trigger phrase is heard.",
+                           YTKACEBalnaSkipEnabledKey),
+        YTKACESlider(@"Skip Length", YTKACEBalnaSkipSecondsKey, 1.0, 30.0, 0.5, 5.5)
+    ]];
+    [titles addObject:YTKACELocalized(@"SÚLYTALAN BÁLNA")];
+    [sections addObject:@[
+        YTKACEToggleDetail(@"RicsSkip",
+                           @"Skip the intro and any sponsor read at the start of SecuRicsi videos.",
+                           YTKACERicsSkipEnabledKey),
+        YTKACESlider(@"Fegyvertársak Intro", YTKACERicsIntroFegyvertarsakKey, 1.0, 60.0, 1.0, 7.0),
+        YTKACESlider(@"Ric$Cast Intro", YTKACERicsIntroRicsCastKey, 1.0, 60.0, 1.0, 18.0),
+        YTKACESlider(@"Adj egy ötöst Intro", YTKACERicsIntroOtosKey, 1.0, 60.0, 1.0, 16.0),
+        YTKACESlider(@"Vlog Intro", YTKACERicsIntroVlogKey, 1.0, 60.0, 1.0, 7.0)
+    ]];
+    [titles addObject:YTKACELocalized(@"SECURICSI")];
+    return YTKACEPageDefinition(@"channelskip", @"BálnaSkip & RicsSkip", sections, titles);
+}
+
 // Every language by its own name, so the list needs no translations.
 static NSString *YTKACEAudioLanguageName(NSString *code) {
     NSString *base = [code componentsSeparatedByString:@"-"].firstObject;
@@ -2917,7 +2941,8 @@ NSArray<NSDictionary *> *YTKACESettingsMenu(void) {
             @{@"id": @"quality", @"title": @"Video Quality", @"detail": @"Default quality on Wi-Fi and mobile data", @"symbol": @"sparkles.tv"},
             @{@"id": @"captions", @"title": @"Captions", @"detail": @"Captions on or off, language, and transcript", @"symbol": @"captions.bubble"},
             @{@"id": @"gestures", @"title": @"Gestures", @"detail": @"Brightness, volume, double tap, and seeking", @"symbol": @"hand.draw"},
-            @{@"id": @"sponsorblock", @"title": @"SponsorBlock", @"detail": @"Skip or mark sponsored segments", @"symbol": @"sponsor"}
+            @{@"id": @"sponsorblock", @"title": @"SponsorBlock", @"detail": @"Skip or mark sponsored segments", @"symbol": @"sponsor"},
+            @{@"id": @"channelskip", @"title": @"BálnaSkip & RicsSkip", @"detail": @"Skip intros and ad reads on Súlytalan and SecuRicsi videos", @"symbol": @"forward.end"}
         ]},
         @{@"header": @"LOOK & LAYOUT", @"rows": look},
         @{@"header": @"APP", @"rows": @[
@@ -2931,6 +2956,7 @@ NSArray<NSDictionary *> *YTKACESettingsMenu(void) {
 
 static NSDictionary *YTKACEDefinitionForPage(NSString *pageID) {
     if ([pageID isEqualToString:@"sponsorblock"]) return YTKACESponsorBlockDefinition();
+    if ([pageID isEqualToString:@"channelskip"]) return YTKACESkipDefinition();
     if ([pageID isEqualToString:@"player"]) return YTKACEPlayerDefinition();
     if ([pageID isEqualToString:@"quality"]) return YTKACEQualityDefinition();
     if ([pageID isEqualToString:@"captions"]) return YTKACECaptionsDefinition();

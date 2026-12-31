@@ -1,0 +1,96 @@
+name: Sync Upstream
+
+on:
+  schedule:
+    - cron: "23 4 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+  issues: write
+
+concurrency:
+  group: sync-upstream
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout main
+        uses: actions/checkout@v6
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Rebase custom changes onto upstream
+        id: rebase
+        run: |
+          set -u
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git remote add upstream https://github.com/itzzace/ytkace.git
+          git fetch --no-tags upstream main
+          if git merge-base --is-ancestor upstream/main HEAD; then
+            echo "Already up to date with upstream."
+            echo "state=current" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          upstream_head="$(git rev-parse --short upstream/main)"
+          echo "Upstream has new commits, rebasing onto $upstream_head"
+          if git rebase upstream/main; then
+            git log --oneline -3
+            echo "state=rebased" >> "$GITHUB_OUTPUT"
+          else
+            git diff --name-only --diff-filter=U | sort -u > /tmp/conflicts.txt || true
+            git rebase --abort || true
+            echo "state=conflict" >> "$GITHUB_OUTPUT"
+            echo "upstream_head=$upstream_head" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Push rebased main and build IPA
+        if: steps.rebase.outputs.state == 'rebased'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git push --force-with-lease origin HEAD:main
+          gh workflow run "IPA" --ref main
+          echo "Pushed and started the IPA workflow."
+
+      - name: Report upstream sync conflict
+        if: steps.rebase.outputs.state == 'conflict'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          UPSTREAM_HEAD: ${{ steps.rebase.outputs.upstream_head }}
+        run: |
+          {
+            echo "The automatic rebase onto upstream \`itzzace/ytkace@${UPSTREAM_HEAD}\` stopped because of conflicts."
+            echo
+            echo "Run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+            echo
+            echo "Conflicting files:"
+            echo '```'
+            cat /tmp/conflicts.txt
+            echo '```'
+            echo
+            echo "To resolve locally:"
+            echo '```bash'
+            echo "git fetch https://github.com/itzzace/ytkace.git main"
+            echo "git rebase FETCH_HEAD"
+            echo "# resolve conflicts, then:"
+            echo "git add <files>"
+            echo "git rebase --continue"
+            echo "git push --force-with-lease origin main"
+            echo "gh workflow run \"IPA\" --ref main"
+            echo '```'
+            echo
+            echo "The fork was left untouched at the previous commit."
+          } > /tmp/conflict-issue.md
+          issue="$(gh issue list --state open --search 'Upstream sync conflict in:title' --limit 1 --json number --jq '.[0].number // empty')"
+          if [ -n "$issue" ]; then
+            gh issue comment "$issue" --body-file /tmp/conflict-issue.md
+          else
+            gh issue create --title "Upstream sync conflict" --body-file /tmp/conflict-issue.md
+          fi
+          exit 1

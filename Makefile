@@ -26,6 +26,11 @@ YTKACE_FILES = \
 	Tweak/Features/SponsorBlock/SponsorHooks.mm \
 	Tweak/Features/SponsorBlock/DeArrow.mm \
 	Tweak/Features/SponsorBlock/SponsorMenu.mm \
+	Tweak/Features/Skip/SkipCore.mm \
+	Tweak/Features/Skip/SkipTranscript.mm \
+	Tweak/Features/Skip/ChannelSkip.mm \
+	Tweak/Features/Skip/BalnaSkip.mm \
+	Tweak/Features/Skip/RicsSkip.mm \
 	Tweak/Features/Downloads/StreamResolver.mm \
 	Tweak/Features/Downloads/SABRDownloader.mm \
 	Tweak/Features/Downloads/DirectDownloader.mm \
