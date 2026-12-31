@@ -1560,67 +1560,6 @@ static id YTKACEContentValue(id object, NSString *key) {
     }
 }
 
-static BOOL YTKACEClassContains(id object, NSArray<NSString *> *needles);
-
-
-/// Field names on `cls` whose name matches something we filter, paired with the
-/// generated -has<Field> selector. Computed once per class.
-
-
-
-static const void *YTKACEStructuralTokenAssociation =
-    &YTKACEStructuralTokenAssociation;
-
-
-
-
-static const void *YTKACEClassTokenAssociation = &YTKACEClassTokenAssociation;
-
-static NSString *YTKACEClassToken(id object) {
-    if (object == nil) return @"";
-    NSString *cached = objc_getAssociatedObject(object,
-                                                YTKACEClassTokenAssociation);
-    if (cached != nil) return cached;
-    NSString *value = NSStringFromClass([object class]).lowercaseString;
-    if (value == nil) value = @"";
-    objc_setAssociatedObject(object, YTKACEClassTokenAssociation, value,
-                             OBJC_ASSOCIATION_COPY_NONATOMIC);
-    return value;
-}
-
-__attribute__((unused))
-static BOOL YTKACEClassLooksLikeContainer(id object) {
-    NSString *token = YTKACEClassToken(object);
-    return [token containsString:@"shelfrenderer"] ||
-           [token containsString:@"richsectionrenderer"] ||
-           [token containsString:@"itemsectionrenderer"] ||
-           [token containsString:@"richshelfrenderer"] ||
-           [token containsString:@"sectionrenderer"] ||
-           [token containsString:@"elementrenderer"];
-}
-
-static BOOL YTKACEClassContains(id object, NSArray<NSString *> *needles) {
-    NSString *token = YTKACEClassToken(object);
-    if (token.length == 0) return NO;
-    for (NSString *needle in needles) {
-        if ([token containsString:needle]) return YES;
-    }
-    return NO;
-}
-
-__attribute__((unused))
-static BOOL YTKACEChildClassContains(id section, NSArray<NSString *> *needles) {
-    NSArray *entries = YTKACEContentValue(section, @"contentsArray");
-    if ([entries isKindOfClass:NSArray.class]) {
-        for (id entry in entries) {
-            if (YTKACEClassContains(entry, needles)) return YES;
-        }
-    }
-    return NO;
-}
-
-static const NSUInteger YTKACEFeedChildScanLimit = 64;
-
 static _Atomic BOOL YTKACEFeedHideShorts = NO;
 static _Atomic BOOL YTKACEFeedKeepHomeShorts = NO;
 static _Atomic BOOL YTKACEFeedKeepSubsShorts = NO;
@@ -1737,14 +1676,7 @@ static SEL YTKACESelShelfRenderer;
 static SEL YTKACESelHorizontalListRenderer;
 static SEL YTKACESelItemSectionRenderer;
 static SEL YTKACESelExpandedShelfContentsRenderer;
-static SEL YTKACESelElementIdentifier;
-static SEL YTKACESelSharedElementIdentifier;
 static SEL YTKACESelData;
-static SEL YTKACESelHasReelItemRenderer;
-static SEL YTKACESelHasMerchShelfRenderer;
-static SEL YTKACESelHasMerchItemRenderer;
-static SEL YTKACESelHasCommunity[5];
-static SEL YTKACESelHasGame[2];
 static SEL YTKACEFeedContainerSels[8];
 
 static void YTKACEFeedInitSels(void) {
@@ -1759,24 +1691,7 @@ static void YTKACEFeedInitSels(void) {
         YTKACESelItemSectionRenderer = @selector(itemSectionRenderer);
         YTKACESelExpandedShelfContentsRenderer =
             @selector(expandedShelfContentsRenderer);
-        YTKACESelElementIdentifier = @selector(elementIdentifier);
-        YTKACESelSharedElementIdentifier = @selector(sharedElementIdentifier);
         YTKACESelData = @selector(data);
-        YTKACESelHasReelItemRenderer = @selector(hasReelItemRenderer);
-        YTKACESelHasMerchShelfRenderer =
-            @selector(hasMerchandiseShelfRenderer);
-        YTKACESelHasMerchItemRenderer =
-            @selector(hasMerchandiseItemRenderer);
-        YTKACESelHasCommunity[0] =
-            @selector(hasCommunityPostSectionRenderer);
-        YTKACESelHasCommunity[1] = @selector(hasCommunityPost);
-        YTKACESelHasCommunity[2] =
-            @selector(hasBackstagePostElementRenderer);
-        YTKACESelHasCommunity[3] = @selector(hasPostsContainerRenderer);
-        YTKACESelHasCommunity[4] =
-            @selector(hasChannelPostBulletinRenderer);
-        YTKACESelHasGame[0] = @selector(hasGameCardRenderer);
-        YTKACESelHasGame[1] = @selector(hasGameDetailsRenderer);
         YTKACEFeedContainerSels[0] = YTKACESelContentsArray;
         YTKACEFeedContainerSels[1] = YTKACESelItemsArray;
         YTKACEFeedContainerSels[2] = YTKACESelContent;
@@ -1787,24 +1702,6 @@ static void YTKACEFeedInitSels(void) {
         YTKACEFeedContainerSels[7] =
             YTKACESelExpandedShelfContentsRenderer;
     });
-}
-
-static inline BOOL YTKACEFastHasSel(id object, SEL selector) {
-    if (object == nil || selector == NULL) return NO;
-    if (![object respondsToSelector:selector]) return NO;
-    @try {
-        return ((BOOL (*)(id, SEL))objc_msgSend)(object, selector);
-    } @catch (__unused NSException *exception) {
-        return NO;
-    }
-}
-
-static inline BOOL YTKACEFastHasAnySel(id object, SEL *selectors,
-                                       NSUInteger count) {
-    for (NSUInteger i = 0; i < count; i++) {
-        if (YTKACEFastHasSel(object, selectors[i])) return YES;
-    }
-    return NO;
 }
 
 static inline id YTKACEFastChildSel(id object, SEL selector) {
@@ -1824,57 +1721,6 @@ static NSArray *YTKACEFastContents(id object) {
     return [value isKindOfClass:NSArray.class] ? value : nil;
 }
 
-static BOOL YTKACEFastEntryMatchesSel(id entry,
-                                      SEL *flags, NSUInteger flagCount,
-                                      NSArray<NSString *> *classes) {
-    if (entry == nil) return NO;
-    if (classes != nil && YTKACEClassContains(entry, classes)) return YES;
-    if (flags != NULL && flagCount != 0 &&
-        YTKACEFastHasAnySel(entry, flags, flagCount)) {
-        return YES;
-    }
-    id nested = YTKACEFastChildSel(entry, YTKACESelElementRenderer);
-    if (nested != nil && nested != entry) {
-        if (classes != nil && YTKACEClassContains(nested, classes)) return YES;
-        if (flags != NULL && flagCount != 0 &&
-            YTKACEFastHasAnySel(nested, flags, flagCount)) {
-            return YES;
-        }
-    }
-    return NO;
-}
-
-static BOOL YTKACEFastIdentifierMatches(id object,
-                                         NSArray<NSString *> *markers) {
-    if (object == nil || markers == nil || markers.count == 0) return NO;
-    YTKACEFeedInitSels();
-    SEL keys[2] = { YTKACESelElementIdentifier,
-                    YTKACESelSharedElementIdentifier };
-    for (NSUInteger k = 0; k < 2; k++) {
-        id value = YTKACEFastChildSel(object, keys[k]);
-        if (![value isKindOfClass:NSString.class] ||
-            ((NSString *)value).length == 0) {
-            continue;
-        }
-        NSString *valueStr = (NSString *)value;
-        if ([valueStr rangeOfString:@"."].location == NSNotFound &&
-            [valueStr canBeConvertedToEncoding:NSASCIIStringEncoding]) {
-            for (NSString *marker in markers) {
-                if (marker.length != 0 &&
-                    [valueStr rangeOfString:marker
-                                    options:NSCaseInsensitiveSearch].location != NSNotFound) return YES;
-            }
-        } else {
-            NSString *token = [[valueStr lowercaseString]
-                stringByReplacingOccurrencesOfString:@"." withString:@"_"];
-            for (NSString *marker in markers) {
-                if (marker.length != 0 && [token containsString:marker]) return YES;
-            }
-        }
-    }
-    return NO;
-}
-
 typedef NS_OPTIONS(NSUInteger, YTKACEFeedKind) {
     YTKACEFeedKindShorts    = 1 << 0,
     YTKACEFeedKindProducts  = 1 << 1,
@@ -1884,215 +1730,6 @@ typedef NS_OPTIONS(NSUInteger, YTKACEFeedKind) {
     YTKACEFeedKindLive      = 1 << 5,
     YTKACEFeedKindUpcoming  = 1 << 6,
 };
-
-static NSArray<NSString *> *YTKACEShortsClasses(void) {
-    static NSArray<NSString *> *v;
-    static dispatch_once_t t;
-    dispatch_once(&t, ^{ v = @[@"reelitemrenderer"]; });
-    return v;
-}
-static NSArray<NSString *> *YTKACEShortsIdentifiers(void) {
-    static NSArray<NSString *> *v;
-    static dispatch_once_t t;
-    dispatch_once(&t, ^{ v = @[@"shorts_shelf", @"reel_shelf",
-        @"shorts_lockup", @"shortslockup",
-        @"shorts_video_cell", @"reelwatchendpoint"]; });
-    return v;
-}
-static NSArray<NSString *> *YTKACEProductsClasses(void) {
-    static NSArray<NSString *> *v;
-    static dispatch_once_t t;
-    dispatch_once(&t, ^{ v = @[@"merchandiseshelfrenderer",
-        @"merchandiseitemrenderer"]; });
-    return v;
-}
-static NSArray<NSString *> *YTKACEProductsIdentifiers(void) {
-    static NSArray<NSString *> *v;
-    static dispatch_once_t t;
-    dispatch_once(&t, ^{ v = @[@"merchandise_shelf", @"merchandise_item",
-        @"product_shelf", @"products_shelf", @"shopping_shelf",
-        @"product_in_video", @"products_in_video",
-        @"promoted_sparkles_text_product"]; });
-    return v;
-}
-static NSArray<NSString *> *YTKACECommunityClasses(void) {
-    static NSArray<NSString *> *v;
-    static dispatch_once_t t;
-    dispatch_once(&t, ^{ v = @[@"communitypostsectionrenderer",
-        @"postscontainerrenderer", @"communitypostrenderer",
-        @"backstagepostrenderer", @"backstageimagerenderer",
-        @"sharedpostrenderer"]; });
-    return v;
-}
-static NSArray<NSString *> *YTKACECommunityIdentifiers(void) {
-    static NSArray<NSString *> *v;
-    static dispatch_once_t t;
-    dispatch_once(&t, ^{ v = @[@"community_post", @"communitypost",
-        @"backstage"]; });
-    return v;
-}
-static NSArray<NSString *> *YTKACEPlayableClasses(void) {
-    static NSArray<NSString *> *v;
-    static dispatch_once_t t;
-    dispatch_once(&t, ^{ v = @[@"playablesshelfrenderer",
-        @"playableitemrenderer", @"compactboxgamerenderer",
-        @"playablegamerenderer", @"gamecardrenderer",
-        @"gamedetailsrenderer"]; });
-    return v;
-}
-static NSArray<NSString *> *YTKACEPlayableIdentifiers(void) {
-    static NSArray<NSString *> *v;
-    static dispatch_once_t t;
-    dispatch_once(&t, ^{ v = @[@"playables_shelf", @"playableshelf",
-        @"playable_game", @"playablegame",
-        @"horizontal_gaming_shelf", @"mini_game_card"]; });
-    return v;
-}
-
-static BOOL YTKACEFastShouldDescend(id object) {
-    if (object == nil) return NO;
-    if ([object isKindOfClass:NSString.class] ||
-        [object isKindOfClass:NSNumber.class] ||
-        [object isKindOfClass:NSData.class] ||
-        [object isKindOfClass:NSDate.class] ||
-        [object isKindOfClass:NSValue.class] ||
-        [object isKindOfClass:NSURL.class]) {
-        return NO;
-    }
-    return YES;
-}
-
-static inline YTKACEFeedKind YTKACEFeedKindForNode(id node,
-                                                  YTKACEFeedKind wanted) {
-    YTKACEFeedKind found = 0;
-    if (wanted & YTKACEFeedKindShorts) {
-        if (YTKACEClassContains(node, YTKACEShortsClasses()) ||
-            YTKACEFastHasSel(node, YTKACESelHasReelItemRenderer) ||
-            YTKACEFastIdentifierMatches(node, YTKACEShortsIdentifiers())) {
-            found |= YTKACEFeedKindShorts;
-        } else {
-            id nested = YTKACEFastChildSel(node, YTKACESelElementRenderer);
-            if (nested != nil && nested != node &&
-                (YTKACEClassContains(nested, YTKACEShortsClasses()) ||
-                 YTKACEFastHasSel(nested, YTKACESelHasReelItemRenderer))) {
-                found |= YTKACEFeedKindShorts;
-            }
-        }
-    }
-    if ((wanted & YTKACEFeedKindProducts) && !(found & YTKACEFeedKindProducts)) {
-        SEL f[2] = { YTKACESelHasMerchShelfRenderer,
-                     YTKACESelHasMerchItemRenderer };
-        if (YTKACEFastEntryMatchesSel(node, f, 2,
-                                      YTKACEProductsClasses()) ||
-            YTKACEFastIdentifierMatches(node,
-                                        YTKACEProductsIdentifiers())) {
-            found |= YTKACEFeedKindProducts;
-        }
-    }
-    if ((wanted & YTKACEFeedKindCommunity) &&
-        !(found & YTKACEFeedKindCommunity)) {
-        if (YTKACEFastEntryMatchesSel(node, YTKACESelHasCommunity, 5,
-                                      YTKACECommunityClasses()) ||
-            YTKACEFastIdentifierMatches(node,
-                                        YTKACECommunityIdentifiers())) {
-            found |= YTKACEFeedKindCommunity;
-        }
-    }
-    if ((wanted & YTKACEFeedKindPlayable) &&
-        !(found & YTKACEFeedKindPlayable)) {
-        if (YTKACEFastEntryMatchesSel(node, YTKACESelHasGame, 2,
-                                      YTKACEPlayableClasses()) ||
-            YTKACEFastIdentifierMatches(node,
-                                        YTKACEPlayableIdentifiers())) {
-            found |= YTKACEFeedKindPlayable;
-        }
-    }
-    return found;
-}
-
-static YTKACEFeedKind YTKACEFeedKindStructural(id section,
-                                              YTKACEFeedKind wanted,
-                                              BOOL *outTruncated) {
-    if (outTruncated != NULL) *outTruncated = NO;
-    if (section == nil || wanted == 0) return 0;
-    YTKACEFeedInitSels();
-    NSHashTable *visited = [NSHashTable hashTableWithOptions:
-        NSPointerFunctionsObjectPointerPersonality |
-        NSPointerFunctionsWeakMemory];
-    NSMutableArray *pending = [NSMutableArray arrayWithObject:section];
-    NSMutableArray *depths = [NSMutableArray arrayWithObject:@0];
-    YTKACEFeedKind found = 0;
-    NSUInteger scanned = 0;
-    while (pending.count != 0 && pending.count < 4096) {
-        if (scanned >= YTKACEFeedChildScanLimit) {
-            if (outTruncated != NULL) *outTruncated = YES;
-            break;
-        }
-        id node = pending.lastObject;
-        [pending removeLastObject];
-        NSNumber *depth = depths.lastObject;
-        [depths removeLastObject];
-        if (node == nil || [visited containsObject:node]) continue;
-        [visited addObject:node];
-        scanned++;
-        found |= YTKACEFeedKindForNode(node, wanted & ~found);
-        if ((found & wanted) == wanted) return found;
-        if (depth.unsignedIntegerValue >= 3) continue;
-        NSNumber *next = @(depth.unsignedIntegerValue + 1);
-        if ([node isKindOfClass:NSArray.class]) {
-            for (id child in (NSArray *)node) {
-                if (!YTKACEFastShouldDescend(child)) continue;
-                if ([visited containsObject:child]) continue;
-                [pending addObject:child];
-                [depths addObject:next];
-            }
-            continue;
-        }
-        if (!YTKACEFastShouldDescend(node)) continue;
-        for (NSUInteger i = 0; i < 8; i++) {
-            id child = YTKACEFastChildSel(node, YTKACEFeedContainerSels[i]);
-            if (child == nil || child == node) continue;
-            if ([child isKindOfClass:NSArray.class]) {
-                for (id grand in (NSArray *)child) {
-                    if (!YTKACEFastShouldDescend(grand)) continue;
-                    if ([visited containsObject:grand]) continue;
-                    [pending addObject:grand];
-                    [depths addObject:next];
-                }
-            } else {
-                if (!YTKACEFastShouldDescend(child)) continue;
-                if ([visited containsObject:child]) continue;
-                [pending addObject:child];
-                [depths addObject:next];
-            }
-        }
-    }
-    return found;
-}
-
-static BOOL YTKACEFastEntryIsReel(id entry) {
-    if (entry == nil) return NO;
-    YTKACEFeedInitSels();
-    if (YTKACEClassContains(entry, YTKACEShortsClasses())) return YES;
-    if (YTKACEFastHasSel(entry, YTKACESelHasReelItemRenderer)) return YES;
-    id nested = YTKACEFastChildSel(entry, YTKACESelElementRenderer);
-    if (nested != nil && nested != entry) {
-        if (YTKACEClassContains(nested, YTKACEShortsClasses())) return YES;
-        if (YTKACEFastHasSel(nested, YTKACESelHasReelItemRenderer)) return YES;
-    }
-    return NO;
-}
-
-static BOOL YTKACEFastAllChildrenReel(id section) {
-    NSArray *entries = YTKACEFastContents(section);
-    if (![entries isKindOfClass:NSArray.class] || entries.count == 0) return NO;
-    for (id entry in entries) {
-        if (!YTKACEFastEntryIsReel(entry)) return NO;
-    }
-    return YES;
-}
-
-
 
 static const void *YTKACENormalizedDescriptionAssociation =
     &YTKACENormalizedDescriptionAssociation;
@@ -2366,16 +2003,8 @@ static YTKACEFeedKind YTKACEFeedKindForSection(id section,
     if (memo != nil && ((searched & wanted) == wanted)) {
         return cached & wanted;
     }
-    BOOL truncated = NO;
-    YTKACEFeedKind structural = YTKACEFeedKindStructural(
-        section, wanted & ~(YTKACEFeedKindHorizontalShelves | YTKACEFeedKindLive | YTKACEFeedKindUpcoming), &truncated);
-    if ((wanted & YTKACEFeedKindShorts) &&
-        !(structural & YTKACEFeedKindShorts)) {
-        if (YTKACEFastAllChildrenReel(section)) {
-            structural |= YTKACEFeedKindShorts;
-        }
-    }
-    YTKACEFeedKind missing = wanted & ~structural;
+    YTKACEFeedKind found = cached;
+    YTKACEFeedKind missing = memo != nil ? (wanted & ~searched) : wanted;
     if (missing != 0) {
         NSData *bytes = YTKACESectionBytes(section);
         if (bytes.length == 0) bytes = YTKACEDescendantBytes(section);
@@ -2387,43 +2016,41 @@ static YTKACEFeedKind YTKACEFeedKindForSection(id section,
                 BOOL isCommunity = genericThumb &&
                     YTKACEBytesContain(bytes, YTKACECommunityBytesMarkers());
                 if (!isCommunity) {
-                    structural |= YTKACEFeedKindShorts;
+                    found |= YTKACEFeedKindShorts;
                 }
             }
             if ((missing & YTKACEFeedKindProducts) &&
                 YTKACEBytesContain(bytes, YTKACEProductsMarkers())) {
-                structural |= YTKACEFeedKindProducts;
+                found |= YTKACEFeedKindProducts;
             }
             if ((missing & YTKACEFeedKindCommunity) &&
                 YTKACEBytesContain(bytes, YTKACECommunityBytesMarkers())) {
-                structural |= YTKACEFeedKindCommunity;
+                found |= YTKACEFeedKindCommunity;
             }
             if ((missing & YTKACEFeedKindPlayable) &&
                 YTKACEBytesContain(bytes, YTKACEPlayableBytesMarkers())) {
-                structural |= YTKACEFeedKindPlayable;
+                found |= YTKACEFeedKindPlayable;
             }
             if ((missing & YTKACEFeedKindLive) &&
                 YTKACEBytesContain(bytes, YTKACELiveBytesMarkers())) {
-                structural |= YTKACEFeedKindLive;
+                found |= YTKACEFeedKindLive;
             }
             if ((missing & YTKACEFeedKindUpcoming) && YTKACEBytesHaveReminder(bytes)) {
-                structural |= YTKACEFeedKindUpcoming;
+                found |= YTKACEFeedKindUpcoming;
             }
-
             if ((missing & YTKACEFeedKindHorizontalShelves) &&
                 YTKACEBytesContain(bytes,
                                    YTKACEHorizontalShelfBytesMarkers())) {
-                structural |= YTKACEFeedKindHorizontalShelves;
+                found |= YTKACEFeedKindHorizontalShelves;
             }
         }
     }
-    objc_setAssociatedObject(section, YTKACEFeedKindKey, @(structural),
+    objc_setAssociatedObject(section, YTKACEFeedKindKey, @(found),
                              OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-    const YTKACEFeedKind settled =
-        truncated ? (searched | (wanted & structural)) : (searched | wanted);
-    objc_setAssociatedObject(section, YTKACEFeedSearchedKey, @(settled),
+    objc_setAssociatedObject(section, YTKACEFeedSearchedKey,
+                             @(searched | wanted),
                              OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-    return structural & wanted;
+    return found & wanted;
 }
 
 static BOOL YTKACEIsGuidelinesSection(id section);
