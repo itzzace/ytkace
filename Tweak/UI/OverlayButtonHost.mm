@@ -1517,10 +1517,35 @@ UIButton *YTKACEOverlayButton(UIStackView *stack,
 
 void YTKACEDuoDeskControlsLayout(UIView *controls);
 
+// Shrinking the video into the miniplayer resizes the player on every frame, with the controls
+// hidden. Placing our buttons each time made that stutter: while they can't be seen, wait until
+// the size settles. Showing the controls lays them out again anyway.
+BOOL YTKACEOverlayLayoutCanWait(UIView *overlay) {
+    static const void *sizeKey = &sizeKey;
+    static const void *waitingKey = &waitingKey;
+    NSValue *last = objc_getAssociatedObject(overlay, sizeKey);
+    const CGSize size = overlay.bounds.size;
+    const BOOL resized = last != nil && !CGSizeEqualToSize(last.CGSizeValue, size);
+    if (last == nil || resized) {
+        objc_setAssociatedObject(overlay, sizeKey, [NSValue valueWithCGSize:size], OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    }
+    if (YTKACENativeControlsVisible || !resized) return NO;
+    // Each new size starts the wait over, so only the last one lays out.
+    NSUInteger turn = [objc_getAssociatedObject(overlay, waitingKey) unsignedIntegerValue] + 1;
+    objc_setAssociatedObject(overlay, waitingKey, @(turn), OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    __weak UIView *weakOverlay = overlay;
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.12 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+        UIView *current = weakOverlay;
+        if ([objc_getAssociatedObject(current, waitingKey) unsignedIntegerValue] == turn) [current setNeedsLayout];
+    });
+    return YES;
+}
+
 static void YTKACEControlsOverlayLayout(UIView *receiver, SEL selector) {
     if (OriginalControlsOverlayLayout != NULL) {
         ((void (*)(id, SEL))OriginalControlsOverlayLayout)(receiver, selector);
     }
+    if (YTKACEOverlayLayoutCanWait(receiver)) return;
 
     NSDictionary<NSString *, UIStackView *> *stacks = YTKACEZoneStacks(receiver);
     UIStackView *stack = stacks[YTKACEOverlayZoneBelow];

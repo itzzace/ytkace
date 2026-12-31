@@ -111,6 +111,8 @@ NSString * _Nullable YTKACETVLastSwappedVideo(double * _Nullable secondsAgo);
 NSInteger YTKACEPlaybackFixMode(void);
 id _Nullable YTKACEHLSOriginalResponse(NSString * _Nullable videoID);
 BOOL YTKACEHLSBeginFallback(NSString * _Nullable videoID, void (^ _Nonnull ready)(BOOL available));
+// YES while a hidden player overlay is being resized: skip the work, it lays out again after.
+BOOL YTKACEOverlayLayoutCanWait(UIView * _Nonnull overlay);
 void YTKACEInstallShortsHooks(void);
 void YTKACEInstallShortsFeedFilterHooks(void);
 void YTKACEInstallSideloadCompatibilityHooks(void);
