@@ -230,6 +230,14 @@
 "Replace clickbait titles with community-written ones from DeArrow. Videos without a submission keep their original title." = "Заменяет кликбейтные названия вариантами от сообщества DeArrow. Если вариантов нет, остаётся исходное название.";
 "Right Side" = "Правая половина";
 "Save Post Images" = "Сохранение картинок из публикаций";
+"Save Button Position" = "Положение кнопки сохранения";
+"Where the save button goes when an image is open." = "Где будет кнопка при открытии картинки.";
+"Top Left" = "Слева вверху";
+"Top Right" = "Справа вверху";
+"Bottom Left" = "Слева внизу";
+"Bottom Right" = "Справа внизу";
+"Save Button on Posts" = "Кнопка сохранения в публикациях";
+"Adds a save button next to Share on posts with images." = "Добавляет кнопку сохранения рядом с «Поделиться» в публикациях с картинками.";
 "Save downloads to" = "Сохранять загрузки в";
 "Save to" = "Сохранять в";
 "Saved to Photos" = "Сохранено в Фото";

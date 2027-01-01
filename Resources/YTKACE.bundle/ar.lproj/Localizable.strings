@@ -230,6 +230,14 @@
 "Replace clickbait titles with community-written ones from DeArrow. Videos without a submission keep their original title." = "يستبدل العناوين المضلّلة بعناوين يكتبها مجتمع DeArrow. الفيديوهات التي لا يوجد لها اقتراح تحتفظ بعنوانها الأصلي.";
 "Right Side" = "الجانب الأيمن";
 "Save Post Images" = "حفظ صور المنشورات";
+"Save Button Position" = "موضع زر الحفظ";
+"Where the save button goes when an image is open." = "مكان زر الحفظ عند فتح صورة.";
+"Top Left" = "أعلى اليسار";
+"Top Right" = "أعلى اليمين";
+"Bottom Left" = "أسفل اليسار";
+"Bottom Right" = "أسفل اليمين";
+"Save Button on Posts" = "زر الحفظ على المنشورات";
+"Adds a save button next to Share on posts with images." = "يضيف زر حفظ بجانب المشاركة في المنشورات التي تحتوي على صور.";
 "Save downloads to" = "حفظ التنزيلات في";
 "Save to" = "حفظ في";
 "Saved to Photos" = "تم الحفظ في الصور";

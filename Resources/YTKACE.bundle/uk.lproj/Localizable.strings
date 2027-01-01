@@ -243,6 +243,14 @@
 "Right Side" = "Права сторона";
 "SABR" = "SABR";
 "Save Post Images" = "Зберігати зображення дописів";
+"Save Button Position" = "Розташування кнопки збереження";
+"Where the save button goes when an image is open." = "Де буде кнопка, коли зображення відкрито.";
+"Top Left" = "Ліворуч угорі";
+"Top Right" = "Праворуч угорі";
+"Bottom Left" = "Ліворуч унизу";
+"Bottom Right" = "Праворуч унизу";
+"Save Button on Posts" = "Кнопка збереження в дописах";
+"Adds a save button next to Share on posts with images." = "Додає кнопку збереження поруч із «Поділитися» в дописах із зображеннями.";
 "Save downloads to" = "Зберігати завантаження до";
 "Save to" = "Зберегти до";
 "Saved to Photos" = "Збережено у Фото";

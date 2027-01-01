@@ -240,6 +240,14 @@
 "Right Side" = "右侧";
 "SABR" = "SABR";
 "Save Post Images" = "保存帖子图片";
+"Save Button Position" = "保存按钮位置";
+"Where the save button goes when an image is open." = "打开图片时保存按钮的位置。";
+"Top Left" = "左上角";
+"Top Right" = "右上角";
+"Bottom Left" = "左下角";
+"Bottom Right" = "右下角";
+"Save Button on Posts" = "帖子上的保存按钮";
+"Adds a save button next to Share on posts with images." = "在带图片的帖子的“分享”旁添加保存按钮。";
 "Save downloads to" = "下载保存到";
 "Save to" = "保存到";
 "Saved to Photos" = "已保存到照片";

@@ -230,6 +230,14 @@
 "Replace clickbait titles with community-written ones from DeArrow. Videos without a submission keep their original title." = "Sostituisce i titoli clickbait con quelli scritti dalla community di DeArrow. I video senza proposte mantengono il titolo originale.";
 "Right Side" = "Lato destro";
 "Save Post Images" = "Salva immagini dei post";
+"Save Button Position" = "Posizione del pulsante Salva";
+"Where the save button goes when an image is open." = "Dove appare il pulsante quando apri un'immagine.";
+"Top Left" = "In alto a sinistra";
+"Top Right" = "In alto a destra";
+"Bottom Left" = "In basso a sinistra";
+"Bottom Right" = "In basso a destra";
+"Save Button on Posts" = "Pulsante Salva sui post";
+"Adds a save button next to Share on posts with images." = "Aggiunge un pulsante Salva accanto a Condividi nei post con immagini.";
 "Save downloads to" = "Salva i download in";
 "Save to" = "Salva in";
 "Saved to Photos" = "Salvato in Foto";

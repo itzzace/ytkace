@@ -230,6 +230,14 @@
 "Replace clickbait titles with community-written ones from DeArrow. Videos without a submission keep their original title." = "以 DeArrow 社群撰寫的標題取代誘餌式標題。沒有人提交的影片保留原標題。";
 "Right Side" = "右側";
 "Save Post Images" = "儲存貼文圖片";
+"Save Button Position" = "儲存按鈕位置";
+"Where the save button goes when an image is open." = "開啟圖片時儲存按鈕的位置。";
+"Top Left" = "左上角";
+"Top Right" = "右上角";
+"Bottom Left" = "左下角";
+"Bottom Right" = "右下角";
+"Save Button on Posts" = "貼文上的儲存按鈕";
+"Adds a save button next to Share on posts with images." = "在含圖片的貼文的「分享」旁加入儲存按鈕。";
 "Save downloads to" = "下載內容儲存位置";
 "Save to" = "儲存位置";
 "Saved to Photos" = "已儲存到「照片」";

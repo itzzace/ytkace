@@ -230,6 +230,14 @@
 "Replace clickbait titles with community-written ones from DeArrow. Videos without a submission keep their original title." = "Tık tuzağı başlıkları, DeArrow topluluğunun yazdığı başlıklarla değiştirir. Öneri gönderilmemiş videolar özgün başlığını korur.";
 "Right Side" = "Sağ Taraf";
 "Save Post Images" = "Gönderi Görsellerini Kaydet";
+"Save Button Position" = "Kaydet Düğmesinin Konumu";
+"Where the save button goes when an image is open." = "Bir görsel açıkken kaydet düğmesinin yeri.";
+"Top Left" = "Sol Üst";
+"Top Right" = "Sağ Üst";
+"Bottom Left" = "Sol Alt";
+"Bottom Right" = "Sağ Alt";
+"Save Button on Posts" = "Gönderilerde Kaydet Düğmesi";
+"Adds a save button next to Share on posts with images." = "Görselli gönderilerde Paylaş'ın yanına kaydet düğmesi ekler.";
 "Save downloads to" = "İndirme Konumu";
 "Save to" = "Kayıt Konumu";
 "Saved to Photos" = "Fotoğraflar'a kaydedildi";

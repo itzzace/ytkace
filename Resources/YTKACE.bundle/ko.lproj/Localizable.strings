@@ -230,6 +230,14 @@
 "Replace clickbait titles with community-written ones from DeArrow. Videos without a submission keep their original title." = "DeArrow 커뮤니티가 작성한 제목으로 낚시성 제목을 바꿉니다. 제출된 항목이 없으면 원래 제목을 유지합니다.";
 "Right Side" = "오른쪽";
 "Save Post Images" = "게시물 이미지 저장";
+"Save Button Position" = "저장 버튼 위치";
+"Where the save button goes when an image is open." = "이미지를 열었을 때 저장 버튼이 표시되는 위치입니다.";
+"Top Left" = "왼쪽 위";
+"Top Right" = "오른쪽 위";
+"Bottom Left" = "왼쪽 아래";
+"Bottom Right" = "오른쪽 아래";
+"Save Button on Posts" = "게시물에 저장 버튼 표시";
+"Adds a save button next to Share on posts with images." = "이미지가 있는 게시물의 공유 옆에 저장 버튼을 추가합니다.";
 "Save downloads to" = "다운로드 저장 위치";
 "Save to" = "저장 위치";
 "Saved to Photos" = "사진에 저장됨";

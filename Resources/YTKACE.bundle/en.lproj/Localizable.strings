@@ -242,6 +242,14 @@
 "Right Side" = "Right Side";
 "SABR" = "SABR";
 "Save Post Images" = "Save Post Images";
+"Save Button Position" = "Save Button Position";
+"Where the save button goes when an image is open." = "Where the save button goes when an image is open.";
+"Top Left" = "Top Left";
+"Top Right" = "Top Right";
+"Bottom Left" = "Bottom Left";
+"Bottom Right" = "Bottom Right";
+"Save Button on Posts" = "Save Button on Posts";
+"Adds a save button next to Share on posts with images." = "Adds a save button next to Share on posts with images.";
 "Save downloads to" = "Save downloads to";
 "Save to" = "Save to";
 "Saved to Photos" = "Saved to Photos";

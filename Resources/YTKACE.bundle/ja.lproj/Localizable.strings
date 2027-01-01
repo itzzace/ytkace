@@ -230,6 +230,14 @@
 "Replace clickbait titles with community-written ones from DeArrow. Videos without a submission keep their original title." = "釣りタイトルを、DeArrow のコミュニティが書いたタイトルに置き換えます。投稿のない動画は元のタイトルのままです。";
 "Right Side" = "右側";
 "Save Post Images" = "投稿の画像を保存";
+"Save Button Position" = "保存ボタンの位置";
+"Where the save button goes when an image is open." = "画像を開いたときの保存ボタンの位置です。";
+"Top Left" = "左上";
+"Top Right" = "右上";
+"Bottom Left" = "左下";
+"Bottom Right" = "右下";
+"Save Button on Posts" = "投稿に保存ボタンを表示";
+"Adds a save button next to Share on posts with images." = "画像付きの投稿で、共有の横に保存ボタンを表示します。";
 "Save downloads to" = "ダウンロードの保存先";
 "Save to" = "保存先";
 "Saved to Photos" = "写真に保存しました";

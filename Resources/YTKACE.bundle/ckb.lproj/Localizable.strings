@@ -230,6 +230,14 @@
 "Replace clickbait titles with community-written ones from DeArrow. Videos without a submission keep their original title." = "ناونیشانە فریودەرەکان بە ناونیشانی نووسراوی کۆمەڵگە لە DeArrow دەگۆڕێت. ڤیدیۆکانی بێ پێشنیار ناونیشانی ڕەسەنی خۆیان دەهێڵنەوە.";
 "Right Side" = "لای ڕاست";
 "Save Post Images" = "پاشەکەوتکردنی وێنەی پۆست";
+"Save Button Position" = "شوێنی دوگمەی پاشەکەوتکردن";
+"Where the save button goes when an image is open." = "شوێنی دوگمەی پاشەکەوتکردن کاتێک وێنەیەک کراوەتەوە.";
+"Top Left" = "سەرەوەی چەپ";
+"Top Right" = "سەرەوەی ڕاست";
+"Bottom Left" = "خوارەوەی چەپ";
+"Bottom Right" = "خوارەوەی ڕاست";
+"Save Button on Posts" = "دوگمەی پاشەکەوتکردن لەسەر پۆستەکان";
+"Adds a save button next to Share on posts with images." = "دوگمەی پاشەکەوتکردن لە تەنیشت هاوبەشکردن زیاد دەکات لەو پۆستانەی وێنەیان هەیە.";
 "Save downloads to" = "شوێنی پاشەکەوتکردنی داگرتنەکان";
 "Save to" = "پاشەکەوت لە";
 "Saved to Photos" = "لە وێنەکان پاشەکەوت کرا";

@@ -2,6 +2,7 @@
 #import "../../Runtime/Hooking.h"
 #import "../../Runtime/Preferences.h"
 #import "../../Runtime/Localization.h"
+#import "../../UI/Assets.h"
 #import "../../UI/Notice.h"
 #import "../Downloads/DownloadLog.h"
 
@@ -12,6 +13,8 @@
 #import <objc/runtime.h>
 
 static NSString *const YTKACEPostImageSaveKey = @"YTKACE.Preference.Posts.SaveImage";
+static NSString *const YTKACEPostSavePositionKey = @"YTKACE.Preference.Posts.SavePosition";
+static NSString *const YTKACEPostRowSaveKey = @"YTKACE.Preference.Posts.SaveInFeed";
 
 static IMP OriginalZoomNodeVisible;
 static __weak id YTKACECurrentZoomNode;
@@ -78,7 +81,10 @@ static NSURL *YTKACEOriginalImageURL(NSURL *url) {
 @interface YTKACEPostImageSaveTarget : NSObject
 + (instancetype)sharedTarget;
 - (void)saveTapped:(UIButton *)sender;
+- (void)rowSaveTapped:(UIButton *)sender;
 @end
+
+static id YTKACEShownPostImage(UIView *postView);
 
 @implementation YTKACEPostImageSaveTarget
 
@@ -90,7 +96,14 @@ static NSURL *YTKACEOriginalImageURL(NSURL *url) {
 }
 
 - (void)saveTapped:(UIButton *)sender {
-    id node = YTKACECurrentZoomNode;
+    [self saveNode:YTKACECurrentZoomNode sender:sender];
+}
+
+- (void)rowSaveTapped:(UIButton *)sender {
+    [self saveNode:YTKACEShownPostImage(sender.superview) sender:sender];
+}
+
+- (void)saveNode:(id)node sender:(UIButton *)sender {
     if (node == nil) {
         YTKACEShowNotice(YTKACELocalized(@"The image could not be saved."));
         return;
@@ -137,6 +150,32 @@ static UIImage *YTKACEPostSaveIcon(void) {
     return nil;
 }
 
+// 0 top left, 1 top right, 2 bottom left, 3 bottom right.
+static NSArray<NSLayoutConstraint *> *YTKACESaveButtonPosition(UIButton *button, UIView *container) {
+    id stored = YTKACEPreferenceObject(YTKACEPostSavePositionKey);
+    const NSInteger position = [stored respondsToSelector:@selector(integerValue)] ? [stored integerValue] : 0;
+    const BOOL right = position == 1 || position == 3;
+    const BOOL bottom = position == 2 || position == 3;
+    UILayoutGuide *safe = container.safeAreaLayoutGuide;
+    NSMutableArray<NSLayoutConstraint *> *constraints = [NSMutableArray arrayWithObject:right
+        ? [button.rightAnchor constraintEqualToAnchor:safe.rightAnchor constant:-12.0]
+        : [button.leftAnchor constraintEqualToAnchor:safe.leftAnchor constant:12.0]];
+    if (bottom) {
+        [constraints addObject:[button.bottomAnchor constraintEqualToAnchor:safe.bottomAnchor constant:-8.0]];
+        return constraints;
+    }
+    NSLayoutConstraint *top = [button.topAnchor constraintEqualToAnchor:safe.topAnchor constant:8.0];
+    top.priority = UILayoutPriorityDefaultHigh;
+    [constraints addObject:top];
+    const BOOL flipped = container.effectiveUserInterfaceLayoutDirection ==
+        UIUserInterfaceLayoutDirectionRightToLeft;
+    // YouTube's close button is in this corner: stay below it.
+    if (right != flipped) {
+        [constraints addObject:[button.topAnchor constraintGreaterThanOrEqualToAnchor:container.topAnchor constant:80.0]];
+    }
+    return constraints;
+}
+
 static void YTKACEAttachSaveButton(UIView *container) {
     UIButton *existing = objc_getAssociatedObject(container, YTKACEPostSaveButtonKey);
     if (existing != nil && existing.superview == container) {
@@ -161,14 +200,11 @@ static void YTKACEAttachSaveButton(UIView *container) {
     objc_setAssociatedObject(container, YTKACEPostSaveButtonKey, button,
                              OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     [container addSubview:button];
-    [NSLayoutConstraint activateConstraints:@[
-        [button.leadingAnchor constraintEqualToAnchor:container.leadingAnchor
-                                            constant:12.0],
-        [button.topAnchor constraintEqualToAnchor:container.safeAreaLayoutGuide.topAnchor
-                                        constant:8.0],
-        [button.widthAnchor constraintEqualToConstant:44.0],
-        [button.heightAnchor constraintEqualToConstant:44.0]
-    ]];
+    [NSLayoutConstraint activateConstraints:
+        [YTKACESaveButtonPosition(button, container) arrayByAddingObjectsFromArray:@[
+            [button.widthAnchor constraintEqualToConstant:44.0],
+            [button.heightAnchor constraintEqualToConstant:44.0]
+        ]]];
 }
 
 static UIViewController *YTKACEOwningController(UIView *view) {
@@ -182,11 +218,149 @@ static UIViewController *YTKACEOwningController(UIView *view) {
     return nil;
 }
 
+static id YTKACENodeValue(id node, NSString *name) {
+    SEL selector = NSSelectorFromString(name);
+    return [node respondsToSelector:selector] ? ((id (*)(id, SEL))objc_msgSend)(node, selector) : nil;
+}
+
+static const void *YTKACEPostRowButtonKey = &YTKACEPostRowButtonKey;
+static IMP OriginalPostLayout;
+static IMP OriginalPostPageLayout;
+
+static id YTKACEFindPostNode(id node, NSUInteger depth, BOOL (^matches)(id node)) {
+    if (node == nil || depth > 12) return nil;
+    if (matches(node)) return node;
+    for (id child in YTKACENodeValue(node, @"subnodes")) {
+        id found = YTKACEFindPostNode(child, depth + 1, matches);
+        if (found != nil) return found;
+    }
+    return nil;
+}
+
+static id YTKACEFindPostNodeWithID(id node, NSString *identifier) {
+    return YTKACEFindPostNode(node, 0, ^BOOL(id candidate) {
+        return [YTKACENodeValue(candidate, @"accessibilityIdentifier") isEqual:identifier];
+    });
+}
+
+static CGRect YTKACENodeFrame(id node, id root) {
+    SEL convert = NSSelectorFromString(@"convertRect:toNode:");
+    if (node == nil || ![node respondsToSelector:convert]) return CGRectNull;
+    const CGRect bounds = ((CGRect (*)(id, SEL))objc_msgSend)(node, @selector(bounds));
+    return ((CGRect (*)(id, SEL, CGRect, id))objc_msgSend)(node, convert, bounds, root);
+}
+
+// The image on screen in a post: with several, the one showing the most.
+static void YTKACECollectPostImages(UIView *view, UIView *postView, id *best, CGFloat *bestArea) {
+    id node = YTKACENodeValue(view, @"asyncdisplaykit_node");
+    if ([NSStringFromClass([node class]) isEqualToString:@"YTImageZoomNode"]) {
+        const CGRect shown = CGRectIntersection([view convertRect:view.bounds toView:postView], postView.bounds);
+        const CGFloat area = CGRectIsNull(shown) ? 0.0 : shown.size.width * shown.size.height;
+        if (area > *bestArea) {
+            *best = node;
+            *bestArea = area;
+        }
+        return;
+    }
+    for (UIView *subview in view.subviews) YTKACECollectPostImages(subview, postView, best, bestArea);
+}
+
+static id YTKACEShownPostImage(UIView *postView) {
+    id best = nil;
+    CGFloat area = 0.0;
+    if (postView != nil) YTKACECollectPostImages(postView, postView, &best, &area);
+    return best;
+}
+
+// Keeps the button one icon's space from Share, on the like button's side.
+static BOOL YTKACEPlacePostRowButton(UIButton *button, id post) {
+    id like = YTKACEFindPostNodeWithID(post, @"id.ui.backstage.like_button");
+    id likeGroup = YTKACENodeValue(like, @"supernode");
+    NSArray *row = YTKACENodeValue(YTKACENodeValue(likeGroup, @"supernode"), @"subnodes");
+    const NSUInteger index = likeGroup != nil ? [row indexOfObjectIdenticalTo:likeGroup] : NSNotFound;
+    if (index == NSNotFound || index + 1 >= row.count) return NO;
+    id share = YTKACEFindPostNode(row[index + 1], 0, ^BOOL(id candidate) {
+        return [NSStringFromClass([candidate class]) isEqualToString:@"ELMImageNode"];
+    });
+    const CGRect shareFrame = YTKACENodeFrame(share, post);
+    const CGRect likeFrame = YTKACENodeFrame(likeGroup, post);
+    if (CGRectIsNull(shareFrame) || shareFrame.size.width < 1.0) return NO;
+    const CGFloat side = CGRectGetMidX(likeFrame) < CGRectGetMidX(shareFrame) ? -44.0 : 44.0;
+    const CGRect frame = CGRectMake(CGRectGetMidX(shareFrame) + side - 22.0, CGRectGetMidY(shareFrame) - 22.0, 44.0, 44.0);
+    if (CGRectIntersectsRect(CGRectInset(frame, 8.0, 8.0), likeFrame)) return NO;
+    button.frame = frame;
+    return YES;
+}
+
+// The channel name's color: YouTube's own theme can differ from the phone's.
+static UIColor *YTKACEPostIconColor(id post) {
+    id name = YTKACEFindPostNode(post, 0, ^BOOL(id candidate) {
+        return [YTKACENodeValue(candidate, @"attributedText") length] != 0;
+    });
+    UIColor *color = name == nil ? nil : [YTKACENodeValue(name, @"attributedText")
+        attribute:NSForegroundColorAttributeName atIndex:0 effectiveRange:NULL];
+    return [color isKindOfClass:UIColor.class] ? color : UIColor.labelColor;
+}
+
+static void YTKACEUpdatePostRowButton(id post, UIView *postView) {
+    UIButton *button = objc_getAssociatedObject(post, YTKACEPostRowButtonKey);
+    if (button == nil) return;
+    button.hidden = !YTKACEFeatureEnabled(YTKACEPostRowSaveKey) || !YTKACEPlacePostRowButton(button, post);
+    button.tintColor = YTKACEPostIconColor(post);
+    if (button.superview != postView) [postView addSubview:button];
+    else if (postView.subviews.lastObject != button) [postView bringSubviewToFront:button];
+}
+
+static void YTKACEAttachPostRowButton(UIView *imageView) {
+    id post = nil;
+    UIView *postView = imageView.superview;
+    for (; postView != nil; postView = postView.superview) {
+        id node = YTKACENodeValue(postView, @"asyncdisplaykit_node");
+        // Posts in a feed, or the post's own page. Each of several images is in a cell of its own too.
+        NSString *name = NSStringFromClass([node class]);
+        if (![name isEqualToString:@"YTCommentNode"] && ![name isEqualToString:@"ELMCellNode"]) continue;
+        if (YTKACEFindPostNodeWithID(node, @"id.ui.backstage.post") == nil) continue;
+        post = node;
+        break;
+    }
+    if (post == nil) return;
+    if (objc_getAssociatedObject(post, YTKACEPostRowButtonKey) == nil) {
+        UIButton *button = [UIButton buttonWithType:UIButtonTypeSystem];
+        [button setImage:YTKACEYouTubeIconImage(147) ?: YTKACEPostSaveIcon() forState:UIControlStateNormal];
+        button.accessibilityLabel = YTKACELocalized(@"Save to Photos");
+        [button addTarget:[YTKACEPostImageSaveTarget sharedTarget] action:@selector(rowSaveTapped:)
+         forControlEvents:UIControlEventTouchUpInside];
+        objc_setAssociatedObject(post, YTKACEPostRowButtonKey, button, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    }
+    YTKACEUpdatePostRowButton(post, postView);
+}
+
+// The row moves when a post is expanded.
+static void YTKACEPostLaidOut(id receiver) {
+    if (objc_getAssociatedObject(receiver, YTKACEPostRowButtonKey) == nil) return;
+    dispatch_async(dispatch_get_main_queue(), ^{
+        UIView *view = YTKACENodeValue(receiver, @"view");
+        if (view.window != nil) YTKACEUpdatePostRowButton(receiver, view);
+    });
+}
+
+static void YTKACEPostLayout(id receiver, SEL selector) {
+    ((void (*)(id, SEL))OriginalPostLayout)(receiver, selector);
+    YTKACEPostLaidOut(receiver);
+}
+
+static void YTKACEPostPageLayout(id receiver, SEL selector) {
+    ((void (*)(id, SEL))OriginalPostPageLayout)(receiver, selector);
+    YTKACEPostLaidOut(receiver);
+}
+
 static void YTKACEZoomNodeDidEnterVisibleState(id receiver, SEL selector) {
     if (OriginalZoomNodeVisible != NULL) {
         ((void (*)(id, SEL))OriginalZoomNodeVisible)(receiver, selector);
     }
-    if (!YTKACEFeatureEnabled(YTKACEPostImageSaveKey)) return;
+    const BOOL saveInViewer = YTKACEFeatureEnabled(YTKACEPostImageSaveKey);
+    const BOOL saveInFeed = YTKACEFeatureEnabled(YTKACEPostRowSaveKey);
+    if (!saveInViewer && !saveInFeed) return;
 
     dispatch_async(dispatch_get_main_queue(), ^{
         SEL viewGetter = NSSelectorFromString(@"view");
@@ -198,7 +372,11 @@ static void YTKACEZoomNodeDidEnterVisibleState(id receiver, SEL selector) {
 
         Class viewerClass =
             NSClassFromString(@"YTInterstitialElementsViewControllerImpl");
-        if (viewerClass == Nil || ![owner isKindOfClass:viewerClass]) return;
+        if (viewerClass == Nil || ![owner isKindOfClass:viewerClass]) {
+            if (saveInFeed) YTKACEAttachPostRowButton(view);
+            return;
+        }
+        if (!saveInViewer) return;
         YTKACECurrentZoomNode = receiver;
         YTKACEAttachSaveButton(owner.view);
     });
@@ -206,11 +384,6 @@ static void YTKACEZoomNodeDidEnterVisibleState(id receiver, SEL selector) {
 
 static NSString *const YTKACEPostCopyTextKey = @"YTKACE.Preference.Posts.CopyText";
 static const void *YTKACEPostCopyGestureKey = &YTKACEPostCopyGestureKey;
-
-static id YTKACENodeValue(id node, NSString *name) {
-    SEL selector = NSSelectorFromString(name);
-    return [node respondsToSelector:selector] ? ((id (*)(id, SEL))objc_msgSend)(node, selector) : nil;
-}
 
 static id YTKACEFindExpandableText(id node, NSUInteger depth) {
     if (node == nil || depth > 12) return nil;
@@ -315,4 +488,6 @@ void YTKACEInstallPostImageSaverHooks(void) {
     YTKACEInstallInstanceHook(
         @"YTImageZoomNode", @"didEnterVisibleState",
         (IMP)YTKACEZoomNodeDidEnterVisibleState, &OriginalZoomNodeVisible);
+    YTKACEInstallInstanceHook(@"YTCommentNode", @"layout", (IMP)YTKACEPostLayout, &OriginalPostLayout);
+    YTKACEInstallInstanceHook(@"ELMCellNode", @"layout", (IMP)YTKACEPostPageLayout, &OriginalPostPageLayout);
 }

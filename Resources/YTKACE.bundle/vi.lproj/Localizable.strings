@@ -230,6 +230,14 @@
 "Replace clickbait titles with community-written ones from DeArrow. Videos without a submission keep their original title." = "Thay tiêu đề giật tít bằng tiêu đề do cộng đồng DeArrow viết. Video chưa có ai gửi sẽ giữ tiêu đề gốc.";
 "Right Side" = "Nửa phải";
 "Save Post Images" = "Lưu ảnh bài đăng";
+"Save Button Position" = "Vị trí nút lưu";
+"Where the save button goes when an image is open." = "Vị trí của nút lưu khi mở ảnh.";
+"Top Left" = "Trên bên trái";
+"Top Right" = "Trên bên phải";
+"Bottom Left" = "Dưới bên trái";
+"Bottom Right" = "Dưới bên phải";
+"Save Button on Posts" = "Nút lưu trên bài đăng";
+"Adds a save button next to Share on posts with images." = "Thêm nút lưu cạnh Chia sẻ trên bài đăng có ảnh.";
 "Save downloads to" = "Lưu nội dung tải xuống vào";
 "Save to" = "Lưu vào";
 "Saved to Photos" = "Đã lưu vào Ảnh";

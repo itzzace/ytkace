@@ -230,6 +230,14 @@
 "Replace clickbait titles with community-written ones from DeArrow. Videos without a submission keep their original title." = "Ersetzt Clickbait-Titel durch von der Community verfasste Titel von DeArrow. Videos ohne Einreichung behalten ihren Originaltitel.";
 "Right Side" = "Rechte Seite";
 "Save Post Images" = "Bilder aus Beiträgen sichern";
+"Save Button Position" = "Position der Sichern-Taste";
+"Where the save button goes when an image is open." = "Wo die Taste erscheint, wenn ein Bild geöffnet ist.";
+"Top Left" = "Oben links";
+"Top Right" = "Oben rechts";
+"Bottom Left" = "Unten links";
+"Bottom Right" = "Unten rechts";
+"Save Button on Posts" = "Sichern-Taste bei Beiträgen";
+"Adds a save button next to Share on posts with images." = "Fügt bei Beiträgen mit Bildern neben „Teilen“ eine Taste zum Sichern hinzu.";
 "Save downloads to" = "Downloads sichern in";
 "Save to" = "Sichern in";
 "Saved to Photos" = "In Fotos gesichert";
