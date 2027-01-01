@@ -519,6 +519,43 @@ static void YTKACEMakePlayerRequest(id receiver,
     }
 }
 
+// TV Streams: YouTube's answer waits here for the TV stream, with the video's spinner showing.
+static id YTKACEMakeHeldPlaybackRequest(id receiver, SEL selector, id request, id responseBlock, id errorBlock) {
+    SEL protoGetter = NSSelectorFromString(@"protoRequest");
+    id proto = [request respondsToSelector:protoGetter]
+        ? ((id (*)(id, SEL))objc_msgSend)(request, protoGetter) : nil;
+    NSString *videoID = YTKACERequestVideoID(proto);
+    YTKACETVPrefetch(videoID);
+    YTKACETVHoldBegin(videoID);
+    void (^respond)(id) = responseBlock;
+    void (^fail)(id) = errorBlock;
+    __block BOOL ended = NO;
+    void (^end)(void) = ^{
+        if (!ended) YTKACETVHoldEnd(videoID);
+        ended = YES;
+    };
+    __block BOOL cancelled = NO;
+    __block BOOL sent = NO;
+    void (^held)(id) = ^(id playbackData) {
+        end();
+        YTKACETVFinishHeld(playbackData, ^BOOL { return cancelled; }, ^(id ready) {
+            sent = YES;
+            YTKACECachePlayerResponse(ready);
+            respond(ready);
+        });
+    };
+    void (^failed)(id) = ^(id error) {
+        end();
+        if (!sent && fail != nil) fail(error);
+    };
+    id task = ((id (*)(id, SEL, id, id, id))OriginalMakePlaybackRequest)(receiver, selector, request, held, failed);
+    YTKACETVOnCancel(task, ^{
+        cancelled = YES;
+        end();
+    });
+    return task;
+}
+
 static id YTKACEMakePlaybackRequest(id receiver,
                                     SEL selector,
                                     id request,
@@ -535,6 +572,9 @@ static id YTKACEMakePlaybackRequest(id receiver,
         if (videoID.length != 0) {
             YTKACEPlaybackRequests[videoID] = YTKACECopyObject(request);
         }
+    }
+    if (YTKACETVPlaybackEnabled() && OriginalMakePlaybackRequest != NULL && responseBlock != nil) {
+        return YTKACEMakeHeldPlaybackRequest(receiver, selector, request, responseBlock, errorBlock);
     }
     return OriginalMakePlaybackRequest != NULL
         ? ((id (*)(id, SEL, id, id, id))OriginalMakePlaybackRequest)(
@@ -1398,7 +1438,16 @@ void YTKACEReloadPlayer(NSString * _Nullable videoID,
 }
 
 static id YTKACEMintWithVideoID(id receiver, SEL selector, id videoID) {
-    if ([videoID isKindOfClass:NSString.class]) YTKACESABRSetCurrentVideoID(videoID);
+    if ([videoID isKindOfClass:NSString.class]) {
+        YTKACESABRSetCurrentVideoID(videoID);
+        // The first sign of a video about to open: TV Streams gets a head start. YouTube makes
+        // another one once it plays, when the TV stream is already in use.
+        if (YTKACETVPlaybackEnabled()) {
+            double ago = 0.0;
+            const BOOL playing = [YTKACETVLastSwappedVideo(&ago) isEqualToString:videoID] && ago < 30.0;
+            if (!playing) YTKACETVPrefetch(videoID);
+        }
+    }
     id result = nil;
     if (OriginalMintWithVideoID != NULL) {
         result = ((id (*)(id, SEL, id))OriginalMintWithVideoID)(receiver, selector, videoID);

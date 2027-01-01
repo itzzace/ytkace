@@ -105,6 +105,11 @@ void YTKACEInstallTVPlaybackHooks(void);
 void YTKACEInstallUpdateCheck(void);
 BOOL YTKACETVPlaybackEnabled(void);
 void YTKACETVPrefetch(NSString * _Nullable videoID);
+void YTKACETVHoldBegin(NSString * _Nullable videoID);
+void YTKACETVHoldEnd(NSString * _Nullable videoID);
+void YTKACETVOnCancel(id _Nullable task, dispatch_block_t _Nonnull block);
+void YTKACETVFinishHeld(id _Nullable playbackData, BOOL (^ _Nonnull cancelled)(void),
+                         void (^ _Nonnull deliver)(id _Nullable playbackData));
 NSURLRequest * _Nullable YTKACETVRewriteStreamRequest(NSURLRequest * _Nullable request, NSData * _Nullable rawBody);
 // The last video switched to TV Streams (nil if none) and how long ago, for logs.
 NSString * _Nullable YTKACETVLastSwappedVideo(double * _Nullable secondsAgo);
