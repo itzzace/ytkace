@@ -526,6 +526,24 @@ extern "C" void YTKACEPlayerGlassNodeLayout(UIView *receiver) {
 
 #pragma mark - Frosted backgrounds
 
+// The card at the top right of a video (a suggested video or playlist) paints a
+// dark box with small corners behind the frosted background. Our glass is round,
+// so the box would stick out around it.
+static const void *YTKACECardColorAssociation = &YTKACECardColorAssociation;
+
+static void YTKACESetCardBoxHidden(UIView *receiver, BOOL hidden) {
+    SEL nodeSelector = NSSelectorFromString(@"asyncdisplaykit_node");
+    UIView *card = receiver.superview;
+    if (![card respondsToSelector:nodeSelector]) return;
+    id node = ((id (*)(id, SEL))objc_msgSend)(card, nodeSelector);
+    if (![NSStringFromClass([node class]) isEqualToString:@"ELMContainerNode"]) return;
+    UIColor *color = ((id (*)(id, SEL))objc_msgSend)(node, @selector(backgroundColor));
+    UIColor *saved = objc_getAssociatedObject(node, YTKACECardColorAssociation);
+    if (hidden ? color == nil || CGColorGetAlpha(color.CGColor) < 0.01 : saved == nil) return;
+    objc_setAssociatedObject(node, YTKACECardColorAssociation, hidden ? color : nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    ((void (*)(id, SEL, id))objc_msgSend)(node, @selector(setBackgroundColor:), hidden ? UIColor.clearColor : saved);
+}
+
 static void YTKACEApplyFrostedGlass(UIView *receiver) {
     UIVisualEffectView *glass = objc_getAssociatedObject(receiver, YTKACEPlayerGlassAssociation);
     UIView *owner = receiver.superview;
@@ -537,6 +555,7 @@ static void YTKACEApplyFrostedGlass(UIView *receiver) {
             [glass removeFromSuperview];
             if (wrap != nil) YTKACEUnwrapOwner(owner);
             for (UIView *layer in YTKACEFrostedLayers(receiver)) layer.alpha = 1.0;
+            YTKACESetCardBoxHidden(receiver, NO);
         }
         return;
     }
@@ -589,6 +608,7 @@ static void YTKACEApplyFrostedGlass(UIView *receiver) {
     }
     if (glass.superview != receiver) [receiver insertSubview:glass atIndex:0];
     glass.frame = receiver.bounds;
+    YTKACESetCardBoxHidden(receiver, YES);
     CGFloat radius = receiver.layer.cornerRadius;
     CGFloat capsule = MIN(CGRectGetWidth(receiver.bounds), CGRectGetHeight(receiver.bounds)) * 0.5;
     glass.layer.cornerRadius = radius > 0.0 ? MIN(radius, capsule) : capsule;
