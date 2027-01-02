@@ -8,7 +8,6 @@
 #import "DownloadCoordinator.h"
 #import "DownloadPlaylists.h"
 #import "DownloadLog.h"
-#import "../Interface/ChannelSearch.h"
 #import "DownloadProgressView.h"
 #import "SABRDownloader.h"
 
@@ -1186,7 +1185,6 @@ static void YTKACEBrowseAppear(UIViewController *receiver, SEL selector,
         YTKACECurrentPlaylistID = nil;
         YTKACEPlaylistBrowseController = nil;
     }
-    YTKACEChannelSearchPageAppeared(receiver);
     YTKACERefreshHeaderBars(receiver.view.window ?: receiver.view);
 }
 
@@ -1260,7 +1258,6 @@ static void YTKACESetRightBarButtonItems(UIView *receiver, SEL selector,
         ((void (*)(id, SEL, id))OriginalSetRightBarButtonItems)(
             receiver, selector, result);
     }
-    YTKACEChannelSearchUpdateTopBar(receiver);
     if (result != items && YTKACEPlaylistButtonGlass()) {
         // The row's glass was sized before ours arrived; size it again.
         __weak UIView *weakHeader = receiver;

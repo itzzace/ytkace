@@ -1,5 +1,4 @@
 #import "../Downloads/DownloadLog.h"
-#import "ChannelSearch.h"
 #import "../../YTKACE.h"
 #import "../../Runtime/Hooking.h"
 #import "../../Runtime/Preferences.h"
@@ -395,13 +394,11 @@ static void YTKACESpoofHomeRequest(id request) {
 
 static size_t YTKACEBrowseRequestSize(id receiver, SEL selector) {
     YTKACESpoofHomeRequest(receiver);
-    YTKACEPrepareChannelSearchRequest(receiver);
     return ((size_t (*)(id, SEL))OriginalBrowseRequestSize)(receiver, selector);
 }
 
 static void YTKACEBrowseRequestWrite(id receiver, SEL selector, id stream) {
     YTKACESpoofHomeRequest(receiver);
-    YTKACEPrepareChannelSearchRequest(receiver);
     ((void (*)(id, SEL, id))OriginalBrowseRequestWrite)(receiver, selector, stream);
 }
 
@@ -425,16 +422,14 @@ static void YTKACEMatchVersionHeader(NSMutableURLRequest *request) {
 
 static void YTKACERequestSetHeader(NSMutableURLRequest *receiver, SEL selector, NSString *value, NSString *field) {
     ((void (*)(id, SEL, id, id))OriginalRequestSetHeader)(receiver, selector, value, field);
-    if (![field isKindOfClass:NSString.class]) return;
-    YTKACEMatchChannelSearchHeaders(receiver, field);
-    if ([field caseInsensitiveCompare:@"X-Youtube-Client-Version"] != NSOrderedSame) return;
+    if (![field isKindOfClass:NSString.class] ||
+        [field caseInsensitiveCompare:@"X-Youtube-Client-Version"] != NSOrderedSame) return;
     YTKACEMatchVersionHeader(receiver);
 }
 
 static void YTKACERequestSetBody(NSMutableURLRequest *receiver, SEL selector, NSData *body) {
     ((void (*)(id, SEL, id))OriginalRequestSetBody)(receiver, selector, body);
     YTKACEMatchVersionHeader(receiver);
-    YTKACEMatchChannelSearchHeaders(receiver, nil);
 }
 
 __attribute__((constructor)) static void YTKACEInstallHomeTabs(void) {

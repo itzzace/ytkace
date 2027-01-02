@@ -22,7 +22,7 @@ News, test builds and giveaways: [Telegram](https://t.me/ytkace)
 | AI channels | Hide channels on the AiSList blocklist and report AI channels from the ⋯ menu |
 | Watch Page | Edit the button row; hide comments, comment GIFs and suggested videos |
 | Sharing and links | iOS share sheet, share at the current time, clean copied links and open links directly |
-| Interface | OLED black, 120 Hz on ProMotion screens, classic font, skip launch animation, menu and top bar cleanup, hold to copy text, search inside a channel, enlarge avatars and save post images |
+| Interface | OLED black, 120 Hz on ProMotion screens, classic font, skip launch animation, menu and top bar cleanup, hold to copy text, enlarge avatars and save post images |
 | Liquid Glass | Glass tab bar, top bar buttons, menus, sheets, player buttons and YTKACE popups on iOS 26, with shrink on scroll and a selected tab color |
 | Tabs | Hide, reorder, rename and add YouTube destinations, with frosted or label-free tab bars |
 | iPhone Duo | System tab bar in every position, video above the crease with controls below when half open like a laptop, the status bar hidden over the watch page video, and fullscreen video moved clear of the camera |

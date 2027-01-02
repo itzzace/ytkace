@@ -107,27 +107,21 @@ static UIViewController *YTKACEOpenLinkController(UIView *view) {
     return view.window.rootViewController;
 }
 
-static BOOL YTKACEOpenLinkSend(id command, UIView *view, NSString *title) {
+static void YTKACEOpenLinkURL(NSURL *URL, UIView *view) {
+    id command = YTKACEOpenLinkCommand(URL);
     Class eventClass = NSClassFromString(@"YTCommandResponderEvent");
     SEL eventSelector = @selector(eventWithCommand:fromView:displayTitle:firstResponder:);
     if (command != nil && [eventClass respondsToSelector:eventSelector]) {
         @try {
             id event = ((id (*)(id, SEL, id, id, id, id))objc_msgSend)(
-                eventClass, eventSelector, command, view, title, YTKACEOpenLinkController(view));
+                eventClass, eventSelector, command, view, nil, YTKACEOpenLinkController(view));
             if (event != nil) {
                 ((void (*)(id, SEL))objc_msgSend)(event, @selector(send));
-                return YES;
+                YTKACEDebugLog(@"openlink", @"sent command for %@", URL.absoluteString);
+                return;
             }
         } @catch (__unused NSException *exception) {
         }
-    }
-    return NO;
-}
-
-static void YTKACEOpenLinkURL(NSURL *URL, UIView *view) {
-    if (YTKACEOpenLinkSend(YTKACEOpenLinkCommand(URL), view, nil)) {
-        YTKACEDebugLog(@"openlink", @"sent command for %@", URL.absoluteString);
-        return;
     }
     // Channel handles and anything else: hand the link to the app directly.
     id<UIApplicationDelegate> delegate = UIApplication.sharedApplication.delegate;
@@ -139,16 +133,6 @@ static void YTKACEOpenLinkURL(NSURL *URL, UIView *view) {
 
 void YTKACEOpenYouTubeLink(NSURL *URL, UIView *view) {
     if (URL != nil) YTKACEOpenLinkURL(URL, view);
-}
-
-BOOL YTKACEOpenBrowsePage(NSString *browseID, NSString *params, NSString *query, UIView *view) {
-    id command = YTKACEOpenLinkMessage(@"YTICommand");
-    id endpoint = YTKACEOpenLinkMessage(@"YTIBrowseEndpoint");
-    return YTKACEOpenLinkSet(endpoint, browseID, @"browseId") &&
-        YTKACEOpenLinkSet(endpoint, params, @"params") &&
-        YTKACEOpenLinkSet(endpoint, query, @"query") &&
-        YTKACEOpenLinkSet(command, endpoint, @"browseEndpoint") &&
-        YTKACEOpenLinkSend(command, view, query);
 }
 
 static void YTKACEOpenLinkAskForLink(UIView *view) {

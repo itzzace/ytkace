@@ -1427,7 +1427,9 @@
 "Close YouTube" = "Fechar o YouTube";
 "Later" = "Mais tarde";
 "Downloads in progress will stop." = "Os downloads em andamento serão interrompidos.";
-"Channel Search Button" = "Botão de busca no canal";
-"Adds a search button to channel pages." = "Adiciona às páginas de canais um botão que pesquisa naquele canal.";
+"Search in Channel" = "Pesquisar no canal";
+"Search just one channel from its page. Channel List uses YouTube's website." = "Pesquise só em um canal pela página dele. A lista do canal usa o site do YouTube.";
+"YouTube Search" = "Pesquisa do YouTube";
+"Channel List" = "Lista do canal";
 "Search Channel" = "Pesquisar no canal";
-"This channel can't be searched." = "Não é possível pesquisar neste canal.";
+"Search YouTube" = "Pesquisar no YouTube";
