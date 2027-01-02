@@ -810,6 +810,7 @@ Geçerli olması için YouTube'un yeniden başlatılması gerekir.";
 "Speed Menu shows the current speed and opens YouTube's speed menu with speeds up to 5x." = "Hız Menüsü, geçerli hızı gösterir ve 5x'e kadar hızlar içeren YouTube hız menüsünü açar.";
 "− / +" = "− / +";
 "Speed Menu" = "Hız Menüsü";
+"Slider" = "Kaydırıcı";
 "Restart YouTube after changing." = "Değiştirdikten sonra YouTube'u yeniden başlatın.";
 "Keep Shorts in Subscriptions" = "Aboneliklerde Shorts'u Koru";
 "Still show Shorts in the Subscriptions feed when shelves are removed." = "Raflar gizlendiğinde bile Abonelikler akışında Shorts gösterilir.";

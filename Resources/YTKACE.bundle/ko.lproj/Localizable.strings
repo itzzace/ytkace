@@ -810,6 +810,7 @@ This requires a YouTube restart to take effect." = "✅ 재생 복구 기능이 
 "Speed Menu shows the current speed and opens YouTube's speed menu with speeds up to 5x." = "속도 메뉴는 현재 속도를 표시하고, 최대 5배까지 고를 수 있는 YouTube 속도 메뉴를 엽니다.";
 "− / +" = "− / +";
 "Speed Menu" = "속도 메뉴";
+"Slider" = "슬라이더";
 "Restart YouTube after changing." = "변경 후 YouTube를 다시 시작하세요.";
 "Keep Shorts in Subscriptions" = "구독에서 Shorts 유지";
 "Still show Shorts in the Subscriptions feed when shelves are removed." = "섹션을 숨겨도 구독 피드에는 Shorts를 계속 표시합니다.";

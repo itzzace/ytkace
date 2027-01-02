@@ -204,7 +204,7 @@ static UIImageView *YTKACEChipImageView(UIImage *image) {
 }
 
 static BOOL YTKACESpeedChipIsMenu(void) {
-    return [YTKACEPreferenceObject(@"YTKACE.Preference.Player.SpeedButtonStyle") integerValue] == 1;
+    return [YTKACEPreferenceObject(@"YTKACE.Preference.Player.SpeedButtonStyle") integerValue] != 0;
 }
 
 #pragma mark - Chip

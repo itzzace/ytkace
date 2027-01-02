@@ -810,6 +810,7 @@ This requires a YouTube restart to take effect." = "✅ 播放復原功能將於
 "Speed Menu shows the current speed and opens YouTube's speed menu with speeds up to 5x." = "「速度選單」會顯示目前速度，點一下即可開啟 YouTube 的速度選單，最高 5 倍速。";
 "− / +" = "− / +";
 "Speed Menu" = "速度選單";
+"Slider" = "滑桿";
 "Restart YouTube after changing." = "變更後請重新啟動 YouTube。";
 "Keep Shorts in Subscriptions" = "訂閱內容保留 Shorts";
 "Still show Shorts in the Subscriptions feed when shelves are removed." = "隱藏 Shorts 區塊後，訂閱內容中仍會顯示 Shorts。";

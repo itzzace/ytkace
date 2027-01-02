@@ -810,6 +810,7 @@ Wird erst nach einem Neustart von YouTube wirksam.";
 "Speed Menu shows the current speed and opens YouTube's speed menu with speeds up to 5x." = "„Tempo-Menü“ zeigt das aktuelle Tempo und öffnet das Tempo-Menü von YouTube mit bis zu 5-fachem Tempo.";
 "− / +" = "− / +";
 "Speed Menu" = "Tempo-Menü";
+"Slider" = "Schieberegler";
 "Restart YouTube after changing." = "YouTube danach neu starten.";
 "Keep Shorts in Subscriptions" = "Shorts in Abos behalten";
 "Still show Shorts in the Subscriptions feed when shelves are removed." = "Zeigt Shorts im Abos-Feed weiterhin an, wenn Shorts-Bereiche ausgeblendet sind.";

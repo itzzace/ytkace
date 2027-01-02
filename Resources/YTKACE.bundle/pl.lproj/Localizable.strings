@@ -793,6 +793,7 @@ This requires a YouTube restart to take effect." = "✅ Przywracanie odtwarzania
 "Speed Menu shows the current speed and opens YouTube's speed menu with speeds up to 5x." = "Menu prędkości pokazuje bieżącą prędkość i otwiera menu YouTube z prędkościami do 5x.";
 "− / +" = "− / +";
 "Speed Menu" = "Menu prędkości";
+"Slider" = "Suwak";
 "Restart YouTube after changing." = "Po zmianie uruchom ponownie YouTube.";
 "Keep Shorts in Subscriptions" = "Shorts w Subskrypcjach";
 "Still show Shorts in the Subscriptions feed when shelves are removed." = "Pokazuje Shorts w Subskrypcjach mimo ukrycia sekcji.";

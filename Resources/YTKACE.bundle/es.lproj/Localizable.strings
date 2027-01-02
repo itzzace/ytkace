@@ -793,6 +793,7 @@ This requires a YouTube restart to take effect." = "✅ Los hooks de recuperaci�
 "Speed Menu shows the current speed and opens YouTube's speed menu with speeds up to 5x." = "Menú de velocidad muestra la velocidad actual y abre el menú de velocidad de YouTube con opciones de hasta 5x.";
 "− / +" = "− / +";
 "Speed Menu" = "Menú de velocidad";
+"Slider" = "Control deslizante";
 "Restart YouTube after changing." = "Reinicia YouTube tras cambiarlo.";
 "Keep Shorts in Subscriptions" = "Mantener Shorts en Suscripciones";
 "Still show Shorts in the Subscriptions feed when shelves are removed." = "Sigue mostrando Shorts en Suscripciones aunque ocultes sus secciones.";

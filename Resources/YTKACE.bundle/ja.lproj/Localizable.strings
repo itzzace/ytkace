@@ -810,6 +810,7 @@ This requires a YouTube restart to take effect." = "✅ 再生の復帰機能は
 "Speed Menu shows the current speed and opens YouTube's speed menu with speeds up to 5x." = "「速度メニュー」では現在の速度を表示し、最大5倍まで選べる YouTube の速度メニューを開きます。";
 "− / +" = "− / +";
 "Speed Menu" = "速度メニュー";
+"Slider" = "スライダー";
 "Restart YouTube after changing." = "変更後は YouTube を再起動してください。";
 "Keep Shorts in Subscriptions" = "登録チャンネルではショートを表示";
 "Still show Shorts in the Subscriptions feed when shelves are removed." = "ショートのセクションを非表示にしても、登録チャンネルのフィードではショートを表示します。";

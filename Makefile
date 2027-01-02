@@ -56,6 +56,7 @@ YTKACE_FILES = \
 	Tweak/Features/Playback/PlaybackHeartbeat.mm \
 	Tweak/Features/Playback/ChallengeSolver.mm \
 	Tweak/Features/Playback/SpeedControls.mm \
+	Tweak/Features/Playback/SpeedSlider.mm \
 	Tweak/Features/Playback/LoopControls.mm \
 	Tweak/Features/Playback/QualityButton.mm \
 	Tweak/Features/Playback/FullscreenControls.mm \
@@ -112,8 +113,8 @@ YTKACE_FILES = \
 	Tweak/Features/Interface/HapticHooks.mm \
 	Tweak/Features/Interface/MiscellaneousHooks.mm \
 	Tweak/Features/Interface/CopyCommentHooks.mm \
-	Tweak/Features/Interface/ProfilePictureViewer.mm \
 	Tweak/Features/Interface/ReplyLoading.mm \
+	Tweak/Features/Interface/ProfilePictureViewer.mm \
 	Tweak/Features/Interface/PostImageSaver.mm \
 	Tweak/Features/Interface/NativeShareHooks.mm \
 	Tweak/Features/Interface/ReturnDislike.mm \

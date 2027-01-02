@@ -1,4 +1,5 @@
 #import "../../YTKACE.h"
+#import "SpeedSlider.h"
 #import "../../Runtime/Hooking.h"
 #import "../../Runtime/Preferences.h"
 #import "../../UI/Assets.h"
@@ -115,8 +116,12 @@ static BOOL YTKACESourceTakesRate(id source) {
 static const NSInteger YTKACEStartRateAttempts = 10;
 static const NSTimeInterval YTKACEStartRateInterval = 0.5;
 
+static NSInteger YTKACESpeedStyle(void) {
+    return [YTKACEPreferenceObject(@"YTKACE.Preference.Player.SpeedButtonStyle") integerValue];
+}
+
 static BOOL YTKACESpeedMenuStyle(void) {
-    return [YTKACEPreferenceObject(@"YTKACE.Preference.Player.SpeedButtonStyle") integerValue] == 1;
+    return YTKACESpeedStyle() == 1;
 }
 
 static BOOL YTKACERateCeilingRaised(void) {
@@ -220,6 +225,7 @@ static void YTKACESetSpeedTitle(UIButton *button, NSString *title) {
 + (instancetype)sharedCoordinator;
 @property(nonatomic, weak) UIView *overlay;
 @property(nonatomic, weak) UIButton *valueButton;
+@property(nonatomic, weak) YTKACESpeedSlider *slider;
 @property(nonatomic, weak) id rateSource;
 @property(nonatomic, copy) NSString *primedVideo;
 @property(nonatomic, copy) NSString *primedNonce;
@@ -433,6 +439,7 @@ static void YTKACESetSpeedTitle(UIButton *button, NSString *title) {
                                                forKey:YTKACELastRateKey];
     }
     YTKACESetSpeedTitle(self.valueButton, YTKACESpeedText(rate));
+    if (!self.slider.tracking) self.slider.rate = rate;
 }
 
 - (id)eventsDelegate {
@@ -516,6 +523,7 @@ static void YTKACESetSpeedTitle(UIButton *button, NSString *title) {
     }
     self.observedRate = rate;
     YTKACESetSpeedTitle(self.valueButton, YTKACESpeedText(rate));
+    if (!self.slider.tracking) self.slider.rate = rate;
 }
 
 - (void)decrease {
@@ -1234,8 +1242,14 @@ void YTKACEInstallSpeedHooks(void) {
         [value sizeToFit];
 
         BOOL hidden = !YTKACEFeatureEnabled(YTKACESpeedKey);
-        minus.hidden = hidden || YTKACESpeedMenuStyle();
-        value.hidden = hidden;
-        plus.hidden = hidden || YTKACESpeedMenuStyle();
+        const BOOL sliderStyle = YTKACESpeedStyle() == 2;
+        minus.hidden = hidden || YTKACESpeedStyle() != 0;
+        value.hidden = hidden || sliderStyle;
+        plus.hidden = hidden || YTKACESpeedStyle() != 0;
+
+        YTKACESpeedSlider *slider = [YTKACESpeedSlider sliderInOverlay:overlay shown:!hidden && sliderStyle];
+        coordinator.slider = slider;
+        if (!slider.tracking) slider.rate = coordinator.currentRate;
+        slider.rateChosen = ^(double rate) { [YTKACESpeedCoordinator.sharedCoordinator setRate:rate]; };
     });
 }

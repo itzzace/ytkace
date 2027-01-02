@@ -821,6 +821,7 @@ This requires a YouTube restart to take effect." = "✅ 播放恢复钩子将在
 "Speed Menu shows the current speed and opens YouTube's speed menu with speeds up to 5x." = "速度菜单会显示当前速度，并打开 YouTube 的速度菜单，最高可达 5 倍速。";
 "− / +" = "− / +";
 "Speed Menu" = "速度菜单";
+"Slider" = "滑块";
 "Restart YouTube after changing." = "更改后请重启 YouTube。";
 "Keep Shorts in Subscriptions" = "在订阅中保留 Shorts";
 "Still show Shorts in the Subscriptions feed when shelves are removed." = "移除 Shorts 栏后仍在订阅内容中显示 Shorts。";
