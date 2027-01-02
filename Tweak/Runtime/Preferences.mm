@@ -211,6 +211,7 @@ void YTKACERegisterDefaults(void) {
         @"YTKACE.Preference.Playback.AirPlayCellularQuality": @(-1),
         @"YTKACE.Preference.Playback.LowPowerQuality": @(-1),
         @"YTKACE.Preference.SponsorBlock.Mode": @0,
+        @"YTKACE.Preference.SponsorBlock.PremiumStyle": @NO,
         @"YTKACE.Preference.SponsorBlock.SkipAlertSeconds": @4.0,
         @"YTKACE.Preference.SponsorBlock.UnskipAlertSeconds": @4.0,
         @"YTKACE.Preference.SponsorBlock.PrivateLookups": @NO,

@@ -107,6 +107,10 @@ static NSString *YTKACESponsorCategoryTitle(NSString *category) {
     return YTKACELocalized(@"Sponsor");
 }
 
+static NSString *YTKACESponsorSegmentCategory(NSDictionary *segment) {
+    return [segment[@"category"] isKindOfClass:NSString.class] ? segment[@"category"] : @"sponsor";
+}
+
 static UIViewController *YTKACETopController(void) {
     UIWindow *window = nil;
     for (UIScene *scene in UIApplication.sharedApplication.connectedScenes) {
@@ -246,6 +250,207 @@ static void YTKACEAddSponsorBannerSwipe(UIView *banner) {
     [banner addGestureRecognizer:pan];
 }
 
+// Premium Style: YouTube Premium's Jump ahead pill and skip animation, inside the watch player.
+static __weak UIView *YTKACESponsorPill;
+static __weak UIView *YTKACESponsorJumpScrim;
+// The segment the Jump ahead pill is for, nil for the Unskip one.
+static NSDictionary *YTKACESponsorPillSegment;
+
+// Not feed previews or Shorts.
+static BOOL YTKACESponsorInWatchPlayer(id controller) {
+    UIViewController *player = [controller isKindOfClass:UIViewController.class] ? controller : nil;
+    for (UIViewController *parent = player.parentViewController; parent != nil; parent = parent.parentViewController) {
+        if ([NSStringFromClass(parent.class) hasPrefix:@"YTWatch"]) return YES;
+    }
+    return NO;
+}
+
+// The view to draw in, or nil where the regular notice should show instead (PiP, miniplayer...).
+static UIView *YTKACEPremiumSkipHost(id controller) {
+    if (!YTKACEFeatureEnabled(@"YTKACE.Preference.SponsorBlock.PremiumStyle") ||
+        !YTKACESponsorInWatchPlayer(controller)) return nil;
+    UIView *host = ((UIViewController *)controller).view;
+    return host.window != nil && CGRectGetWidth(host.bounds) >= 240.0 ? host : nil;
+}
+
+// Lowest the pill can go over what shows in YouTube's player bar: 8pt over the line, 14pt over the
+// times and buttons, as YouTube spaces it.
+static void YTKACESponsorBarTop(UIView *view, UIView *host, CGFloat *top) {
+    if (view.hidden || view.alpha < 0.05) return;
+    CGRect frame = [view convertRect:view.bounds toView:host];
+    CGFloat height = CGRectGetHeight(frame);
+    BOOL item = [view isKindOfClass:UIControl.class] || [view isKindOfClass:UIImageView.class] ||
+        ([view isKindOfClass:UILabel.class] && ((UILabel *)view).text.length != 0);
+    BOOL line = !item && height <= 16.0 && CGRectGetWidth(frame) > CGRectGetWidth(host.bounds) * 0.5;
+    // Other views are touch areas or containers, not something you see.
+    if (height > 0.5 && height <= 60.0 && (item || line)) {
+        *top = MIN(*top, CGRectGetMinY(frame) - (line ? 8.0 : 14.0));
+    }
+    for (UIView *subview in view.subviews) YTKACESponsorBarTop(subview, host, top);
+}
+
+static BOOL YTKACETrackGeometry(UIView *target, CGFloat *thickness, CGFloat *offset);
+
+// Like Premium: in the corner, and above the player bar whenever there is one.
+static CGFloat YTKACESponsorPillInset(UIView *host) {
+    CGFloat top = CGFLOAT_MAX;
+    for (UIView *bar in YTKACESponsorBars) {
+        BOOL shown = [bar isDescendantOfView:host];
+        for (UIView *view = bar.superview; shown && view != host; view = view.superview) {
+            shown = !view.hidden && view.alpha >= 0.05;
+        }
+        if (!shown) continue;
+        CGFloat barTop = CGFLOAT_MAX, thickness = 0.0, line = 0.0;
+        YTKACESponsorBarTop(bar, host, &barTop);
+        // The times and buttons sit within 56pt of the line; an invisible view higher up doesn't count.
+        if (YTKACETrackGeometry(bar, &thickness, &line)) {
+            barTop = MAX(barTop, [bar convertPoint:CGPointMake(0.0, line) toView:host].y - 70.0);
+        }
+        top = MIN(top, barTop);
+    }
+    CGFloat inset = CGRectGetMaxY(host.safeAreaLayoutGuide.layoutFrame) - top;
+    return MAX(12.0, MIN(inset, CGRectGetHeight(host.bounds) * 0.6));
+}
+
+static BOOL YTKACESponsorFineScrubbing(UIView *host) {
+    SEL active = NSSelectorFromString(@"isFineScrubberActive");
+    for (UIView *bar in YTKACESponsorBars) {
+        if (![bar isDescendantOfView:host]) continue;
+        for (UIResponder *responder = bar; responder != nil; responder = responder.nextResponder) {
+            if ([responder respondsToSelector:active]) return ((BOOL (*)(id, SEL))objc_msgSend)(responder, active);
+        }
+    }
+    return NO;
+}
+
+// YouTube moves and fades its bar after it says the controls changed, and again on rotation, so
+// the pill follows what is on screen for the few seconds it shows.
+static void YTKACEFollowPlayerBar(UIView *pill, NSLayoutConstraint *bottom) {
+    __weak UIView *weakPill = pill;
+    NSTimer *timer = [NSTimer timerWithTimeInterval:0.05 repeats:YES block:^(NSTimer *follow) {
+        UIView *host = weakPill.superview;
+        if (host == nil) {
+            [follow invalidate];
+            return;
+        }
+        weakPill.hidden = YTKACESponsorFineScrubbing(host) || CGRectGetWidth(host.bounds) < 240.0;
+        CGFloat inset = YTKACESponsorPillInset(host);
+        if (fabs(bottom.constant + inset) < 0.5) return;
+        bottom.constant = -inset;
+        [UIView animateWithDuration:0.2 delay:0.0
+                            options:UIViewAnimationOptionBeginFromCurrentState | UIViewAnimationOptionAllowUserInteraction
+                         animations:^{ [host layoutIfNeeded]; } completion:nil];
+    }];
+    [NSRunLoop.mainRunLoop addTimer:timer forMode:NSRunLoopCommonModes];
+}
+
+// Each call gives the pill on screen its full time again.
+static void YTKACEKeepSponsorPill(NSTimeInterval duration) {
+    static NSUInteger latest;
+    NSUInteger current = ++latest;
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(duration * NSEC_PER_SEC)),
+        dispatch_get_main_queue(), ^{ if (current == latest) YTKACEFadeOutSponsorBanner(YTKACESponsorPill); });
+}
+
+static void YTKACEShowSponsorPill(UIView *host, NSString *title, NSString *symbol,
+                                  NSTimeInterval duration, dispatch_block_t action) {
+    YTKACEFadeOutSponsorBanner(YTKACESponsorPill);
+    UIButtonConfiguration *look = UIButtonConfiguration.filledButtonConfiguration;
+    look.cornerStyle = UIButtonConfigurationCornerStyleCapsule;
+    look.baseBackgroundColor = UIColor.whiteColor;
+    look.baseForegroundColor = UIColor.blackColor;
+    look.contentInsets = NSDirectionalEdgeInsetsMake(0.0, 12.0, 0.0, 14.0);
+    look.titleLineBreakMode = NSLineBreakByTruncatingTail;
+    look.attributedTitle = [[NSAttributedString alloc] initWithString:title attributes:@{
+        NSFontAttributeName: [UIFont systemFontOfSize:14.0 weight:UIFontWeightMedium]
+    }];
+    look.image = [UIImage systemImageNamed:symbol
+        withConfiguration:[UIImageSymbolConfiguration configurationWithPointSize:10.0]];
+    look.imagePadding = 7.0;
+    UIButton *pill = [UIButton buttonWithConfiguration:look
+        primaryAction:[UIAction actionWithHandler:^(UIAction *sent) {
+            YTKACEFadeOutSponsorBanner(sent.sender);
+            action();
+        }]];
+    pill.translatesAutoresizingMaskIntoConstraints = NO;
+    [host addSubview:pill];
+    UILayoutGuide *safe = host.safeAreaLayoutGuide;
+    NSLayoutConstraint *bottom = [pill.bottomAnchor constraintEqualToAnchor:safe.bottomAnchor
+                                                                   constant:-YTKACESponsorPillInset(host)];
+    [NSLayoutConstraint activateConstraints:@[
+        bottom,
+        [pill.rightAnchor constraintEqualToAnchor:safe.rightAnchor constant:-12.0],
+        [pill.leftAnchor constraintGreaterThanOrEqualToAnchor:safe.leftAnchor constant:12.0],
+        [pill.heightAnchor constraintEqualToConstant:32.0]
+    ]];
+    YTKACESponsorPill = pill;
+    YTKACESponsorPillSegment = nil;
+    YTKACEAddSponsorBannerSwipe(pill);
+    YTKACEFadeInSponsorBanner(pill);
+    YTKACEFollowPlayerBar(pill, bottom);
+    YTKACEKeepSponsorPill(duration);
+}
+
+// Dims the video for a moment with the two arrows running and what was skipped under them.
+static void YTKACEFlashSponsorJump(UIView *host, NSString *category) {
+    [YTKACESponsorJumpScrim removeFromSuperview];
+    UIView *scrim = [[UIView alloc] initWithFrame:host.bounds];
+    scrim.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
+    scrim.backgroundColor = [UIColor colorWithWhite:0.0 alpha:0.8];
+    scrim.userInteractionEnabled = NO;
+    scrim.alpha = 0.0;
+
+    UIStackView *arrows = [UIStackView new];
+    for (NSInteger index = 0; index < 2; index++) {
+        UIImageView *arrow = [[UIImageView alloc] initWithImage:[UIImage systemImageNamed:@"play.fill"
+            withConfiguration:[UIImageSymbolConfiguration configurationWithPointSize:18.0]]];
+        arrow.tintColor = UIColor.whiteColor;
+        [arrows addArrangedSubview:arrow];
+    }
+    UIImageView *badge = [[UIImageView alloc]
+        initWithImage:[YTKACEAssetImage(@"sponsorblock_shield_template", @"forward.end")
+            imageWithRenderingMode:UIImageRenderingModeAlwaysTemplate]];
+    badge.tintColor = YTKACESponsorCategoryColor(category);
+    badge.contentMode = UIViewContentModeScaleAspectFit;
+    UILabel *label = [UILabel new];
+    label.text = [NSString stringWithFormat:@"%@ %@", YTKACESponsorCategoryTitle(category),
+                  YTKACELocalized(@"segment skipped")];
+    label.textColor = UIColor.whiteColor;
+    label.font = [UIFont systemFontOfSize:14.0];
+    UIStackView *caption = [[UIStackView alloc] initWithArrangedSubviews:@[badge, label]];
+    caption.alignment = UIStackViewAlignmentCenter;
+    caption.spacing = 6.0;
+    UIStackView *content = [[UIStackView alloc] initWithArrangedSubviews:@[arrows, caption]];
+    content.axis = UILayoutConstraintAxisVertical;
+    content.alignment = UIStackViewAlignmentCenter;
+    content.spacing = 10.0;
+    content.translatesAutoresizingMaskIntoConstraints = NO;
+    [scrim addSubview:content];
+    [host addSubview:scrim];
+    [NSLayoutConstraint activateConstraints:@[
+        [badge.widthAnchor constraintEqualToConstant:16.0],
+        [badge.heightAnchor constraintEqualToConstant:16.0],
+        [content.centerXAnchor constraintEqualToAnchor:scrim.centerXAnchor],
+        [content.centerYAnchor constraintEqualToAnchor:scrim.centerYAnchor],
+        [content.widthAnchor constraintLessThanOrEqualToAnchor:scrim.widthAnchor constant:-24.0]
+    ]];
+    YTKACESponsorJumpScrim = scrim;
+    [arrows.arrangedSubviews enumerateObjectsUsingBlock:^(UIView *arrow, NSUInteger index, __unused BOOL *stop) {
+        CAKeyframeAnimation *pulse = [CAKeyframeAnimation animationWithKeyPath:@"opacity"];
+        pulse.values = @[@0.35, @1.0, @0.35];
+        pulse.duration = 0.6;
+        pulse.repeatCount = 2.0;
+        pulse.beginTime = CACurrentMediaTime() + index * 0.2;
+        pulse.fillMode = kCAFillModeBackwards;
+        [arrow.layer addAnimation:pulse forKey:@"pulse"];
+    }];
+    [UIView animateWithDuration:0.15 animations:^{ scrim.alpha = 1.0; } completion:^(__unused BOOL shown) {
+        [UIView animateWithDuration:0.4 delay:0.7 options:UIViewAnimationOptionCurveEaseIn
+                         animations:^{ scrim.alpha = 0.0; }
+                         completion:^(__unused BOOL finished) { [scrim removeFromSuperview]; }];
+    }];
+}
+
 @interface YTKACESponsorUndoTarget : NSObject
 + (instancetype)sharedTarget;
 @property(nonatomic, weak) id controller;
@@ -270,12 +475,26 @@ static void YTKACEAddSponsorBannerSwipe(UIView *banner) {
 }
 @end
 
-static void YTKACEShowSponsorSkippedHUD(id controller, double start, NSString *category) {
+static void YTKACEShowSponsorSkippedHUD(id controller, double start, NSString *category, BOOL jumped) {
     NSInteger notificationMode = YTKACESponsorNotificationMode();
     if (notificationMode == 2) {
         return;
     }
     dispatch_async(dispatch_get_main_queue(), ^{
+        UIView *host = YTKACEPremiumSkipHost(controller);
+        // Like Premium, only a tap on Jump ahead dims the video. Text Only keeps the regular notice.
+        if (host != nil && jumped) {
+            YTKACEFlashSponsorJump(host, category);
+            return;
+        }
+        if (host != nil && notificationMode == 0) {
+            __weak id weakController = controller;
+            YTKACEShowSponsorPill(host, YTKACELocalized(@"Unskip"), @"backward.fill",
+                                  YTKACESponsorUnskipAlertDuration(), ^{
+                YTKACESeekToTime(weakController, start);
+            });
+            return;
+        }
         UIViewController *presenter = YTKACETopController();
         if (presenter.view.window == nil) {
             return;
@@ -336,9 +555,9 @@ static void YTKACEShowSponsorSkippedHUD(id controller, double start, NSString *c
 }
 
 static void YTKACEPerformSponsorSkip(id controller, double start, double end,
-                                     NSString *category) {
+                                     NSString *category, BOOL jumped) {
     YTKACESeekToTime(controller, end);
-    YTKACEShowSponsorSkippedHUD(controller, start, category);
+    YTKACEShowSponsorSkippedHUD(controller, start, category, jumped);
     if (YTKACESponsorFeedbackEnabled()) {
         AudioServicesPlaySystemSound(1057);
         UINotificationFeedbackGenerator *feedback =
@@ -368,14 +587,32 @@ static void YTKACEPerformSponsorSkip(id controller, double start, double end,
     id controller = self.controller;
     [self.banner removeFromSuperview];
     if (controller != nil) {
-        YTKACEPerformSponsorSkip(controller, self.startTime, self.endTime, self.category);
+        YTKACEPerformSponsorSkip(controller, self.startTime, self.endTime, self.category, NO);
     }
 }
 @end
 
-static void YTKACEAskToSkipSponsor(id controller, double start, double end,
-                                   NSString *category) {
+static void YTKACEAskToSkipSponsor(id controller, NSDictionary *segment) {
+    double start = [segment[@"start"] doubleValue];
+    double end = [segment[@"end"] doubleValue];
+    NSString *category = YTKACESponsorSegmentCategory(segment);
     dispatch_async(dispatch_get_main_queue(), ^{
+        UIView *host = YTKACEPremiumSkipHost(controller);
+        if (host != nil) {
+            UIView *shown = YTKACESponsorPill;
+            if (shown.superview == host && shown.alpha > 0.5 && YTKACESponsorPillSegment == segment) {
+                YTKACEKeepSponsorPill(YTKACESponsorSkipAlertDuration());
+                return;
+            }
+            __weak id weakController = controller;
+            YTKACEShowSponsorPill(host, YTKACELocalized(@"Jump ahead"), @"forward.fill",
+                                  YTKACESponsorSkipAlertDuration(), ^{
+                id player = weakController;
+                if (player != nil) YTKACEPerformSponsorSkip(player, start, end, category, YES);
+            });
+            YTKACESponsorPillSegment = segment;
+            return;
+        }
         UIViewController *presenter = YTKACETopController();
         if (presenter.view.window == nil) {
             return;
@@ -468,12 +705,7 @@ static void YTKACEApplySponsorMute(id controller, double time, NSArray *segments
 // exclusive access...). Only for the watch player, not feed previews.
 static void YTKACEShowFullVideoLabel(id controller, NSArray *segments) {
     if (!YTKACEFeatureEnabled(@"YTKACE.Preference.SponsorBlock.FullVideoLabel")) return;
-    BOOL watch = NO;
-    UIViewController *player = [controller isKindOfClass:UIViewController.class] ? controller : nil;
-    for (UIViewController *parent = player.parentViewController; parent != nil; parent = parent.parentViewController) {
-        if ([NSStringFromClass(parent.class) hasPrefix:@"YTWatch"]) { watch = YES; break; }
-    }
-    if (!watch) return;
+    if (!YTKACESponsorInWatchPlayer(controller)) return;
     for (NSDictionary *segment in segments) {
         if (![segment[@"action"] isEqual:@"full"]) continue;
         NSString *title = segment[@"category"];
@@ -483,6 +715,13 @@ static void YTKACEShowFullVideoLabel(id controller, NSArray *segments) {
         YTKACEShowNotice([NSString stringWithFormat:@"%@: %@", YTKACELocalized(@"Whole video"), title]);
         return;
     }
+}
+
+// Skipped or asked about, not muted or only marked; segments under the minimum just play.
+static BOOL YTKACESponsorSegmentSkips(NSDictionary *segment) {
+    NSInteger behavior = YTKACESponsorCategoryBehavior(YTKACESponsorSegmentCategory(segment));
+    return (behavior == 0 || behavior == 1) && [segment[@"action"] ?: @"skip" isEqualToString:@"skip"] &&
+        [segment[@"end"] doubleValue] - [segment[@"start"] doubleValue] >= YTKACESponsorMinimumSegmentLength();
 }
 
 static void YTKACEEvaluateSponsorTime(id controller, double time) {
@@ -508,29 +747,28 @@ static void YTKACEEvaluateSponsorTime(id controller, double time) {
                                  OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     }
 
-    const double minimum = YTKACESponsorMinimumSegmentLength();
+    NSDictionary *asked = YTKACESponsorPillSegment;
+    if (asked != nil && [segments containsObject:asked] &&
+        (time < [asked[@"start"] doubleValue] - 1.0 || time >= [asked[@"end"] doubleValue])) {
+        YTKACESponsorPillSegment = nil;
+        YTKACEFadeOutSponsorBanner(YTKACESponsorPill);
+    }
     [segments enumerateObjectsUsingBlock:
         ^(NSDictionary<NSString *, id> *segment, NSUInteger index, BOOL *stop) {
             double start = [segment[@"start"] doubleValue];
             double end = [segment[@"end"] doubleValue];
-            NSString *category = [segment[@"category"] isKindOfClass:NSString.class]
-                ? segment[@"category"] : @"sponsor";
-            NSInteger behavior = YTKACESponsorCategoryBehavior(category);
-            if (behavior == 2 || behavior == 3) return;
-            // Muted, not skipped; whole-video labels are never skipped.
-            if (behavior == 4 || ![segment[@"action"] ?: @"skip" isEqualToString:@"skip"]) return;
-            // Segments shorter than the minimum just play.
-            if (end - start < minimum) return;
+            if (!YTKACESponsorSegmentSkips(segment)) return;
+            NSString *category = YTKACESponsorSegmentCategory(segment);
             NSNumber *token = @(index);
             if (time < start - 1.0) {
                 [skipped removeObject:token];
             }
             if (time >= start && time < end - 0.25 && ![skipped containsObject:token]) {
                 [skipped addObject:token];
-                if (behavior == 1) {
-                    YTKACEAskToSkipSponsor(controller, start, end, category);
+                if (YTKACESponsorCategoryBehavior(category) == 1) {
+                    YTKACEAskToSkipSponsor(controller, segment);
                 } else {
-                    YTKACEPerformSponsorSkip(controller, start, end, category);
+                    YTKACEPerformSponsorSkip(controller, start, end, category, NO);
                 }
                 *stop = YES;
             }
@@ -538,6 +776,32 @@ static void YTKACEEvaluateSponsorTime(id controller, double time) {
 }
 
 static __weak id YTKACELastPlayerController;
+
+// Double tap forward, or hold to speed up: Premium offers Jump ahead on both. Inside a segment the
+// pill comes back, also in one that was unskipped; a segment not reached yet is left to the check above.
+void YTKACESponsorMovedForward(double time) {
+    id controller = YTKACELastPlayerController;
+    if (!YTKACESponsorBlockEnabled() || YTKACEPremiumSkipHost(controller) == nil ||
+        [objc_getAssociatedObject(controller, YTKACESponsorWhitelistedAssociation) boolValue]) return;
+    NSSet *handled = objc_getAssociatedObject(controller, YTKACESponsorSkippedAssociation);
+    [YTKACESponsorActiveSegments() enumerateObjectsUsingBlock:^(NSDictionary *segment, NSUInteger index, BOOL *stop) {
+        if (time < [segment[@"start"] doubleValue] || time >= [segment[@"end"] doubleValue] - 0.25 ||
+            ![handled containsObject:@(index)] || !YTKACESponsorSegmentSkips(segment)) return;
+        *stop = YES;
+        YTKACEAskToSkipSponsor(controller, segment);
+    }];
+}
+
+static IMP OriginalDoubleTapDidSeek;
+static void YTKACEDoubleTapDidSeek(id receiver, SEL selector, id tapController, double time,
+                                   double before, double after, int source) {
+    BOOL forward = time > YTKACESponsorActiveTime();
+    if (OriginalDoubleTapDidSeek != NULL) {
+        ((void (*)(id, SEL, id, double, double, double, int))OriginalDoubleTapDidSeek)(
+            receiver, selector, tapController, time, before, after, source);
+    }
+    if (forward) YTKACESponsorMovedForward(time);
+}
 
 // YTKACE's own PiP is another player. It skips with the segments of the YouTube player it took
 // over from. A nil seeker means PiP just started: forget earlier skips.
@@ -619,6 +883,12 @@ static void YTKACEDidActivateVideo(id receiver,
     YTKACEFullscreenVideoActivated(receiver);
     YTKACELoopVideoActivated(receiver);
     YTKACELastPlayerController = receiver;
+    // The pill is about the video before: a tap would seek in this one.
+    if ([receiver isKindOfClass:UIViewController.class] &&
+        YTKACESponsorPill.superview == ((UIViewController *)receiver).viewIfLoaded) {
+        YTKACESponsorPillSegment = nil;
+        YTKACEFadeOutSponsorBanner(YTKACESponsorPill);
+    }
 
     if (!YTKACESponsorBlockEnabled()) {
         objc_setAssociatedObject(receiver,
@@ -917,6 +1187,10 @@ void YTKACEInstallSponsorBlockHooks(void) {
                               @"potentiallyMutatedSingleVideo:currentVideoTimeDidChange:",
                               (IMP)YTKACEMutatedVideoTimeChanged,
                               &OriginalMutatedVideoTimeChanged);
+    YTKACEInstallInstanceHook(@"YTMainAppVideoPlayerOverlayViewController",
+                              @"doubleTapToSeekController:didSeekToTime:toleranceBefore:toleranceAfter:seekSource:",
+                              (IMP)YTKACEDoubleTapDidSeek,
+                              &OriginalDoubleTapDidSeek);
     YTKACEInstallInstanceHook(@"YTInlinePlayerBarContainerView",
                               @"layoutSubviews",
                               (IMP)YTKACEPlayerBarLayout,

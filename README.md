@@ -15,7 +15,7 @@ News, test builds and giveaways: [Telegram](https://t.me/ytkace)
 | Player | Speed, quality, loop, PiP and sleep timer buttons; hide any player or fullscreen button; keep controls visible; remove dimming, end screens and autoplay prompts |
 | Gestures | Brightness and volume swipes with a YouTube volume boost, swipe, hold and tap to seek, custom double tap and two-finger tap to pause |
 | Captions | Default captions and language, captions on AirPlay, and a transcript button to copy or share them |
-| SponsorBlock | Category controls, progress markers, skip modes, skip notices and sounds, a player button to vote and submit segments, and DeArrow titles and thumbnails |
+| SponsorBlock | Category controls, progress markers, skip modes, skip notices and sounds, a YouTube Premium style Jump ahead button, a player button to vote and submit segments, and DeArrow titles and thumbnails |
 | Return YouTube Dislike | Dislike counts on videos and Shorts, with optional vote submission |
 | Shorts | Limit, auto-scroll, play once, speed, progress bar, pinch to fullscreen, button cleanup, and hiding live Shorts, posts and pause suggestions |
 | Home & Feed | Normal Home layout, stop feed previews, and remove Shorts shelves, mixes, posts, live videos, playables, AI summaries, filter chips and the Subscriptions channel list |
