@@ -170,6 +170,8 @@
 "Remove Captions Button" = "字幕ボタンを非表示";
 "Remove Cast" = "キャストを非表示";
 "Remove Cast Button" = "キャストボタンを非表示";
+"Remove TV Sign-In" = "テレビのログインを非表示";
+"Hides the TV button and the pop-up asking you to sign in on your TV." = "テレビのボタンと、テレビでのログインを求めるポップアップを非表示にします。";
 "Remove Clip" = "「クリップ」を非表示";
 "Remove Comment Guidelines" = "コメントのガイドラインを非表示";
 "Remove Comment Preview" = "コメントのプレビューを非表示";

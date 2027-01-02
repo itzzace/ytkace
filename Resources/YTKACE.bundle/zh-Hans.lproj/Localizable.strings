@@ -178,6 +178,8 @@
 "Remove Captions Button" = "移除字幕按钮";
 "Remove Cast" = "移除投屏";
 "Remove Cast Button" = "移除投屏按钮";
+"Remove TV Sign-In" = "移除电视登录";
+"Hides the TV button and the pop-up asking you to sign in on your TV." = "隐藏电视按钮和要求在电视上登录的弹窗。";
 "Remove Clip" = "移除剪辑";
 "Remove Comment Guidelines" = "移除评论准则";
 "Remove Comment Preview" = "移除评论预览";

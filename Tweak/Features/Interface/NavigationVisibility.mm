@@ -220,7 +220,19 @@ static BOOL YTKACEMatchesAncestorButton(UIView *view, NSString *accessor) {
     return NO;
 }
 
+static NSString *const YTKACETVSignInHiddenKey = @"YTKACE.Preference.Navigation.TVSignInHidden";
+
+// YouTube's "use your phone as a remote" button. It comes from the server with no identifier of its
+// own, and its label is translated, but its icon is always named tv_mobile.
+static BOOL YTKACEIsTVSignInButton(UIView *view) {
+    if (![view isKindOfClass:UIButton.class]) return NO;
+    UIButton *button = (UIButton *)view;
+    NSString *icon = button.currentImage.accessibilityIdentifier ?: button.imageView.accessibilityIdentifier;
+    return [icon containsString:@"tv_mobile"] && YTKACEInsideRightNavigation(view);
+}
+
 static BOOL YTKACENavigationShouldHide(UIView *view) {
+    if (YTKACEFeatureEnabled(YTKACETVSignInHiddenKey) && YTKACEIsTVSignInButton(view)) return YES;
     if (!YTKACEIsNavigationIcon(view)) return NO;
     NSString *token = [[NSString stringWithFormat:@"%@ %@ %@",
                         NSStringFromClass(view.class),
@@ -351,11 +363,26 @@ static void YTKACEApplyNavigationTint(UIView *view, UIColor *color) {
     }
 }
 
+// The row was already measured with the button in it.
+static void YTKACECloseNavigationGap(UIView *button) {
+    UIView *row = button;
+    while (row != nil && ![NSStringFromClass(row.class) isEqualToString:@"YTRightNavigationButtons"]) row = row.superview;
+    if (row == nil) return;
+    dispatch_async(dispatch_get_main_queue(), ^{
+        SEL resize = NSSelectorFromString(@"sizeAndTintOrDeferIfBatching");
+        if ([row respondsToSelector:resize]) ((void (*)(id, SEL))objc_msgSend)(row, resize);
+        [row setNeedsLayout];
+        [row.superview setNeedsLayout];
+    });
+}
+
 static void YTKACEApplyNavigationTree(UIView *view) {
     if ([NSStringFromClass(view.class) isEqualToString:@"YTRightNavigationButtons"]) {
         YTKACEApplyNavigationSelectors(view);
     }
+    const BOOL wasHidden = view.hidden;
     YTKACESetNavigationHidden(view, YTKACENavigationShouldHide(view));
+    if (view.hidden != wasHidden && YTKACEIsTVSignInButton(view)) YTKACECloseNavigationGap(view);
     if (YTKACEFeatureEnabled(YTKACEOLEDKey) &&
         YTKACEIsNavigationIcon(view)) {
         YTKACEApplyNavigationTint(view, YTKACENavigationForeground(view));
@@ -687,8 +714,27 @@ static void YTKACEYTImageViewLayout(UIView *receiver, SEL selector) {
     }
 }
 
+// The sign-in pop-up that opens by itself when a TV is nearby. Starting it from a button still works.
+static IMP OriginalTVSignInIfNeeded;
+static IMP OriginalTVPassiveSignIn;
+
+static BOOL YTKACETVSignInIfNeeded(id receiver, SEL selector) {
+    if (YTKACEFeatureEnabled(YTKACETVSignInHiddenKey)) return NO;
+    return ((BOOL (*)(id, SEL))OriginalTVSignInIfNeeded)(receiver, selector);
+}
+
+static void YTKACETVPassiveSignIn(id receiver, SEL selector, id command, id entry, id view, id sender) {
+    if (YTKACEFeatureEnabled(YTKACETVSignInHiddenKey)) return;
+    ((void (*)(id, SEL, id, id, id, id))OriginalTVPassiveSignIn)(receiver, selector, command, entry, view, sender);
+}
+
 void YTKACEInstallNavigationVisibilityHooks(void) {
     YTKACEInstallNavigationMethodHooks();
+    YTKACEInstallInstanceHook(@"MDXSeamlessSignIn", @"presentSeamlessSignInIfNeeded",
+                              (IMP)YTKACETVSignInIfNeeded, &OriginalTVSignInIfNeeded);
+    YTKACEInstallInstanceHook(@"MDXHandoffActionHandoffPassiveSignInCommandHandlerImpl",
+                              @"executeWithCommand:entry:fromView:sender:",
+                              (IMP)YTKACETVPassiveSignIn, &OriginalTVPassiveSignIn);
     YTKACEInstallInstanceHook(@"YTHeaderLogoView",
                               @"layoutSubviews",
                               (IMP)YTKACEHeaderLogoLayout,

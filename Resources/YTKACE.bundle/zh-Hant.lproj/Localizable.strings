@@ -170,6 +170,8 @@
 "Remove Captions Button" = "隱藏字幕按鈕";
 "Remove Cast" = "隱藏投放";
 "Remove Cast Button" = "隱藏投放按鈕";
+"Remove TV Sign-In" = "移除電視登入";
+"Hides the TV button and the pop-up asking you to sign in on your TV." = "隱藏電視按鈕和要求在電視上登入的彈出視窗。";
 "Remove Clip" = "隱藏「剪輯片段」";
 "Remove Comment Guidelines" = "隱藏留言規範";
 "Remove Comment Preview" = "隱藏留言預覽";

@@ -170,6 +170,8 @@
 "Remove Captions Button" = "Скрыть кнопку субтитров";
 "Remove Cast" = "Скрыть трансляцию";
 "Remove Cast Button" = "Скрыть кнопку трансляции";
+"Remove TV Sign-In" = "Убрать вход на ТВ";
+"Hides the TV button and the pop-up asking you to sign in on your TV." = "Скрывает кнопку ТВ и окно с предложением войти на телевизоре.";
 "Remove Clip" = "Скрыть «Клип»";
 "Remove Comment Guidelines" = "Скрыть правила комментариев";
 "Remove Comment Preview" = "Скрыть превью комментариев";

@@ -170,6 +170,8 @@
 "Remove Captions Button" = "Untertiteltaste ausblenden";
 "Remove Cast" = "Streamen ausblenden";
 "Remove Cast Button" = "Streamen-Taste ausblenden";
+"Remove TV Sign-In" = "TV-Anmeldung ausblenden";
+"Hides the TV button and the pop-up asking you to sign in on your TV." = "Blendet die TV-Taste und das Pop-up zur Anmeldung auf dem Fernseher aus.";
 "Remove Clip" = "„Clip“ ausblenden";
 "Remove Comment Guidelines" = "Kommentarrichtlinien ausblenden";
 "Remove Comment Preview" = "Kommentarvorschau ausblenden";

@@ -170,6 +170,8 @@
 "Remove Captions Button" = "إخفاء زر الترجمة والشرح";
 "Remove Cast" = "إخفاء البث";
 "Remove Cast Button" = "إخفاء زر البث";
+"Remove TV Sign-In" = "إزالة تسجيل الدخول على التلفزيون";
+"Hides the TV button and the pop-up asking you to sign in on your TV." = "يخفي زر التلفزيون والنافذة التي تطلب منك تسجيل الدخول على التلفزيون.";
 "Remove Clip" = "إخفاء \"قص\"";
 "Remove Comment Guidelines" = "إخفاء إرشادات التعليقات";
 "Remove Comment Preview" = "إخفاء معاينة التعليقات";

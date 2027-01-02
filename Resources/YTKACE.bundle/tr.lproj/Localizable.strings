@@ -170,6 +170,8 @@
 "Remove Captions Button" = "Altyazı Düğmesini Gizle";
 "Remove Cast" = "Yayınlamayı Gizle";
 "Remove Cast Button" = "Yayınla Düğmesini Gizle";
+"Remove TV Sign-In" = "TV Oturum Açmayı Kaldır";
+"Hides the TV button and the pop-up asking you to sign in on your TV." = "TV düğmesini ve TV'de oturum açmanızı isteyen pencereyi gizler.";
 "Remove Clip" = "Klip Düğmesini Gizle";
 "Remove Comment Guidelines" = "Yorum Kurallarını Gizle";
 "Remove Comment Preview" = "Yorum Önizlemesini Gizle";

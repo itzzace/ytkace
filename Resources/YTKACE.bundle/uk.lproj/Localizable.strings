@@ -180,6 +180,8 @@
 "Remove Captions Button" = "Видалити кнопку субтитрів";
 "Remove Cast" = "Видалити трансляцію";
 "Remove Cast Button" = "Видалити кнопку трансляції";
+"Remove TV Sign-In" = "Прибрати вхід на ТВ";
+"Hides the TV button and the pop-up asking you to sign in on your TV." = "Приховує кнопку ТВ і вікно з пропозицією увійти на телевізорі.";
 "Remove Clip" = "Видалити кліп";
 "Remove Comment Guidelines" = "Видалити правила коментування";
 "Remove Comment Preview" = "Видалити попередній перегляд коментарів";

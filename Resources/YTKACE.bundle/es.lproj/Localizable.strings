@@ -170,6 +170,8 @@
 "Remove Captions Button" = "Ocultar botón de subtítulos";
 "Remove Cast" = "Ocultar Transmitir";
 "Remove Cast Button" = "Ocultar botón Transmitir";
+"Remove TV Sign-In" = "Quitar inicio de sesión en la TV";
+"Hides the TV button and the pop-up asking you to sign in on your TV." = "Oculta el botón de TV y el aviso para iniciar sesión en la TV.";
 "Remove Clip" = "Ocultar Clip";
 "Remove Comment Guidelines" = "Ocultar normas de comentarios";
 "Remove Comment Preview" = "Ocultar vista previa de comentarios";

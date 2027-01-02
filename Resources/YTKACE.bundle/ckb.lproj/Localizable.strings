@@ -170,6 +170,8 @@
 "Remove Captions Button" = "لابردنی دوگمەی ژێرنووس";
 "Remove Cast" = "لابردنی کاست";
 "Remove Cast Button" = "لابردنی دوگمەی کاست";
+"Remove TV Sign-In" = "لابردنی چوونەژوورەوەی تەلەڤزیۆن";
+"Hides the TV button and the pop-up asking you to sign in on your TV." = "دوگمەی تەلەڤزیۆن و ئەو پەنجەرەیە دەشارێتەوە کە داوای چوونەژوورەوە لە تەلەڤزیۆن دەکات.";
 "Remove Clip" = "لابردنی کلیپ";
 "Remove Comment Guidelines" = "لابردنی ڕێنماییەکانی لێدوان";
 "Remove Comment Preview" = "لابردنی پێشبینینی لێدوان";

@@ -2497,6 +2497,8 @@ static NSDictionary *YTKACETopBarDefinition(void) {
                                @"YTKACE.Preference.Navigation.OpenCopiedLink"),
             YTKACEToggle(@"Remove Account Button", @"YTKACE.Preference.Navigation.AccountHidden", @"", @""),
             YTKACEToggle(@"Remove Cast Button", @"YTKACE.Preference.Navigation.CastHidden", @"", @""),
+            YTKACEToggleDetail(@"Remove TV Sign-In", @"Hides the TV button and the pop-up asking you to sign in on your TV.",
+                               @"YTKACE.Preference.Navigation.TVSignInHidden"),
             YTKACEToggleDetail(@"Confirm Before Casting", @"Ask before opening the Cast menu.",
                                @"YTKACE.Preference.Navigation.CastConfirmation")
         ],

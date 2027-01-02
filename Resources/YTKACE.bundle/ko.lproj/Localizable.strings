@@ -170,6 +170,8 @@
 "Remove Captions Button" = "자막 버튼 숨기기";
 "Remove Cast" = "전송 숨기기";
 "Remove Cast Button" = "전송 버튼 숨기기";
+"Remove TV Sign-In" = "TV 로그인 숨기기";
+"Hides the TV button and the pop-up asking you to sign in on your TV." = "TV 버튼과 TV에서 로그인하라는 팝업을 숨깁니다.";
 "Remove Clip" = "클립 숨기기";
 "Remove Comment Guidelines" = "댓글 가이드라인 숨기기";
 "Remove Comment Preview" = "댓글 미리보기 숨기기";
