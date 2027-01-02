@@ -144,6 +144,7 @@ void YTKACERegisterDefaults(void) {
         @"YTKACE.Preference.Feed.UpcomingHidden": @NO,
         @"YTKACE.Preference.Feed.PlayablesHidden": @NO,
         @"YTKACE.Preference.Navigation.MessagesHidden": @NO,
+        @"YTKACE.Preference.Navigation.ChannelSearch": @0,
         @"YTKACE.Preference.Navigation.HoldSearchOpenLink": @NO,
         @"YTKACE.Preference.ActionBar.LikeHidden": @NO,
         @"YTKACE.Preference.ActionBar.DislikeHidden": @NO,
