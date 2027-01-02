@@ -811,6 +811,7 @@ static void YTKACESpeedmasterActivated(id receiver, SEL selector, BOOL active) {
         return;
     }
     YTKACEApplyHoldRate(@"activated");
+    YTKACESponsorMovedForward(YTKACESponsorActiveTime());
 }
 
 static void YTKACESpeedmasterLongPress(id receiver, SEL selector,
