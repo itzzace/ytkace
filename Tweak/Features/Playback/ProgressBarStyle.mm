@@ -375,10 +375,13 @@ static void YTKACEPaintLayers(CALayer *layer, UIColor *played, UIColor *dot,
     }
 }
 
+void YTKACEShowScrubberPictureInBar(UIView *bar);
+
 static void YTKACEModularBarLayout(UIView *receiver, SEL selector) {
     if (OriginalModularBarLayout != NULL) {
         ((void (*)(id, SEL))OriginalModularBarLayout)(receiver, selector);
     }
+    YTKACEShowScrubberPictureInBar(receiver);
     // Remove Progress Bar in Shorts. Shorts' bar sits on the tab bar, the
     // only place a player bar is attached to it.
     if (YTKACEFeatureEnabled(@"YTKACE.Preference.Shorts.ProgressHidden")) {

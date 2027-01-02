@@ -3,6 +3,7 @@
 #import "../Features/Downloads/DownloadLog.h"
 #import "YTKACESettingsSearch.h"
 #import "RestartPrompt.h"
+#import "../Features/Playback/ScrubberPicture.h"
 #import "../Features/Downloads/SABRDownloader.h"
 #import "YTKACERootOptionsController.h"
 #import "YTKACETabEditorController.h"
@@ -340,6 +341,20 @@ static NSDictionary *YTKACEActionDetail(NSString *title,
         @"symbol": @"",
         @"action": [action copy]
     };
+}
+
+typedef UIImage * (^YTKACEPictureProvider)(void);
+
+static NSDictionary *YTKACEScrubberPictureRow(void) {
+    NSMutableDictionary *item = [YTKACEActionDetail(@"Scrubber Picture", @"Use a photo or GIF as the progress bar's dot.",
+                                                    ^(UIViewController *controller) {
+        __weak UIViewController *page = controller;
+        YTKACEChooseScrubberPicture(controller, controller.view, ^{
+            if ([page isKindOfClass:UITableViewController.class]) [((UITableViewController *)page).tableView reloadData];
+        });
+    }) mutableCopy];
+    item[@"picture"] = ^{ return YTKACEScrubberPicturePreview(); };
+    return item;
 }
 
 typedef NSString *_Nonnull (^YTKACEInfoProvider)(void);
@@ -1169,6 +1184,14 @@ willDisplayHeaderView:(UIView *)view
         cell.selectionStyle = UITableViewCellSelectionStyleNone;
     } else {
         cell.accessoryType = UITableViewCellAccessoryDisclosureIndicator;
+        YTKACEPictureProvider provider = item[@"picture"];
+        UIImage *picture = provider != nil ? provider() : nil;
+        if (picture != nil) {
+            UIImageView *view = [[UIImageView alloc] initWithFrame:CGRectMake(0.0, 0.0, 32.0, 32.0)];
+            view.image = picture;
+            view.contentMode = UIViewContentModeScaleAspectFit;
+            cell.accessoryView = view;
+        }
     }
     return cell;
 }
@@ -2182,7 +2205,10 @@ static NSDictionary *YTKACEPlayerDefinition(void) {
             YTKACEColorDetail(@"Gradient highlight", @"Used only with Gradient.",
                               @"YTKACE.Preference.Progress.HighlightColor", @"#8E8EFF"),
             YTKACEColorDetail(@"Scrubber color", @"Not used with the Default style.",
-                              @"YTKACE.Preference.Progress.ScrubberColor", @"#FF0000")
+                              @"YTKACE.Preference.Progress.ScrubberColor", @"#FF0000"),
+            YTKACEScrubberPictureRow(),
+            YTKACEPicker(@"Picture Size", @"YTKACE.Preference.Progress.ScrubberPictureSize",
+                         @[@"Small", @"Medium", @"Large"], @[@24, @32, @44], 1, @"", @"")
         ]
     ], @[YTKACELocalized(@"BUTTONS"), YTKACELocalized(@"SPEED"), YTKACELocalized(@"PLAYBACK"),
          YTKACELocalized(@"CONTROLS"), YTKACELocalized(@"PREVIOUS & NEXT"),

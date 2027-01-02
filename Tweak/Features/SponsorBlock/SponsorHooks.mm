@@ -482,9 +482,12 @@ static void YTKACEShowSponsorSkippedHUD(id controller, double start, NSString *c
     }
     dispatch_async(dispatch_get_main_queue(), ^{
         UIView *host = YTKACEPremiumSkipHost(controller);
-        if (host != nil) {
+        // Like Premium, only a tap on Jump ahead dims the video. Text Only keeps the regular notice.
+        if (host != nil && jumped) {
             YTKACEFlashSponsorJump(host, category);
-            if (notificationMode != 0 || jumped) return;
+            return;
+        }
+        if (host != nil && notificationMode == 0) {
             __weak id weakController = controller;
             YTKACEShowSponsorPill(host, YTKACELocalized(@"Unskip"), @"backward.fill",
                                   YTKACESponsorUnskipAlertDuration(), ^{
