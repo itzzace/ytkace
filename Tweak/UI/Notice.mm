@@ -76,19 +76,29 @@ BOOL YTKACEShowYouTubeConfirmation(NSString *title,
                                     NSString *message,
                                     NSString *actionTitle,
                                     dispatch_block_t action) {
+    return YTKACEShowYouTubeChoice(title, message, actionTitle, nil, action);
+}
+
+BOOL YTKACEShowYouTubeChoice(NSString *title,
+                             NSString *message,
+                             NSString *actionTitle,
+                             NSString *cancelTitle,
+                             dispatch_block_t action) {
     Class alertClass = NSClassFromString(@"YTAlertView");
     SEL dialogSelector =
         NSSelectorFromString(@"confirmationDialogWithAction:actionTitle:");
-    if (alertClass == Nil || ![alertClass respondsToSelector:dialogSelector]) {
+    SEL choiceSelector =
+        NSSelectorFromString(@"confirmationDialogWithAction:actionTitle:cancelTitle:");
+    const BOOL named = cancelTitle.length != 0 && [alertClass respondsToSelector:choiceSelector];
+    if (alertClass == Nil || (!named && ![alertClass respondsToSelector:dialogSelector])) {
         return NO;
     }
     @try {
-        id alert = ((id (*)(id, SEL, id, id))objc_msgSend)(
-            alertClass,
-            dialogSelector,
-            [action copy],
-            actionTitle ?: @"Continue"
-        );
+        id alert = named
+            ? ((id (*)(id, SEL, id, id, id))objc_msgSend)(
+                alertClass, choiceSelector, [action copy], actionTitle ?: @"Continue", cancelTitle)
+            : ((id (*)(id, SEL, id, id))objc_msgSend)(
+                alertClass, dialogSelector, [action copy], actionTitle ?: @"Continue");
         SEL titleSelector = NSSelectorFromString(@"setTitle:");
         SEL subtitleSelector = NSSelectorFromString(@"setSubtitle:");
         SEL showSelector = NSSelectorFromString(@"show");

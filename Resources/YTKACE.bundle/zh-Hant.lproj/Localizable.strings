@@ -12,7 +12,6 @@
 "Add video, audio, Shorts, artwork, or subtitles." = "加入影片、音訊、Shorts、封面或字幕。";
 "Adds a save button when you open an image from a community post." = "開啟貼文中的圖片時，顯示儲存按鈕。";
 "Appearance, privacy, and compatibility" = "外觀、隱私權與相容性";
-"Apply Settings" = "套用設定";
 "Ask" = "提問";
 "Audio" = "音訊";
 "Audio Notification" = "提示音";
@@ -1465,3 +1464,8 @@ This requires a YouTube restart to take effect." = "✅ 播放復原功能將於
 "Some videos didn't load. Try again to get them all." = "部分影片未能載入。請重試以取得全部。";
 "Swipe Speed Step" = "滑動速度步長";
 "How much each step of the swipe changes the speed." = "滑動每一步改變的速度。";
+"Restart Needed" = "需要重新啟動";
+"Some changes won't apply until YouTube restarts." = "部分變更在重新啟動 YouTube 後才會生效。";
+"Close YouTube" = "關閉 YouTube";
+"Later" = "稍後";
+"Downloads in progress will stop." = "進行中的下載將會停止。";

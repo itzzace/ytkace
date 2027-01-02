@@ -12,7 +12,6 @@
 "Add video, audio, Shorts, artwork, or subtitles." = "Додайте відео, аудіо, Shorts, обкладинку або субтитри.";
 "Adds a save button when you open an image from a community post." = "Додає кнопку збереження під час перегляду зображення зі спільнотного допису.";
 "Appearance, privacy, and compatibility" = "Вигляд, конфіденційність і сумісність";
-"Apply Settings" = "Застосувати налаштування";
 "Ask" = "Запитати";
 "Audio" = "Аудіо";
 "Audio Notification" = "Звукове сповіщення";
@@ -1416,3 +1415,8 @@
 "Some videos didn't load. Try again to get them all." = "Деякі відео не завантажилися. Спробуйте ще раз, щоб отримати всі.";
 "Swipe Speed Step" = "Крок швидкості свайпу";
 "How much each step of the swipe changes the speed." = "Наскільки кожен крок свайпу змінює швидкість.";
+"Restart Needed" = "Потрібен перезапуск";
+"Some changes won't apply until YouTube restarts." = "Деякі зміни набудуть чинності лише після перезапуску YouTube.";
+"Close YouTube" = "Закрити YouTube";
+"Later" = "Пізніше";
+"Downloads in progress will stop." = "Поточні завантаження буде зупинено.";

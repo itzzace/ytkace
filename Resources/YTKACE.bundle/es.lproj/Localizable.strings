@@ -12,7 +12,6 @@
 "Add video, audio, Shorts, artwork, or subtitles." = "Añade vídeos, audio, Shorts, carátulas o subtítulos.";
 "Adds a save button when you open an image from a community post." = "Añade un botón para guardar al abrir una imagen de una publicación.";
 "Appearance, privacy, and compatibility" = "Aspecto, privacidad y compatibilidad";
-"Apply Settings" = "Aplicar ajustes";
 "Ask" = "Preguntar";
 "Audio" = "Audio";
 "Audio Notification" = "Sonido de aviso";
@@ -1448,3 +1447,8 @@ This requires a YouTube restart to take effect." = "✅ Los hooks de recuperaci�
 "Some videos didn't load. Try again to get them all." = "Algunos vídeos no se cargaron. Inténtalo de nuevo para obtenerlos todos.";
 "Swipe Speed Step" = "Paso de velocidad al deslizar";
 "How much each step of the swipe changes the speed." = "Cuánto cambia la velocidad con cada paso al deslizar.";
+"Restart Needed" = "Es necesario reiniciar";
+"Some changes won't apply until YouTube restarts." = "Algunos cambios no se aplicarán hasta que reinicies YouTube.";
+"Close YouTube" = "Cerrar YouTube";
+"Later" = "Más tarde";
+"Downloads in progress will stop." = "Las descargas en curso se detendrán.";

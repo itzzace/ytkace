@@ -12,7 +12,6 @@
 "Add video, audio, Shorts, artwork, or subtitles." = "أضف فيديو أو صوتًا أو Shorts أو صورة غلاف أو ترجمة.";
 "Adds a save button when you open an image from a community post." = "يضيف زر حفظ عند فتح صورة من منشور مجتمع.";
 "Appearance, privacy, and compatibility" = "المظهر والخصوصية والتوافق";
-"Apply Settings" = "تطبيق الإعدادات";
 "Ask" = "اسأل";
 "Audio" = "الصوت";
 "Audio Notification" = "تنبيه صوتي";
@@ -1465,3 +1464,8 @@ This requires a YouTube restart to take effect." = "✅ سيتم تثبيت آل
 "Some videos didn't load. Try again to get them all." = "لم يتم تحميل بعض الفيديوهات. حاول مرة أخرى للحصول عليها كلها.";
 "Swipe Speed Step" = "خطوة السرعة عند السحب";
 "How much each step of the swipe changes the speed." = "مقدار تغيّر السرعة مع كل خطوة من السحب.";
+"Restart Needed" = "يلزم إعادة التشغيل";
+"Some changes won't apply until YouTube restarts." = "لن تُطبَّق بعض التغييرات حتى يُعاد تشغيل YouTube.";
+"Close YouTube" = "إغلاق YouTube";
+"Later" = "لاحقًا";
+"Downloads in progress will stop." = "ستتوقف التنزيلات الجارية.";

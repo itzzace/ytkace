@@ -12,7 +12,6 @@
 "Add video, audio, Shorts, artwork, or subtitles." = "Add video, audio, Shorts, artwork, or subtitles.";
 "Adds a save button when you open an image from a community post." = "Adds a save button when you open an image from a community post.";
 "Appearance, privacy, and compatibility" = "Appearance, privacy, and compatibility";
-"Apply Settings" = "Apply Settings";
 "Ask" = "Ask";
 "Audio" = "Audio";
 "Audio Notification" = "Audio Notification";
@@ -1476,3 +1475,8 @@ This requires a YouTube restart to take effect.";
 "Some videos didn't load. Try again to get them all." = "Some videos didn't load. Try again to get them all.";
 "Swipe Speed Step" = "Swipe Speed Step";
 "How much each step of the swipe changes the speed." = "How much each step of the swipe changes the speed.";
+"Restart Needed" = "Restart Needed";
+"Some changes won't apply until YouTube restarts." = "Some changes won't apply until YouTube restarts.";
+"Close YouTube" = "Close YouTube";
+"Later" = "Later";
+"Downloads in progress will stop." = "Downloads in progress will stop.";

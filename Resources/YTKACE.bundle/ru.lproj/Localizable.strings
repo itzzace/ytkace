@@ -12,7 +12,6 @@
 "Add video, audio, Shorts, artwork, or subtitles." = "Добавьте видео, аудио, Shorts, обложку или субтитры.";
 "Adds a save button when you open an image from a community post." = "Добавляет кнопку сохранения к изображениям из публикаций.";
 "Appearance, privacy, and compatibility" = "Внешний вид, конфиденциальность и совместимость";
-"Apply Settings" = "Применить настройки";
 "Ask" = "Спрашивать";
 "Audio" = "Аудио";
 "Audio Notification" = "Звуковой сигнал";
@@ -1465,3 +1464,8 @@ This requires a YouTube restart to take effect." = "✅ Восстановлен
 "Some videos didn't load. Try again to get them all." = "Некоторые видео не загрузились. Повторите попытку, чтобы получить все.";
 "Swipe Speed Step" = "Шаг скорости свайпа";
 "How much each step of the swipe changes the speed." = "Насколько каждый шаг свайпа меняет скорость.";
+"Restart Needed" = "Требуется перезапуск";
+"Some changes won't apply until YouTube restarts." = "Некоторые изменения вступят в силу только после перезапуска YouTube.";
+"Close YouTube" = "Закрыть YouTube";
+"Later" = "Позже";
+"Downloads in progress will stop." = "Текущие загрузки будут остановлены.";

@@ -12,7 +12,6 @@
 "Add video, audio, Shorts, artwork, or subtitles." = "ڤیدیۆ، دەنگ، Shorts، وێنەی بەرگ یان ژێرنووس زیاد بکە.";
 "Adds a save button when you open an image from a community post." = "کاتێک وێنەیەکی پۆستی کۆمەڵگە دەکەیتەوە، دوگمەی پاشەکەوتکردن زیاد دەکات.";
 "Appearance, privacy, and compatibility" = "ڕووکار، تایبەتێتی و گونجان";
-"Apply Settings" = "جێبەجێکردنی ڕێکخستنەکان";
 "Ask" = "پرسیار";
 "Audio" = "دەنگ";
 "Audio Notification" = "ئاگاداری دەنگی";
@@ -1465,3 +1464,8 @@ This requires a YouTube restart to take effect." = "✅ چاککەرەکانی �
 "Some videos didn't load. Try again to get them all." = "هەندێک ڤیدیۆ بار نەبوون. دووبارە هەوڵ بدەرەوە بۆ وەرگرتنی هەموویان.";
 "Swipe Speed Step" = "هەنگاوی خێرایی خشاندن";
 "How much each step of the swipe changes the speed." = "هەر هەنگاوێکی خشاندن چەند خێرایی دەگۆڕێت.";
+"Restart Needed" = "پێویستی بە دووبارە کردنەوەیە";
+"Some changes won't apply until YouTube restarts." = "هەندێک گۆڕانکاری کار ناکەن تا YouTube دووبارە نەکرێتەوە.";
+"Close YouTube" = "داخستنی YouTube";
+"Later" = "دواتر";
+"Downloads in progress will stop." = "دابەزاندنە چالاکەکان دەوەستن.";

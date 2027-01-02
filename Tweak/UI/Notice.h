@@ -14,5 +14,13 @@ FOUNDATION_EXPORT BOOL YTKACEShowYouTubeConfirmation(
     NSString *actionTitle,
     dispatch_block_t action
 );
+// The same dialog with its own words for the cancel button.
+FOUNDATION_EXPORT BOOL YTKACEShowYouTubeChoice(
+    NSString *title,
+    NSString *message,
+    NSString *actionTitle,
+    NSString *_Nullable cancelTitle,
+    dispatch_block_t action
+);
 
 NS_ASSUME_NONNULL_END

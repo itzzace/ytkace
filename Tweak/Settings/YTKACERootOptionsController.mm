@@ -11,7 +11,6 @@
 #import "DuoKit.h"
 
 #import <objc/runtime.h>
-#import <stdlib.h>
 #import <sys/utsname.h>
 
 static UIColor *YTKACERootBackground(void) {
@@ -222,7 +221,6 @@ UIViewController *YTKACEMakeDownloadLogController(void) {
 @property(nonatomic, assign) CGFloat headerTop;
 @property(nonatomic, assign) BOOL headerTopLocked;
 @property(nonatomic, strong) UIButton *closeButton;
-@property(nonatomic, strong) UIButton *applyButton;
 @property(nonatomic, strong) UILabel *titleLabel;
 @property(nonatomic, strong) UILabel *versionLabel;
 @property(nonatomic, assign) BOOL listUsesBarColumn;
@@ -322,7 +320,6 @@ UIViewController *YTKACEMakeDownloadLogController(void) {
     const CGFloat inset = duo && top < 1.0 ? 16.0 : 8.0;
     self.settingsHeader.frame = CGRectMake(0.0, top, width, 170.0);
     self.closeButton.frame = CGRectMake(left + inset, inset, 40.0, 40.0);
-    self.applyButton.frame = CGRectMake(width - right - inset - 40.0, inset, 40.0, 40.0);
     const CGFloat textWidth = MAX(0.0, width - left - right - 112.0);
     self.titleLabel.frame = CGRectMake(left + 56.0, 55.0, textWidth, 34.0);
     self.versionLabel.frame = CGRectMake(left + 56.0, 89.0, textWidth, 20.0);
@@ -374,17 +371,6 @@ UIViewController *YTKACEMakeDownloadLogController(void) {
     [close addTarget:self action:@selector(closeSettings) forControlEvents:UIControlEventTouchUpInside];
     [header addSubview:close];
     self.closeButton = close;
-
-    UIButton *apply = [UIButton buttonWithType:UIButtonTypeSystem];
-    apply.frame = CGRectMake(width - 48.0, 8.0, 40.0, 40.0);
-    apply.autoresizingMask = UIViewAutoresizingFlexibleLeftMargin;
-    [apply setImage:YTKACETemplateImage(@"", @"checkmark")
-            forState:UIControlStateNormal];
-    apply.tintColor = UIColor.labelColor;
-    apply.accessibilityLabel = YTKACELocalized(@"Apply Settings");
-    [apply addTarget:self action:@selector(applySettings) forControlEvents:UIControlEventTouchUpInside];
-    [header addSubview:apply];
-    self.applyButton = apply;
 
     UILabel *title = [[UILabel alloc] initWithFrame:CGRectMake(56.0, 55.0, width - 112.0, 34.0)];
     title.autoresizingMask = UIViewAutoresizingFlexibleWidth;
@@ -688,18 +674,6 @@ UIViewController *YTKACEMakeDownloadLogController(void) {
     YTKACESetPreference(YTKACEMasterEnabledKey, YES);
     [self.tableView reloadSections:[NSIndexSet indexSetWithIndex:0]
                  withRowAnimation:UITableViewRowAnimationNone];
-}
-
-- (void)applySettings {
-    [NSUserDefaults.standardUserDefaults synchronize];
-    [NSNotificationCenter.defaultCenter postNotificationName:@"YTKACEPreferencesDidChange"
-                                                      object:nil];
-    [NSNotificationCenter.defaultCenter postNotificationName:@"YTKACETabConfigDidChange"
-                                                      object:nil];
-    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.15 * NSEC_PER_SEC)),
-                   dispatch_get_main_queue(), ^{
-        exit(0);
-    });
 }
 
 - (void)closeSettings {

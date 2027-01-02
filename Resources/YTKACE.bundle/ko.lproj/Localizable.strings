@@ -12,7 +12,6 @@
 "Add video, audio, Shorts, artwork, or subtitles." = "동영상, 오디오, Shorts, 아트워크 또는 자막을 추가합니다.";
 "Adds a save button when you open an image from a community post." = "커뮤니티 게시물의 이미지를 열면 저장 버튼이 표시됩니다.";
 "Appearance, privacy, and compatibility" = "모양, 개인정보 보호 및 호환성";
-"Apply Settings" = "설정 적용";
 "Ask" = "질문하기";
 "Audio" = "오디오";
 "Audio Notification" = "소리 알림";
@@ -1465,3 +1464,8 @@ This requires a YouTube restart to take effect." = "✅ 재생 복구 기능이 
 "Some videos didn't load. Try again to get them all." = "일부 동영상을 불러오지 못했습니다. 다시 시도해 주세요.";
 "Swipe Speed Step" = "스와이프 속도 단계";
 "How much each step of the swipe changes the speed." = "스와이프 한 단계마다 바뀌는 속도입니다.";
+"Restart Needed" = "다시 시작 필요";
+"Some changes won't apply until YouTube restarts." = "일부 변경 사항은 YouTube를 다시 시작해야 적용됩니다.";
+"Close YouTube" = "YouTube 닫기";
+"Later" = "나중에";
+"Downloads in progress will stop." = "진행 중인 다운로드가 중단됩니다.";
