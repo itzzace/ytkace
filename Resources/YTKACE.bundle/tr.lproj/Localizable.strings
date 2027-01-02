@@ -1342,7 +1342,7 @@ Geçerli olması için YouTube'un yeniden başlatılması gerekir.";
 "Keep Previews Muted" = "Önizlemeleri sessiz tut";
 "Volume buttons don't turn on sound for feed previews." = "Ses tuşları akış önizlemelerinin sesini açmaz.";
 "Remove Watched from Queue" = "İzlenenleri sıradan kaldır";
-"Videos leave the queue once they finish." = "Videolar bitince sıradan çıkar.";
+"Videos leave the queue when they finish or you tap Next." = "Videolar bittiğinde veya İleri’ye dokunduğunuzda sıradan çıkar.";
 "Only Add Queued Videos" = "Yalnızca sıraya eklenenler";
 "Videos you open while a queue is going don't join it." = "Sıra sürerken açtığın videolar sıraya katılmaz.";
 "Experiments" = "Deneyler";

@@ -1342,7 +1342,7 @@ Cần khởi động lại YouTube để có hiệu lực.";
 "Keep Previews Muted" = "Giữ bản xem trước tắt tiếng";
 "Volume buttons don't turn on sound for feed previews." = "Nút âm lượng không bật tiếng bản xem trước trong bảng tin.";
 "Remove Watched from Queue" = "Xóa video đã xem khỏi hàng đợi";
-"Videos leave the queue once they finish." = "Video rời hàng đợi khi phát xong.";
+"Videos leave the queue when they finish or you tap Next." = "Video sẽ rời hàng đợi khi phát xong hoặc khi bạn nhấn Tiếp theo.";
 "Only Add Queued Videos" = "Chỉ thêm video đã xếp hàng";
 "Videos you open while a queue is going don't join it." = "Video bạn mở khi hàng đợi đang chạy sẽ không được thêm vào.";
 "Experiments" = "Thử nghiệm";

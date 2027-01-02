@@ -2116,7 +2116,7 @@ static NSDictionary *YTKACEPlayerDefinition(void) {
                                @"Play next and play last without Premium, locally or when casting.",
                                @"YTKACE.Preference.Playback.LocalQueue"),
             YTKACEToggleDetail(@"Remove Watched from Queue",
-                               @"Videos leave the queue once they finish.",
+                               @"Videos leave the queue when they finish or you tap Next.",
                                @"YTKACE.Preference.Playback.QueueRemoveWatched"),
             YTKACEToggleDetail(@"Only Add Queued Videos",
                                @"Videos you open while a queue is going don't join it.",

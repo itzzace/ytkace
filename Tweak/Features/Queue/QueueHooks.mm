@@ -742,7 +742,18 @@ static BOOL YTKACEQueueStep(NSInteger offset, BOOL manual) {
     }
     NSString *videoID = queue[(NSUInteger)target][@"videoId"];
     if (videoID.length == 0) return NO;
-    return YTKACEQueuePlay(videoID);
+    if (!YTKACEQueuePlay(videoID)) return NO;
+    if (manual && offset > 0 && (NSUInteger)target != current &&
+        YTKACEFeatureEnabled(YTKACEQueueRemoveWatchedKey)) {
+        // The watch command can change the current video before it returns.
+        NSUInteger skipped = YTKACEQueueIndexOfVideo(queue[current][@"videoId"]);
+        if (skipped != NSNotFound) {
+            YTKACEQueueRemoveAt(skipped);
+            YTKACEQueueSave();
+            YTKACEQueueRefreshPanel();
+        }
+    }
+    return YES;
 }
 
 static long long YTKACEQueueLoopMode(void) {
