@@ -1469,3 +1469,7 @@ Richiede il riavvio di YouTube.";
 "Close YouTube" = "Chiudi YouTube";
 "Later" = "Più tardi";
 "Downloads in progress will stop." = "I download in corso verranno interrotti.";
+"Channel Search Button" = "Pulsante di ricerca nel canale";
+"Adds a search button to channel pages." = "Aggiunge alle pagine dei canali un pulsante per cercare in quel canale.";
+"Search Channel" = "Cerca nel canale";
+"This channel can't be searched." = "Non è possibile cercare in questo canale.";

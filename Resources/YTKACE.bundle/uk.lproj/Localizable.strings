@@ -1420,3 +1420,7 @@
 "Close YouTube" = "Закрити YouTube";
 "Later" = "Пізніше";
 "Downloads in progress will stop." = "Поточні завантаження буде зупинено.";
+"Channel Search Button" = "Кнопка пошуку на каналі";
+"Adds a search button to channel pages." = "Додає на сторінки каналів кнопку пошуку на цьому каналі.";
+"Search Channel" = "Пошук на каналі";
+"This channel can't be searched." = "Пошук на цьому каналі недоступний.";

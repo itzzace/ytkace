@@ -1469,3 +1469,7 @@ This requires a YouTube restart to take effect." = "✅ Восстановлен
 "Close YouTube" = "Закрыть YouTube";
 "Later" = "Позже";
 "Downloads in progress will stop." = "Текущие загрузки будут остановлены.";
+"Channel Search Button" = "Кнопка поиска по каналу";
+"Adds a search button to channel pages." = "Добавляет на страницы каналов кнопку поиска по этому каналу.";
+"Search Channel" = "Поиск по каналу";
+"This channel can't be searched." = "Поиск по этому каналу недоступен.";

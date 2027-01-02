@@ -2502,6 +2502,8 @@ static NSDictionary *YTKACETopBarDefinition(void) {
                                @"YTKACE.Preference.Navigation.HoldSearchOpenLink"),
             YTKACEToggleDetail(@"Open Copied Link", @"When you open YouTube with a YouTube link copied, offer to open it.",
                                @"YTKACE.Preference.Navigation.OpenCopiedLink"),
+            YTKACEToggleDetail(@"Channel Search Button", @"Adds a search button to channel pages.",
+                               @"YTKACE.Preference.Navigation.ChannelSearch"),
             YTKACEToggle(@"Remove Account Button", @"YTKACE.Preference.Navigation.AccountHidden", @"", @""),
             YTKACEToggle(@"Remove Cast Button", @"YTKACE.Preference.Navigation.CastHidden", @"", @""),
             YTKACEToggleDetail(@"Remove TV Sign-In", @"Hides the TV button and the pop-up asking you to sign in on your TV.",

@@ -1469,3 +1469,7 @@ This requires a YouTube restart to take effect." = "✅ 再生の復帰機能は
 "Close YouTube" = "YouTube を閉じる";
 "Later" = "あとで";
 "Downloads in progress will stop." = "進行中のダウンロードは停止します。";
+"Channel Search Button" = "チャンネル内検索ボタン";
+"Adds a search button to channel pages." = "チャンネルページに、そのチャンネル内を検索するボタンを追加します。";
+"Search Channel" = "チャンネル内を検索";
+"This channel can't be searched." = "このチャンネルは検索できません。";

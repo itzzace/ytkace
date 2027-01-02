@@ -1480,3 +1480,7 @@ This requires a YouTube restart to take effect.";
 "Close YouTube" = "Close YouTube";
 "Later" = "Later";
 "Downloads in progress will stop." = "Downloads in progress will stop.";
+"Channel Search Button" = "Channel Search Button";
+"Adds a search button to channel pages." = "Adds a search button to channel pages.";
+"Search Channel" = "Search Channel";
+"This channel can't be searched." = "This channel can't be searched.";

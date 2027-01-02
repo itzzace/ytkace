@@ -1469,3 +1469,7 @@ This requires a YouTube restart to take effect." = "✅ چاککەرەکانی �
 "Close YouTube" = "داخستنی YouTube";
 "Later" = "دواتر";
 "Downloads in progress will stop." = "دابەزاندنە چالاکەکان دەوەستن.";
+"Channel Search Button" = "دوگمەی گەڕان لە کەناڵ";
+"Adds a search button to channel pages." = "دوگمەیەک بۆ پەڕەی کەناڵەکان زیاد دەکات کە لەو کەناڵەدا دەگەڕێت.";
+"Search Channel" = "گەڕان لە کەناڵ";
+"This channel can't be searched." = "ناتوانرێت لەم کەناڵەدا بگەڕێیت.";

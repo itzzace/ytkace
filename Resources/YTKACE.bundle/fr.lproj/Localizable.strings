@@ -1469,3 +1469,7 @@ YouTube doit être redémarré pour que cela prenne effet.";
 "Close YouTube" = "Fermer YouTube";
 "Later" = "Plus tard";
 "Downloads in progress will stop." = "Les téléchargements en cours seront interrompus.";
+"Channel Search Button" = "Bouton de recherche de chaîne";
+"Adds a search button to channel pages." = "Ajoute aux pages de chaîne un bouton qui recherche dans cette chaîne.";
+"Search Channel" = "Rechercher dans la chaîne";
+"This channel can't be searched." = "Impossible de rechercher dans cette chaîne.";

@@ -1469,3 +1469,7 @@ Cần khởi động lại YouTube để có hiệu lực.";
 "Close YouTube" = "Đóng YouTube";
 "Later" = "Để sau";
 "Downloads in progress will stop." = "Các lượt tải xuống đang diễn ra sẽ dừng lại.";
+"Channel Search Button" = "Nút tìm kiếm trong kênh";
+"Adds a search button to channel pages." = "Thêm nút vào trang kênh để tìm kiếm trong kênh đó.";
+"Search Channel" = "Tìm kiếm trong kênh";
+"This channel can't be searched." = "Không thể tìm kiếm trong kênh này.";

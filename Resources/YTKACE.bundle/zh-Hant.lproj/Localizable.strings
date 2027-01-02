@@ -1469,3 +1469,7 @@ This requires a YouTube restart to take effect." = "✅ 播放復原功能將於
 "Close YouTube" = "關閉 YouTube";
 "Later" = "稍後";
 "Downloads in progress will stop." = "進行中的下載將會停止。";
+"Channel Search Button" = "頻道搜尋按鈕";
+"Adds a search button to channel pages." = "在頻道頁面加入用來搜尋該頻道的按鈕。";
+"Search Channel" = "搜尋頻道";
+"This channel can't be searched." = "無法搜尋此頻道。";

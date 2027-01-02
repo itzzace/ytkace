@@ -1452,3 +1452,7 @@ This requires a YouTube restart to take effect." = "✅ Los hooks de recuperaci�
 "Close YouTube" = "Cerrar YouTube";
 "Later" = "Más tarde";
 "Downloads in progress will stop." = "Las descargas en curso se detendrán.";
+"Channel Search Button" = "Botón de búsqueda en el canal";
+"Adds a search button to channel pages." = "Añade un botón a las páginas de canales para buscar en ese canal.";
+"Search Channel" = "Buscar en el canal";
+"This channel can't be searched." = "No se puede buscar en este canal.";

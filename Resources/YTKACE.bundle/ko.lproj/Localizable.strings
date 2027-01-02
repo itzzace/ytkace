@@ -1469,3 +1469,7 @@ This requires a YouTube restart to take effect." = "✅ 재생 복구 기능이 
 "Close YouTube" = "YouTube 닫기";
 "Later" = "나중에";
 "Downloads in progress will stop." = "진행 중인 다운로드가 중단됩니다.";
+"Channel Search Button" = "채널 검색 버튼";
+"Adds a search button to channel pages." = "채널 페이지에 해당 채널을 검색하는 버튼을 추가합니다.";
+"Search Channel" = "채널 검색";
+"This channel can't be searched." = "이 채널은 검색할 수 없습니다.";

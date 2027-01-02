@@ -120,6 +120,7 @@ YTKACE_FILES = \
 	Tweak/Features/Interface/ReturnDislike.mm \
 	Tweak/Features/Interface/NavigationVisibility.mm \
 	Tweak/Features/Interface/OpenLink.mm \
+	Tweak/Features/Interface/ChannelSearch.mm \
 	Tweak/Features/Playback/YouTubeVolume.mm \
 	Tweak/Settings/SettingsEntry.mm \
 	Tweak/Settings/NativeSettingsEntry.mm \

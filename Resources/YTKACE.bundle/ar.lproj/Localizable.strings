@@ -1469,3 +1469,7 @@ This requires a YouTube restart to take effect." = "✅ سيتم تثبيت آل
 "Close YouTube" = "إغلاق YouTube";
 "Later" = "لاحقًا";
 "Downloads in progress will stop." = "ستتوقف التنزيلات الجارية.";
+"Channel Search Button" = "زر البحث في القناة";
+"Adds a search button to channel pages." = "يضيف زرًا إلى صفحات القنوات للبحث داخل القناة.";
+"Search Channel" = "البحث في القناة";
+"This channel can't be searched." = "لا يمكن البحث في هذه القناة.";
