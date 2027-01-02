@@ -113,6 +113,7 @@ YTKACE_FILES = \
 	Tweak/Features/Interface/MiscellaneousHooks.mm \
 	Tweak/Features/Interface/CopyCommentHooks.mm \
 	Tweak/Features/Interface/ProfilePictureViewer.mm \
+	Tweak/Features/Interface/ReplyLoading.mm \
 	Tweak/Features/Interface/PostImageSaver.mm \
 	Tweak/Features/Interface/NativeShareHooks.mm \
 	Tweak/Features/Interface/ReturnDislike.mm \

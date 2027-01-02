@@ -152,6 +152,8 @@ void YTKACEInstallContentVisibilityHooks(void);
 void YTKACEInstallNavigationVisibilityHooks(void);
 void YTKACEInstallMiscellaneousHooks(void);
 void YTKACEInstallCopyCommentHooks(void);
+void YTKACEInstallReplyLoadingHooks(void);
+NSArray *YTKACEReplaceMisreadSections(NSArray *sections);
 void YTKACEInstallProfilePictureHooks(void);
 void YTKACEInstallPostImageSaverHooks(void);
 void YTKACEInstallPlaylistDownloaderHooks(void);

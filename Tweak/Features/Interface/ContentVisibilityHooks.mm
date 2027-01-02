@@ -3454,7 +3454,7 @@ static BOOL YTKACEShouldHideSubheader(id receiver, SEL selector) {
 static void YTKACEAddSections(id receiver, SEL selector, NSArray *sections) {
     if (OriginalAddSections != NULL) {
         YTKACEEnsureStructuralActionHook();
-        NSArray *filtered = YTKACEFilteredFeedSections(receiver, sections);
+        NSArray *filtered = YTKACEFilteredFeedSections(receiver, YTKACEReplaceMisreadSections(sections));
         ((void (*)(id, SEL, id))OriginalAddSections)(
             receiver, selector, filtered);
     }

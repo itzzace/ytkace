@@ -79,6 +79,7 @@ static void YTKACEInstallModules(void) {
     YTKACEInstallNavigationVisibilityHooks();
     YTKACEInstallMiscellaneousHooks();
     YTKACEInstallCopyCommentHooks();
+    YTKACEInstallReplyLoadingHooks();
     YTKACEInstallProfilePictureHooks();
     YTKACEInstallPostImageSaverHooks();
     YTKACEInstallNativeShareHooks();
